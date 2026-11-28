@@ -37,7 +37,7 @@ export function SegmentToggle<T extends string | number>({
 					key={String(option.value)}
 					type="button"
 					className={cn(
-						'relative flex-1 flex items-center justify-center gap-2 px-6 py-2 rounded-full transition-all z-10 active:scale-[0.98]',
+						'relative flex-1 flex items-center justify-center gap-2 px-6 py-2 rounded-full transition-colors z-10 active:scale-[0.98]',
 						value === option.value
 							? 'text-blue-700 font-bold'
 							: 'text-slate-500 hover:text-slate-800',
@@ -49,6 +49,8 @@ export function SegmentToggle<T extends string | number>({
 					{value === option.value && (
 						<motion.div
 							layoutId={layoutId}
+							// slide only when the choice changes, not when the page re-lays out on refresh
+							layoutDependency={value}
 							transition={{ type: 'spring', bounce: 0, duration: 0.35 }}
 							className="absolute inset-x-0 inset-y-[-1px] bg-white shadow-[0_2px_10px_rgba(0,0,0,0.1)] border border-slate-200 rounded-full"
 						/>

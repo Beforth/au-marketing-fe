@@ -6,6 +6,7 @@ import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { CurrencyInput } from '../components/ui/CurrencyInput';
 import { Select } from '../components/ui/Select';
+import { AsyncSelect } from '../components/ui/AsyncSelect';
 import { DatePicker } from '../components/ui/DatePicker';
 import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
@@ -13,21 +14,22 @@ import { PdfPreviewModal } from '../components/ui/PdfPreviewModal';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { SegmentToggle } from '../components/ui/SegmentToggle';
 import { PageLayout } from '../components/layout/PageLayout';
+import { eventCostCategories, withEntryIds, planTotal, differenceText, eventReportDoc, downloadExcel, printPdf } from '../lib/event-costs';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
 import {
   marketingAPI, ExhibitionEvent, Installment, StallVendor,
-  BannerSource, EventType, EventUpdateInput,
+  BannerSource, EventType, EventUpdateInput, BudgetPlan,
 } from '../lib/marketing-api';
 
 const TABS_EXHIBITION = [
   { key: 'overview', label: 'Overview' },
+  { key: 'employees', label: 'Employees' },
   { key: 'space_booking', label: 'Space Booking' },
   { key: 'stall_design', label: 'Stall Design' },
   { key: 'banner_design', label: 'Banner Design' },
-  { key: 'travel', label: 'Travel' },
-  { key: 'hotel', label: 'Hotel' },
+  { key: 'travel', label: 'Travel & Hotel' },
   { key: 'local_travel', label: 'Local Travel' },
   { key: 'gifting', label: 'Gifting' },
   { key: 'analysis', label: 'Analysis' },
@@ -35,10 +37,10 @@ const TABS_EXHIBITION = [
 
 const TABS_ROADSHOW = [
   { key: 'overview', label: 'Overview' },
+  { key: 'employees', label: 'Employees' },
   { key: 'space_booking', label: 'Space Booking' },
   { key: 'table_booking', label: 'Table Booking' },
-  { key: 'travel', label: 'Travel' },
-  { key: 'hotel', label: 'Hotel' },
+  { key: 'travel', label: 'Travel & Hotel' },
   { key: 'local_travel', label: 'Local Travel' },
   { key: 'gifting', label: 'Gifting' },
   { key: 'analysis', label: 'Analysis' },
@@ -49,7 +51,44 @@ const BANNER_SOURCE_OPTIONS: { value: BannerSource; label: string }[] = [
   { value: 'own', label: 'Own Design' },
 ];
 
-type TabKey = 'overview' | 'space_booking' | 'stall_design' | 'banner_design' | 'table_booking' | 'travel' | 'hotel' | 'local_travel' | 'gifting' | 'analysis';
+type TabKey = 'overview' | 'employees' | 'space_booking' | 'stall_design' | 'banner_design' | 'table_booking' | 'travel' | 'local_travel' | 'gifting' | 'analysis';
+
+const EDITABLE_KEYS = [
+  'space_booking_vendor', 'space_booking_area', 'space_booking_rate', 'space_booking_amount', 'space_booking_installments',
+  'stall_vendors', 'stall_selected_vendor_id', 'stall_po_created', 'banner_design_source', 'banner_cost',
+  'table_booking_venue', 'table_booking_count', 'table_booking_cost_per_table',
+  'travel_days_before', 'travel_employee_ids', 'travel_cost', 'hotel_name', 'hotel_employee_ids', 'hotel_cost',
+  'local_travel_entries', 'gifting_entries',
+] as const;
+
+/** Fields typed on screen that differ from the saved copy. */
+function pendingChanges(saved: ExhibitionEvent | null, current: ExhibitionEvent): EventUpdateInput {
+  const out: Record<string, unknown> = {};
+  if (saved) {
+    for (const key of EDITABLE_KEYS) {
+      if (JSON.stringify(current[key]) !== JSON.stringify(saved[key])) out[key] = current[key];
+    }
+  }
+  return out as EventUpdateInput;
+}
+
+/** Drop untouched new rows and keep the space payment status in step with the instalments. */
+function withDerived(current: ExhibitionEvent, fields: EventUpdateInput): EventUpdateInput {
+  const out = { ...fields };
+  if (out.local_travel_entries) {
+    out.local_travel_entries = out.local_travel_entries.filter((e) => e.note || e.amount || e.employee_ids?.length
+      || current.local_travel_proofs?.some((p) => p.entry_index === e.id));
+  }
+  if (out.gifting_entries) out.gifting_entries = out.gifting_entries.filter((e) => e.name || e.count || e.amount);
+  if (out.space_booking_installments || out.space_booking_amount !== undefined) {
+    const paid = (out.space_booking_installments || current.space_booking_installments || [])
+      .filter((e) => e.paid).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+    const total = out.space_booking_amount ?? current.space_booking_amount ?? 0;
+    out.space_booking_paid_amount = paid;
+    out.space_booking_payment_status = paid <= 0 ? 'pending' : paid >= total ? 'completed' : 'partial';
+  }
+  return out;
+}
 
 export const EventDetailPage: React.FC = () => {
   const navigate = useNavigate();
@@ -74,19 +113,21 @@ export const EventDetailPage: React.FC = () => {
 
   const employeeCacheRef = useRef<Map<number, string>>(new Map());
   const nextVendorIdRef = useRef(1);
+  const savedRef = useRef<ExhibitionEvent | null>(null); // last copy known to be on the server
+  const pendingRef = useRef<{ id: number; fields: EventUpdateInput } | null>(null);
 
   const loadEvent = useCallback(async () => {
     if (!id) return;
     setLoading(true);
     try {
-      const ev = await marketingAPI.getEvent(parseInt(id));
+      const ev = withEntryIds(await marketingAPI.getEvent(parseInt(id)));
 
       // Resolve employee names into cache before rendering (avoid Employee #N flicker)
       const allIds = new Set([
         ...(ev.selected_employee_ids || []),
         ...(ev.travel_employee_ids || []),
         ...(ev.hotel_employee_ids || []),
-        ...(ev.travel_tickets || []).map(t => t.employee_id).filter((e): e is number => e != null),
+        ...(ev.travel_tickets || []).map(t => t.employee_id ?? t.vendor_id).filter((e): e is number => e != null),
       ]);
       if (allIds.size > 0) {
         try {
@@ -104,6 +145,7 @@ export const EventDetailPage: React.FC = () => {
       const maxVendorId = Math.max(0, ...(ev.stall_vendors || []).map(v => v.id));
       nextVendorIdRef.current = maxVendorId + 1;
 
+      savedRef.current = ev;
       setEvent(ev);
     } catch (error: any) {
       showToast(error.message || 'Failed to load event', 'error');
@@ -126,9 +168,12 @@ export const EventDetailPage: React.FC = () => {
 
   const handleEndEvent = async () => {
     if (!event) return;
+    if (!(await flush())) return;
     try {
       const updated = await marketingAPI.endEvent(event.id);
-      setEvent(updated);
+      savedRef.current = null;
+      pendingRef.current = null;
+      setEvent(withEntryIds(updated));
       showToast('Event ended successfully', 'success');
       setConfirmEnd(false);
     } catch (error: any) {
@@ -137,18 +182,64 @@ export const EventDetailPage: React.FC = () => {
   };
 
   const updateField = async (fields: EventUpdateInput) => {
-    if (!event || !canEdit) return;
+    if (!event || !canEdit) return false;
+    // Always include unsaved edits from every tab, so the server reply never wipes them.
+    const payload = withDerived(event, { ...pendingChanges(savedRef.current, event), ...fields });
     setSaving(true);
     try {
-      const updated = await marketingAPI.updateEvent(event.id, fields);
+      const updated = withEntryIds(await marketingAPI.updateEvent(event.id, payload));
+      savedRef.current = updated;
       setEvent(updated);
       showToast('Saved successfully', 'success');
+      return true;
     } catch (error: any) {
       showToast(error.message || 'Failed to save', 'error');
+      return false;
     } finally {
       setSaving(false);
     }
   };
+
+  /** Save anything unsaved. False means saving failed, so stay where you are. */
+  const flush = async () => {
+    if (!event || !canEdit || event.status === 'ended') return true;
+    if (Object.keys(pendingChanges(savedRef.current, event)).length === 0) return true;
+    return updateField({});
+  };
+
+  const switchTab = async (key: TabKey) => {
+    if (saving || key === activeTab || !(await flush())) return;
+    setEditingTravelIdx(null);
+    setEditingGiftIdx(null);
+    setActiveTab(key);
+  };
+
+  const leaveTo = async (path: string) => {
+    if (await flush()) {
+      pendingRef.current = null;
+      navigate(path);
+    }
+  };
+
+  // Unsaved edits: save them if the page is left another way (side menu, breadcrumbs), warn on refresh/close.
+  useEffect(() => {
+    const fields = event && canEdit && event.status !== 'ended' ? pendingChanges(savedRef.current, event) : {};
+    pendingRef.current = event && Object.keys(fields).length ? { id: event.id, fields: withDerived(event, fields) } : null;
+  }, [event, canEdit]);
+
+  useEffect(() => {
+    const warn = (e: BeforeUnloadEvent) => { if (pendingRef.current) e.preventDefault(); };
+    window.addEventListener('beforeunload', warn);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      const pending = pendingRef.current;
+      pendingRef.current = null;
+      if (pending) {
+        marketingAPI.updateEvent(pending.id, pending.fields)
+          .catch(() => showToast('Your last event changes could not be saved', 'error'));
+      }
+    };
+  }, [id, showToast]);
 
   const handleFileUpload = async (fileType: 'stall_design' | 'banner_design' | 'travel_ticket' | 'local_travel_proof', file: File, vendorId?: number, entryIndex?: number) => {
     if (!event) return;
@@ -158,8 +249,8 @@ export const EventDetailPage: React.FC = () => {
       const result = await marketingAPI.uploadEventFile(event.id, fileType, file, vendorId, setUploadProgress, entryIndex);
       const createdAt = new Date().toISOString();
       if (fileType === 'local_travel_proof') {
-        const newFile = { id: result.id, file_name: result.file_name, file_url: result.file_url };
-        setEvent({ ...event, local_travel_proofs: [...(event.local_travel_proofs || []), newFile] });
+        const newFile = { id: result.id, file_name: result.file_name, file_url: result.file_url, entry_index: entryIndex };
+        setEvent((prev) => prev && { ...prev, local_travel_proofs: [...(prev.local_travel_proofs || []), newFile] });
       } else if (fileType === 'stall_design' || fileType === 'banner_design') {
         const existing = event.stall_design_files.filter(f => f.vendor_id === vendorId);
         const newFile = {
@@ -172,9 +263,9 @@ export const EventDetailPage: React.FC = () => {
           created_at: createdAt,
         };
         if (fileType === 'stall_design') {
-          setEvent({ ...event, stall_design_files: [...event.stall_design_files, newFile] });
+          setEvent((prev) => prev && { ...prev, stall_design_files: [...(prev.stall_design_files || []), newFile] });
         } else {
-          setEvent({ ...event, banner_design_files: [...(event.banner_design_files || []), newFile] });
+          setEvent((prev) => prev && { ...prev, banner_design_files: [...(prev.banner_design_files || []), newFile] });
         }
       } else if (fileType === 'travel_ticket') {
         const newTicket = {
@@ -184,7 +275,7 @@ export const EventDetailPage: React.FC = () => {
           file_url: result.file_url,
           created_at: createdAt,
         };
-        setEvent({ ...event, travel_tickets: [...(event.travel_tickets || []), newTicket] });
+        setEvent((prev) => prev && { ...prev, travel_tickets: [...(prev.travel_tickets || []), newTicket] });
       }
       showToast('File uploaded successfully', 'success');
     } catch (error: any) {
@@ -287,7 +378,10 @@ export const EventDetailPage: React.FC = () => {
       <Card>
         <div className="grid grid-cols-2 gap-4">
           <Input label="Vendor Name" value={event.space_booking_vendor || ''} onChange={(e) => setEvent({ ...event, space_booking_vendor: e.target.value })} disabled={isEnded || !canEdit} placeholder="Vendor name..." />
-          <CurrencyInput label="Total Amount (₹)" value={event.space_booking_amount ? String(event.space_booking_amount) : ''} onChange={(raw) => setEvent({ ...event, space_booking_amount: raw ? parseFloat(raw) : 0 })} disabled={isEnded || !canEdit} placeholder="0" />
+          <CurrencyInput label="Amount spent (₹)" value={event.space_booking_amount ? String(event.space_booking_amount) : ''} onChange={(raw) =>
+          // area and price belong to the Budget Plan; clearing them stops the server recalculating this amount
+          setEvent({ ...event, space_booking_amount: Number(raw || 0), space_booking_area: 0, space_booking_rate: 0 })
+        } disabled={isEnded || !canEdit} placeholder="0" />
         </div>
 
         <div className="grid grid-cols-2 gap-4 mt-4">
@@ -379,21 +473,7 @@ export const EventDetailPage: React.FC = () => {
 
         {canEdit && !isEnded && (
           <div className="flex justify-end pt-4 border-t border-slate-200 mt-4">
-            <Button onClick={() => {
-              const paidAmount = (event.space_booking_installments || [])
-                .filter(e => e.paid)
-                .reduce((s, e) => s + (Number(e.amount) || 0), 0);
-              const totalAmount = event.space_booking_amount || 0;
-              const paymentStatus = paidAmount <= 0 ? 'pending' : paidAmount >= totalAmount ? 'completed' : 'partial';
-              updateField({
-                space_booking_vendor: event.space_booking_vendor,
-                space_booking_amount: event.space_booking_amount,
-                space_booking_paid_amount: paidAmount,
-                space_booking_pi_sent: event.space_booking_pi_sent,
-                space_booking_payment_status: paymentStatus,
-                space_booking_installments: event.space_booking_installments,
-              });
-            }} disabled={saving} leftIcon={<Save size={14} />}>
+            <Button onClick={() => updateField({})} disabled={saving} leftIcon={<Save size={14} />}>
               {saving ? 'Saving...' : 'Save Space Booking'}
             </Button>
           </div>
@@ -428,7 +508,7 @@ export const EventDetailPage: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2">
                     {canEdit && !isEnded && event.stall_selected_vendor_id !== vendor.id && (
-                      <Button size="sm" variant="outline" onClick={() => updateField({ stall_selected_vendor_id: vendor.id })}>
+                      <Button size="sm" variant="outline" onClick={() => updateField({ stall_vendors: event.stall_vendors, stall_selected_vendor_id: vendor.id })}>
                         Select as Winner
                       </Button>
                     )}
@@ -444,6 +524,19 @@ export const EventDetailPage: React.FC = () => {
                       </button>
                     )}
                   </div>
+                </div>
+
+                <div className="mb-3 max-w-xs">
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Amount spent (₹)</label>
+                  <CurrencyInput
+                    value={vendor.amount ? String(vendor.amount) : ''}
+                    onChange={(raw) => setEvent({
+                      ...event,
+                      stall_vendors: event.stall_vendors.map(v => v.id === vendor.id ? { ...v, amount: Number(raw || 0) } : v),
+                    })}
+                    placeholder="Amount"
+                    disabled={isEnded || !canEdit}
+                  />
                 </div>
 
                 <div className="flex items-center gap-3">
@@ -492,7 +585,7 @@ export const EventDetailPage: React.FC = () => {
                 <p className="text-xs text-emerald-600 mt-1">PO Status: {event.stall_po_created ? 'PO Created' : 'PO Not Created'}</p>
               </div>
               {canEdit && !isEnded && !event.stall_po_created && (
-                <Button size="sm" onClick={() => updateField({ stall_po_created: true })}>Create PO</Button>
+                <Button size="sm" onClick={() => updateField({ stall_vendors: event.stall_vendors, stall_po_created: true })}>Create PO</Button>
               )}
             </div>
           </div>
@@ -516,6 +609,15 @@ export const EventDetailPage: React.FC = () => {
   const bannerDesignTab = event.type === 'exhibition' ? (
     <div className="space-y-4">
       <Card>
+        <div className="mb-4 max-w-xs">
+          <label className="block text-sm font-medium text-slate-700 mb-2">Banner cost (₹)</label>
+          <CurrencyInput
+            value={event.banner_cost ? String(event.banner_cost) : ''}
+            onChange={(raw) => setEvent({ ...event, banner_cost: Number(raw || 0) })}
+            placeholder="Amount"
+            disabled={isEnded || !canEdit}
+          />
+        </div>
         <div className="mb-4">
           <label className="block text-sm font-medium text-slate-700 mb-2">Design Source</label>
           <SegmentToggle<BannerSource>
@@ -562,7 +664,7 @@ export const EventDetailPage: React.FC = () => {
 
         {canEdit && !isEnded && (
           <div className="flex justify-end pt-4 border-t border-slate-200 mt-4">
-            <Button onClick={() => updateField({ banner_design_source: event.banner_design_source })} disabled={saving} leftIcon={<Save size={14} />}>
+            <Button onClick={() => updateField({ banner_design_source: event.banner_design_source, banner_cost: event.banner_cost || 0 })} disabled={saving} leftIcon={<Save size={14} />}>
               {saving ? 'Saving...' : 'Save'}
             </Button>
           </div>
@@ -576,15 +678,10 @@ export const EventDetailPage: React.FC = () => {
       <Card>
         <div className="grid grid-cols-2 gap-4">
           <Input label="Venue" value={event.table_booking_venue || ''} onChange={(e) => setEvent({ ...event, table_booking_venue: e.target.value })} disabled={isEnded || !canEdit} placeholder="Venue name..." />
-          <Input label="Table Count" type="text" value={event.table_booking_count ? String(event.table_booking_count) : ''} onChange={(e) => {
-            const count = parseInt(e.target.value.replace(/\D/g, '')) || 0;
-            setEvent({ ...event, table_booking_count: count, table_booking_total_cost: count * (event.table_booking_cost_per_table || 0) });
+          <CurrencyInput label="Amount spent (₹)" value={event.table_booking_total_cost ? String(event.table_booking_total_cost) : ''} onChange={(raw) => {
+            const spent = Number(raw || 0); // ponytail: stored as 1 table x amount, the server multiplies them
+            setEvent({ ...event, table_booking_count: spent ? 1 : 0, table_booking_cost_per_table: spent, table_booking_total_cost: spent });
           }} disabled={isEnded || !canEdit} placeholder="0" />
-          <CurrencyInput label="Cost per Table (₹)" value={event.table_booking_cost_per_table ? String(event.table_booking_cost_per_table) : ''} onChange={(raw) => {
-            const cost = raw ? parseInt(raw, 10) : 0;
-            setEvent({ ...event, table_booking_cost_per_table: cost, table_booking_total_cost: (event.table_booking_count || 0) * cost });
-          }} disabled={isEnded || !canEdit} placeholder="0" />
-          <CurrencyInput label="Total Cost (₹)" value={event.table_booking_total_cost ? String(event.table_booking_total_cost) : ''} onChange={() => {}} disabled />
         </div>
         {canEdit && !isEnded && (
           <div className="flex justify-end pt-4 border-t border-slate-200 mt-4">
@@ -605,7 +702,7 @@ export const EventDetailPage: React.FC = () => {
     <div className="space-y-4">
       <Card>
         <div className="grid grid-cols-1 gap-4">
-          <CurrencyInput label="Travel Cost (₹) — flights / tickets" value={event.travel_cost ? String(event.travel_cost) : ''} onChange={(raw) => setEvent({ ...event, travel_cost: raw ? parseFloat(raw) : 0 })} disabled={isEnded || !canEdit} placeholder="0" />
+          <CurrencyInput label="Amount spent on travel & hotel (₹)" value={Number(event.travel_cost || 0) + Number(event.hotel_cost || 0) ? String(Number(event.travel_cost || 0) + Number(event.hotel_cost || 0)) : ''} onChange={(raw) => setEvent({ ...event, travel_cost: Number(raw || 0), hotel_cost: 0 })} disabled={isEnded || !canEdit} placeholder="0" />
           <Input label="Days Before Exhibition (for production team)" type="text" value={event.travel_days_before ? String(event.travel_days_before) : ''} onChange={(e) => setEvent({ ...event, travel_days_before: parseInt(e.target.value.replace(/\D/g, '')) || 0 })} disabled={isEnded || !canEdit} placeholder="e.g., 2" />
           {event.travel_days_before > 0 && event.start_date && (
             <p className="text-xs text-slate-500 mt-1">
@@ -627,7 +724,7 @@ export const EventDetailPage: React.FC = () => {
           {event.selected_employee_ids && event.selected_employee_ids.length > 0 ? (
             <div className="space-y-2">
               {event.selected_employee_ids.map((empId) => {
-                const empTickets = (event.travel_tickets || []).filter(t => t.employee_id === empId);
+                const empTickets = (event.travel_tickets || []).filter(t => (t.employee_id ?? t.vendor_id) === empId);
                 return (
                 <div key={empId} className="flex items-start justify-between p-3 bg-slate-50 rounded-lg border border-slate-200 gap-2">
                   <div className="min-w-0">
@@ -667,18 +764,11 @@ export const EventDetailPage: React.FC = () => {
               })}
             </div>
           ) : (
-            <p className="text-sm text-slate-400">No employees selected for this event. Edit the event to add employees.</p>
+            <p className="text-sm text-slate-400">No employees yet. Add them in the Employees tab.</p>
           )}
           {uploadIndicator}
         </div>
 
-        {canEdit && !isEnded && (
-          <div className="flex justify-end pt-4 border-t border-slate-200 mt-4">
-            <Button onClick={() => updateField({ travel_days_before: event.travel_days_before, travel_cost: event.travel_cost })} disabled={saving} leftIcon={<Save size={14} />}>
-              {saving ? 'Saving...' : 'Save Travel'}
-            </Button>
-          </div>
-        )}
       </Card>
     </div>
   );
@@ -688,7 +778,6 @@ export const EventDetailPage: React.FC = () => {
       <Card>
         <div className="grid grid-cols-1 gap-4">
           <Input label="Hotel Name" value={event.hotel_name || ''} onChange={(e) => setEvent({ ...event, hotel_name: e.target.value })} disabled={isEnded || !canEdit} placeholder="Hotel name..." />
-          <CurrencyInput label="Hotel Cost (₹)" value={event.hotel_cost ? String(event.hotel_cost) : ''} onChange={(raw) => setEvent({ ...event, hotel_cost: raw ? parseInt(raw, 10) : 0 })} disabled={isEnded || !canEdit} placeholder="0" />
         </div>
 
         <div className="mt-4">
@@ -718,14 +807,14 @@ export const EventDetailPage: React.FC = () => {
               })}
             </div>
           ) : (
-            <p className="text-sm text-slate-400">No employees selected for this event.</p>
+            <p className="text-sm text-slate-400">No employees yet. Add them in the Employees tab.</p>
           )}
         </div>
 
         {canEdit && !isEnded && (
           <div className="flex justify-end pt-4 border-t border-slate-200 mt-4">
-            <Button onClick={() => updateField({ hotel_name: event.hotel_name, hotel_employee_ids: event.hotel_employee_ids, hotel_cost: event.hotel_cost })} disabled={saving} leftIcon={<Save size={14} />}>
-              {saving ? 'Saving...' : 'Save Hotel Booking'}
+            <Button onClick={() => updateField({ hotel_name: event.hotel_name, hotel_employee_ids: event.hotel_employee_ids })} disabled={saving} leftIcon={<Save size={14} />}>
+              {saving ? 'Saving...' : 'Save Travel & Hotel'}
             </Button>
           </div>
         )}
@@ -734,7 +823,7 @@ export const EventDetailPage: React.FC = () => {
   );
 
   const entries = event.local_travel_entries || [];
-  const proofsForEntry = (idx: number) => (event.local_travel_proofs || []).filter(pf => pf.entry_index === idx);
+  const proofsForEntry = (idx: number) => (event.local_travel_proofs || []).filter(pf => pf.entry_index === entries[idx]?.id);
 
   const localTravelTab = (
     <div className="space-y-4">
@@ -744,7 +833,8 @@ export const EventDetailPage: React.FC = () => {
           {canEdit && !isEnded && editingTravelIdx === null && (
             <Button size="sm" variant="outline" onClick={() => {
               const idx = entries.length;
-              setEvent({ ...event, local_travel_entries: [...entries, { note: '', amount: 0, employee_ids: [] }] });
+              // id in seconds: unique, fits the proof's integer column, never clashes with old position-based ids
+              setEvent({ ...event, local_travel_entries: [...entries, { id: Math.floor(Date.now() / 1000), note: '', amount: 0, employee_ids: [] }] });
               setEditingTravelIdx(idx);
             }} leftIcon={<Plus size={12} />}>
               Add Entry
@@ -821,7 +911,7 @@ export const EventDetailPage: React.FC = () => {
                 <span>Add Proof</span>
                 <input type="file" accept=".pdf,.jpg,.png" className="hidden" onChange={(e) => {
                   const file = e.target.files?.[0];
-                  if (file) handleFileUpload('local_travel_proof', file, undefined, editingTravelIdx);
+                  if (file) handleFileUpload('local_travel_proof', file, undefined, entries[editingTravelIdx]?.id);
                   e.target.value = '';
                 }} />
               </label>
@@ -1012,59 +1102,69 @@ export const EventDetailPage: React.FC = () => {
     </div>
   );
 
-  const expenseCategories = [
-    { label: 'Space Booking', amount: event.space_booking_amount || 0 },
-    ...(event.type === 'exhibition' ? [
-      { label: 'Stall Design', amount: 0 },
-      { label: 'Banner Design', amount: 0 },
-    ] : [
-      { label: 'Table Booking', amount: event.table_booking_total_cost || 0 },
-    ]),
-    { label: 'Travel', amount: event.travel_cost || 0 },
-    { label: 'Hotel', amount: event.hotel_cost || 0 },
-    { label: 'Local Travel', amount: (event.local_travel_entries || []).reduce((s, e) => s + (e.amount || 0), 0) },
-    { label: 'Gifting', amount: (event.gifting_entries || []).reduce((s, e) => s + (e.amount || 0) * (e.count || 0), 0) },
-  ];
-
-  const totalSpent = expenseCategories.reduce((sum, cat) => sum + (cat.amount || 0), 0);
+  const expenseCategories = eventCostCategories(event);
+  const totalSpent = expenseCategories.reduce((sum, cat) => sum + cat.amount, 0);
+  // Older events have a typed budget; newer ones use the total of all costs.
+  const hasPlannedBudget = Number(event.budget) > 0;
+  const hasPlan = planTotal(event.type, event.budget_plan || ({} as BudgetPlan)) > 0;
+  const percentBase = hasPlannedBudget ? Number(event.budget) : totalSpent;
+  const percentOf = (amount: number) => (percentBase > 0 ? `${(amount / percentBase * 100).toFixed(1)}%` : '—');
 
   const analysisTab = (
     <div className="space-y-4">
       <Card>
-        <div className="grid grid-cols-3 gap-4 mb-6">
-          <div className="p-4 bg-blue-50 rounded-xl border border-blue-100">
-            <p className="text-xs text-blue-600 font-semibold uppercase tracking-wider">Budget</p>
-            <p className="text-2xl font-bold text-blue-700 mt-1">₹{(event.budget || 0).toLocaleString('en-IN')}</p>
-          </div>
-          <div className="p-4 bg-amber-50 rounded-xl border border-amber-100">
-            <p className="text-xs text-amber-600 font-semibold uppercase tracking-wider">Total Spent</p>
-            <p className="text-2xl font-bold text-amber-700 mt-1">₹{(totalSpent || event.total_spent || 0).toLocaleString('en-IN')}</p>
-          </div>
-          <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-100">
-            <p className="text-xs text-emerald-600 font-semibold uppercase tracking-wider">Remaining</p>
-            <p className="text-2xl font-bold text-emerald-700 mt-1">₹{Math.max(0, (event.budget || 0) - totalSpent).toLocaleString('en-IN')}</p>
-          </div>
+        <div className="flex justify-end gap-2 mb-4">
+          <Button size="sm" variant="outline" onClick={() => downloadExcel(eventReportDoc(event, (empId) => employeeCacheRef.current.get(empId) || `Employee #${empId}`)).catch(() => showToast('Could not create the Excel file', 'error'))} leftIcon={<FileDown size={14} />}>
+            Excel report
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => { if (!printPdf(eventReportDoc(event, (empId) => employeeCacheRef.current.get(empId) || `Employee #${empId}`))) showToast('Allow pop-ups to create the PDF', 'error'); }} leftIcon={<FileText size={14} />}>
+            PDF report
+          </Button>
         </div>
 
+        {hasPlannedBudget ? (
+          <div className="grid grid-cols-3 gap-4 mb-6">
+            <div className="p-4 bg-blue-50 rounded-xl border border-blue-100">
+              <p className="text-xs text-blue-600 font-semibold uppercase tracking-wider">Budget</p>
+              <p className="text-2xl font-bold text-blue-700 mt-1">₹{(event.budget || 0).toLocaleString('en-IN')}</p>
+            </div>
+            <div className="p-4 bg-amber-50 rounded-xl border border-amber-100">
+              <p className="text-xs text-amber-600 font-semibold uppercase tracking-wider">Total Spent</p>
+              <p className="text-2xl font-bold text-amber-700 mt-1">₹{totalSpent.toLocaleString('en-IN')}</p>
+            </div>
+            <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-100">
+              <p className="text-xs text-emerald-600 font-semibold uppercase tracking-wider">Remaining</p>
+              <p className={`text-2xl font-bold mt-1 ${totalSpent > event.budget ? 'text-rose-600' : 'text-emerald-700'}`}>
+                {totalSpent > event.budget ? differenceText(event.budget, totalSpent) : `₹${(event.budget - totalSpent).toLocaleString('en-IN')}`}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="p-4 mb-6 bg-blue-50 rounded-xl border border-blue-100">
+            <p className="text-xs text-blue-600 font-semibold uppercase tracking-wider">{isEnded ? 'Final budget' : 'Budget so far'}</p>
+            <p className="text-2xl font-bold text-blue-700 mt-1">₹{totalSpent.toLocaleString('en-IN')}</p>
+          </div>
+        )}
+
         <h4 className="font-semibold text-slate-900 mb-3">Per-Category Breakdown</h4>
-        <div className="overflow-hidden border border-slate-200 rounded-xl">
+        <div className="overflow-x-auto border border-slate-200 rounded-xl">
           <table className="w-full text-sm">
             <thead>
               <tr className="bg-slate-50">
                 <th className="text-left px-4 py-3 font-semibold text-slate-600">Category</th>
-                <th className="text-right px-4 py-3 font-semibold text-slate-600">Spent</th>
-                <th className="text-right px-4 py-3 font-semibold text-slate-600">% of Budget</th>
+                {hasPlan && <th className="text-right px-4 py-3 font-semibold text-slate-600">Planned</th>}
+                <th className="text-right px-4 py-3 font-semibold text-slate-600">{hasPlan ? 'Actual' : 'Spent'}</th>
+                <th className="text-right px-4 py-3 font-semibold text-slate-600">{hasPlan ? 'Difference' : hasPlannedBudget ? '% of Budget' : '% of Total'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {expenseCategories.map((cat) => (
                 <tr key={cat.label}>
                   <td className="px-4 py-3 text-slate-700">{cat.label}</td>
-                  <td className="px-4 py-3 text-right font-medium text-slate-900">₹{(cat.amount || 0).toLocaleString('en-IN')}</td>
-                  <td className="px-4 py-3 text-right">
-                    <span className="text-slate-600">
-                      {event.budget > 0 ? `${((cat.amount || 0) / event.budget * 100).toFixed(1)}%` : '—'}
-                    </span>
+                  {hasPlan && <td className="px-4 py-3 text-right text-slate-600">₹{cat.planned.toLocaleString('en-IN')}</td>}
+                  <td className="px-4 py-3 text-right font-medium text-slate-900">₹{cat.amount.toLocaleString('en-IN')}</td>
+                  <td className={`px-4 py-3 text-right ${hasPlan && cat.amount > cat.planned ? 'text-rose-600 font-semibold' : 'text-slate-600'}`}>
+                    {hasPlan ? differenceText(cat.planned, cat.amount) : percentOf(cat.amount)}
                   </td>
                 </tr>
               ))}
@@ -1072,9 +1172,10 @@ export const EventDetailPage: React.FC = () => {
             <tfoot className="bg-slate-50 font-semibold">
               <tr>
                 <td className="px-4 py-3 text-slate-800">Total</td>
-                <td className="px-4 py-3 text-right text-slate-900">₹{(totalSpent || event.total_spent || 0).toLocaleString('en-IN')}</td>
+                {hasPlan && <td className="px-4 py-3 text-right text-slate-900">₹{Number(event.budget).toLocaleString('en-IN')}</td>}
+                <td className="px-4 py-3 text-right text-slate-900">₹{totalSpent.toLocaleString('en-IN')}</td>
                 <td className="px-4 py-3 text-right text-slate-600">
-                  {event.budget > 0 ? `${((totalSpent || event.total_spent || 0) / event.budget * 100).toFixed(1)}%` : '—'}
+                  {hasPlan ? differenceText(Number(event.budget), totalSpent) : percentOf(totalSpent)}
                 </td>
               </tr>
             </tfoot>
@@ -1158,15 +1259,81 @@ export const EventDetailPage: React.FC = () => {
     </div>
   );
 
+  const employeeName = (empId: number) => employeeCacheRef.current.get(empId) || `Employee #${empId}`;
+  const assigned = event.selected_employee_ids || [];
+  const employeesTab = (
+    <Card>
+      {canEdit && !isEnded && (
+        <div className="max-w-md mb-4">
+          <label className="text-sm font-semibold text-slate-700 mb-2 block">Add employee</label>
+          <AsyncSelect
+            label=""
+            loadOptions={async (search) => {
+              const res = await marketingAPI.getEmployees({ page: 1, page_size: 20, search: search || undefined, status: 'active' });
+              return res.employees.map((e) => {
+                const name = [e.first_name, e.last_name].filter(Boolean).join(' ').trim() || e.username || `#${e.id}`;
+                employeeCacheRef.current.set(e.id, name);
+                return { value: e.id, label: name };
+              });
+            }}
+            value={undefined}
+            onChange={(val) => {
+              const empId = Number(val);
+              if (empId && !saving && !assigned.includes(empId)) updateField({ selected_employee_ids: [...assigned, empId] });
+            }}
+            placeholder="Search and select employees..."
+          />
+        </div>
+      )}
+      <p className="text-sm font-semibold text-slate-700 mb-2">On this event ({assigned.length})</p>
+      {assigned.length === 0 ? (
+        <p className="text-sm text-slate-400">No employees added yet.</p>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {assigned.map((empId) => (
+            <span key={empId} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-blue-50 text-blue-700 rounded-full border border-blue-200">
+              {employeeName(empId)}
+              {canEdit && !isEnded && (
+                <button type="button" disabled={saving} aria-label={`Remove ${employeeName(empId)}`} className="text-blue-400 hover:text-blue-700"
+                  onClick={() => updateField({ selected_employee_ids: assigned.filter((x) => x !== empId) })}>
+                  <X size={12} />
+                </button>
+              )}
+            </span>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+
+  const costTab: Partial<Record<TabKey, string>> = {
+    space_booking: 'Space Booking', stall_design: 'Stall Design', banner_design: 'Banner Design', table_booking: 'Table Booking',
+    travel: 'Travel & Hotel', local_travel: 'Local Travel', gifting: 'Gifting',
+  };
+  const tabCost = eventCostCategories(event).find((c) => c.label === costTab[activeTab]);
+  const plan = event.budget_plan;
+  const planDetail = activeTab === 'space_booking' && plan?.space_area && plan?.space_rate
+    ? `${plan.space_area} sq m × ₹${Number(plan.space_rate).toLocaleString('en-IN')}`
+    : activeTab === 'travel' && plan?.people ? `${plan.people} ${plan.people === 1 ? 'person' : 'people'}` : '';
+  const budgetStrip = tabCost && (
+    <div className="mb-4 flex flex-wrap items-center gap-x-8 gap-y-1 rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-3 text-sm text-slate-600">
+      <span>Budget: <strong className="text-slate-900">{tabCost.planned ? `₹${tabCost.planned.toLocaleString('en-IN')}` : 'Not set'}</strong>{planDetail && ` (${planDetail})`}</span>
+      <span>Spent: <strong className="text-slate-900">₹{tabCost.amount.toLocaleString('en-IN')}</strong></span>
+      {tabCost.planned > 0 && tabCost.amount > 0 && (
+        <strong className={tabCost.amount > tabCost.planned ? 'text-red-600' : 'text-emerald-700'}>{differenceText(tabCost.planned, tabCost.amount)}</strong>
+      )}
+    </div>
+  );
+
   const renderTab = () => {
     switch (activeTab) {
       case 'overview': return overviewTab;
+      case 'employees': return employeesTab;
       case 'space_booking': return spaceBookingTab;
       case 'stall_design': return stallDesignTab;
       case 'banner_design': return bannerDesignTab;
       case 'table_booking': return tableBookingTab;
-      case 'travel': return travelTab;
-      case 'hotel': return hotelTab;
+      case 'travel': return <div className="space-y-4">{travelTab}{hotelTab}</div>;
       case 'local_travel': return localTravelTab;
       case 'gifting': return giftingTab;
       case 'analysis': return analysisTab;
@@ -1184,12 +1351,17 @@ export const EventDetailPage: React.FC = () => {
       ]}
       actions={
         <div className="flex items-center gap-2">
+          {canEdit && !isEnded && (
+            <Button variant="outline" size="sm" onClick={() => leaveTo(`/events/${event.id}/budget`)}>
+              Budget plan
+            </Button>
+          )}
           {canEdit && (
-            <Button variant="outline" size="sm" onClick={() => navigate(`/events/${event.id}/edit`)} leftIcon={<Edit size={14} />}>
+            <Button variant="outline" size="sm" onClick={() => leaveTo(`/events/${event.id}/edit`)} leftIcon={<Edit size={14} />}>
               Edit
             </Button>
           )}
-          <Button variant="outline" size="sm" onClick={() => navigate('/events')} leftIcon={<ArrowLeft size={14} />}>
+          <Button variant="outline" size="sm" onClick={() => leaveTo('/events')} leftIcon={<ArrowLeft size={14} />}>
             Back
           </Button>
         </div>
@@ -1200,7 +1372,7 @@ export const EventDetailPage: React.FC = () => {
           {tabs.map((tab) => (
             <button
               key={tab.key}
-              onClick={() => setActiveTab(tab.key as TabKey)}
+              onClick={() => switchTab(tab.key as TabKey)}
               className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
                 activeTab === tab.key
                   ? 'bg-blue-50 text-blue-700 font-semibold'
@@ -1212,6 +1384,7 @@ export const EventDetailPage: React.FC = () => {
           ))}
         </div>
 
+        {budgetStrip}
         {renderTab()}
       </div>
 

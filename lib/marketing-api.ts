@@ -3037,6 +3037,21 @@ class MarketingAPIService {
 
   // ─── Exhibition / Roadshow Events ────────────────────────────
 
+  /** Every event matching the filters (the list endpoint caps a page at 100). */
+  /** Records a budget/report export in the audit log. */
+  async logEventExport(data: { report: 'combined' | 'plan' | 'report'; format: 'preview' | 'excel' | 'pdf'; event_ids: number[] }): Promise<void> {
+    return apiClient.post<void>('/api/events/export-log', data);
+  }
+
+  async getAllEvents(params?: { type?: EventType; search?: string }): Promise<ExhibitionEvent[]> {
+    const all: ExhibitionEvent[] = [];
+    for (let page = 1; ; page++) {
+      const res = await this.getEvents({ ...params, page, page_size: 100 });
+      all.push(...res.items);
+      if (page >= res.total_pages) return all;
+    }
+  }
+
   async getEvents(params?: {
     page?: number;
     page_size?: number;
@@ -3094,7 +3109,8 @@ class MarketingAPIService {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('file_type', fileType);
-    if (vendorId != null) formData.append('vendor_id', String(vendorId));
+    // for tickets the number is the employee
+    if (vendorId != null) formData.append(fileType === 'travel_ticket' ? 'employee_id' : 'vendor_id', String(vendorId));
     if (entryIndex != null) formData.append('entry_index', String(entryIndex));
     return apiClient.postFormDataWithProgress<UploadedFileResponse>(
       `/api/events/${eventId}/files`,
@@ -3862,12 +3878,26 @@ export interface Installment {
   paid: boolean;
 }
 
+export interface BudgetPlan {
+  space_area?: number;
+  space_rate?: number;
+  stall?: number;
+  banner?: number;
+  table?: number;
+  people?: number;
+  travel_hotel?: number;
+  local_travel?: number;
+  gifting?: number;
+}
+
 export interface StallVendor {
   id: number;
   name: string;
+  amount?: number;
 }
 
 export interface LocalTravelEntry {
+  id?: number; // proofs point to this
   note: string;
   amount: number;
   employee_ids: number[];
@@ -3891,7 +3921,8 @@ export interface DesignFile {
 
 export interface TravelTicket {
   id: number;
-  employee_id: number;
+  employee_id: number | null;
+  vendor_id?: number | null; // old tickets hold the employee here
   file_name: string;
   file_url: string;
   created_at: string;
@@ -3932,6 +3963,10 @@ export interface ExhibitionEvent {
   stall_design_files: DesignFile[];
   // Banner Design (exhibition)
   banner_design_source: BannerSource;
+  banner_cost?: number;
+  budget_plan?: BudgetPlan;
+  space_booking_area?: number;
+  space_booking_rate?: number;
   banner_design_files: DesignFile[];
   // Table Booking (roadshow)
   table_booking_venue: string;
@@ -3997,7 +4032,7 @@ export interface EventCreateInput {
   location: string;
   start_date: string;
   end_date: string;
-  budget: number;
+  budget?: number;
   selected_employee_ids: number[];
 }
 
@@ -4020,6 +4055,10 @@ export interface EventUpdateInput {
   stall_selected_vendor_id?: number | null;
   stall_po_created?: boolean;
   banner_design_source?: BannerSource;
+  banner_cost?: number;
+  budget_plan?: BudgetPlan;
+  space_booking_area?: number;
+  space_booking_rate?: number;
   table_booking_venue?: string;
   table_booking_count?: number;
   table_booking_cost_per_table?: number;

@@ -37,7 +37,7 @@ This file complements, and does **not** replace, the `CHANGELOG.md` conventions 
 - [Tooling & Scripts](#tooling--scripts) — rev 1.2.1, 1.2.6, 1.4.8, 1.4.9, 1.4.2, 1.4.5
 - [Design System Documentation](#design-system-documentation) — rev 1.2.6
 - [External Visiting Card Integration](#external-visiting-card-integration) — rev 1.3.0, 1.4.10
-- [Events & Exhibitions](#events--exhibitions) — rev 1.3.0
+- [Events & Exhibitions](#events--exhibitions) — rev 1.3.0, 1.5.3
 - [API Reference Documentation](#api-reference-documentation) — rev 1.3.0
 - [Intranet SSO](#intranet-sso) — rev 1.3.1
 - [HRMS Daily Service Reports & Expenses](#hrms-daily-service-reports--expenses) — rev 1.4.2, 1.4.5, 1.4.7
@@ -82,6 +82,18 @@ This file complements, and does **not** replace, the `CHANGELOG.md` conventions 
 ### Rev 10 — 2026-10-23 (v1.5.0) — [Issue]
 - A domain head could still win Star Performer. A person has two numbers (HRMS employee id, Django user id) and leads hold either: a filed-on-behalf lead holds the user id, and a lead with no explicit owner defaults `assigned_to_employee_id` to the creator's user id (`leads.py` create). The exclusion now blocks both numbers of every Domain head, the user id is taken only from that head's own `MarketingEmployee` row (looking the other way round also blocked unrelated people whose user id equals a head's employee id and could empty the card). Known limit: a different person whose employee id equals a head's user id is still skipped (the two id counters can overlap and owner numbers can't be told apart).
 - Files: `au-marketing-api/app/routers/dashboard.py`, `au-marketing-api/tests/test_star_performer.py`
+
+### Rev 11 — 2026-11-28 (v1.5.3) — [Revision]
+- Cost tabs ask only for money spent. Every cost tab shows Budget, Spent and the difference. Space Booking, Table Booking and Travel & Hotel are single "Amount spent" boxes (budget area/price are no longer re-typed).
+- [Issue] Travel tickets vanished after refresh (saved under the vendor field); old ones show again. Local travel proofs now follow a fixed entry id, not the list position.
+- Event cost report redone: readable file name, summary, wide graphs (PDF and Excel pictures), details (local travel, gifting, payments, employees); landscape PDF of numbers / graphs / details; Excel tabs Summary, Graphs, Details. Budget plan and yearly budget exports unchanged.
+- New **Employees** tab after Overview to add or remove the event's people (saves immediately).
+- Files: `pages/EventDetailPage.tsx`, `lib/event-costs.ts`, `lib/marketing-api.ts`, `src/test/event-costs.test.ts`
+
+### Rev 10 — 2026-11-28 (v1.5.3) — [Issue]
+- Events list: Budget column shows only the planned budget ("Not set" if none), never spent money. Year and ticked exhibitions survive refresh and Back. Year box no longer overlaps Roadshow on narrow windows.
+- Audit log: readable event changes with ₹ amounts and names (budget plan, vendors, local travel, gifting, employees); no entry for a save that changes nothing; creation details; attachment downloads and budget preview/Excel/PDF exports are logged (`POST /api/events/export-log`).
+- Files: `pages/EventsListPage.tsx`, `lib/event-costs.ts`, `lib/marketing-api.ts`, `au-marketing-api/app/routers/events.py`, `au-marketing-api/app/schemas.py`
 
 ### Rev 9 — 2026-10-21 (v1.4.9) — [Revision]
 - Star Performer card restyled: cream-white card with a warm amber glow instead of solid gold, gradient-ring avatar with a pulsing glow and the crown, a slow light sweep across the card, a sparkle icon in the footer. Username-style names ("shubham.badgujar") are shown in two tones; normal names stay one colour. Region/domain still not shown. Animations are CSS in `index.html` (`star-sweep`, `star-glow`) and switch off for reduced-motion users.
@@ -1021,6 +1033,12 @@ New module covering everything after the sale — maintenance contracts, service
 
 ## Global UI, Formatting & Bug Fixes
 
+### Rev 12 — 2026-11-28 (v1.5.3) — [Issue]
+- On refresh the page slid in from behind the left menu and a grey sideways scrollbar moved down the screen. Removed the layout slide animation from the content area, top bar and page wrapper.
+- Sidebar and top bar items no longer animate size/spacing on refresh (`transition-all` → `transition-colors`); colour fades and arrow rotation stay.
+- Shared pill switch: no size/spacing animation on refresh; the white pill slides only when the choice changes.
+- Files: `components/layout/DashboardLayout.tsx`, `components/ui/Navbar.tsx`, `components/ui/Sidebar.tsx`, `components/layout/PageLayout.tsx`, `components/ui/SegmentToggle.tsx`
+
 ### Rev 11 — 2026-10-21 (v1.4.9) — [Issue]
 - "This Quarter" used calendar quarters (Jan–Mar) on the Leads, Orders and My Team pages, and the dashboard's Quotations-by-quarter chart used calendar quarters too, while targets / Domains use financial-year quarters (Q1 = Apr–Jun). All now use the financial-year quarter via the shared `lib/period-ranges.ts`; the quotations chart labels read "Q3 FY26-27". My Team's "This year" (was Jan–Dec) is now the financial year Apr–Mar and reads "This Financial Year"; the "Yearly Target" label stays.
 - Files: `pages/LeadsPage.tsx`, `pages/OrdersPage.tsx`, `pages/MyTeamPage.tsx`, `au-marketing-api/app/routers/dashboard.py` (`get_quotation_stats`)
@@ -1146,6 +1164,40 @@ New module covering everything after the sale — maintenance contracts, service
 ---
 
 ## Events & Exhibitions
+
+### Rev 9 — 2026-11-28 (v1.5.3) — [Revision]
+- More signing space above Prepared by / Approved by in the PDF and Excel exports.
+- Files: `lib/event-costs.ts`
+
+### Rev 8 — 2026-11-28 (v1.5.3) — [Issue]
+- Rev 7's Excel/PDF were reported as confusing; replaced with a plain budget document. Excel: one "Budget" sheet, no pictures, live formulas (row totals, column totals, SUMIF quarterly summary, share %, Over/Under), frozen headings, repeat-on-print headings, fit to one page wide, page-number footer, sign-off.
+- PDF: table first (yearly: grouped by Apr–Mar quarter with subtotals), notes for missing / single-figure budgets, one small cost chart only when there are 2+ amounts, page numbers, Prepared by / Approved by.
+- Files: `lib/event-costs.ts`, `src/test/event-costs.test.ts`
+
+### Rev 7 — 2026-11-28 (v1.5.3) — [Revision]
+- Events list: financial year (Apr–Mar, by start date) filter; tick exhibitions (or "Select all") and **Create Budget** opens a preview of one combined budget with Excel/PDF download. Planned budgets only, never actual spend; exhibitions without one show "No budget yet" with an Add budget link. Nothing is stored. The list now loads all matching events and pages in the browser.
+- All three exports (combined budget, event budget plan, cost report) redesigned: headline figures, bar charts, styled tables. Excel has Summary + Details sheets; its charts are pictures, so they do not update when cells are edited.
+- Budget Plan column heading "Quantity" renamed to "Details".
+- Files: `lib/event-costs.ts`, `pages/EventsListPage.tsx`, `pages/EventBudgetReportPage.tsx`, `pages/EventBudgetPage.tsx`, `lib/marketing-api.ts`, `App.tsx`, `src/test/event-costs.test.ts`
+
+### Rev 6 — 2026-11-28 (v1.5.3) — [Revision]
+- Budget Plan page: **Download Excel** / **Download PDF** (exports on-screen values). Analysis report upgraded from CSV to styled `.xlsx`; PDF uses the same layout. One `ReportDoc` model drives both. New dependency `exceljs` (lazy-loaded).
+- Files: `lib/event-costs.ts`, `pages/EventBudgetPage.tsx`, `pages/EventDetailPage.tsx`, `package.json`, `package-lock.json`
+
+### Rev 5 — 2026-11-28 (v1.5.3) — [Revision] + [Issue]
+- New **Budget Plan** step (`/events/:id/budget`) after Create Event, also reachable from a "Budget plan" button on View Event: space = area (sq m) x price per sq m; travel & hotel = number of people (info only) + one total budget; single amounts for the rest. Plan total is saved as the event budget (computed server-side). All optional/skippable.
+- Space Booking tab: actual area x price auto-calculates the total (old saved totals stay until both are entered). Travel and Hotel tabs merged into one.
+- Analysis and reports: Planned / Actual / Difference with over/under budget.
+- [Issue] fix: saving one tab erased unsaved typing in other tabs. Unsaved edits are now included in every save, auto-saved on tab switch / End Event / leaving the page; refresh/close warns.
+- **Same pending migration** as Rev 4, now also `budget_plan`, `space_booking_area`, `space_booking_rate`.
+- Files: `pages/EventBudgetPage.tsx`, `pages/EventDetailPage.tsx`, `pages/EventFormPage.tsx`, `App.tsx`, `lib/event-costs.ts`, `lib/marketing-api.ts`, `au-marketing-api/app/{models,schemas}.py`, `au-marketing-api/app/routers/events.py`
+
+### Rev 4 — 2026-11-28 (v1.5.3) — [Revision]
+- No budget box when creating an event. After create, View Event opens as before and costs are entered in the existing event tabs (no popup). Create/Edit form keeps its original layout. Employees are no longer asked at create; add them via Edit. Budget = automatic total of all costs ("Final budget" once the event is ended). Events that already have a typed budget keep it (and can still edit it).
+- Stall vendors now have a cost (the selected vendor's cost counts) and Banner Design has a cost field; both were missing from totals and showed ₹0 in Analysis.
+- Analysis tab: **Excel report** (CSV) and **PDF report** (print page → Save as PDF). One shared cost calculation in `lib/event-costs.ts`.
+- **Migration needed** (new `banner_cost` column): `alembic revision --autogenerate` + `alembic upgrade head` before running the new backend.
+- Files: `lib/event-costs.ts`, `pages/EventFormPage.tsx`, `pages/EventDetailPage.tsx`, `pages/EventsListPage.tsx`, `lib/marketing-api.ts`, `au-marketing-api/app/{models,schemas}.py`, `au-marketing-api/app/routers/events.py`
 
 ### Rev 3 — 2026-08-30 (v1.3.0) — [Issue]
 - **Events were never role-scoped.** `ROLE_SCOPING_RULES.md` §4 has always said exhibitions/roadshows are domain-scoped (domain head → their domain, employee → only events they're on, etc.), but `GET /api/events/` had **no scope filter at all** — every user with `marketing.view_events` saw every event in every domain, and could open any of them by ID. Now enforced.

@@ -147,7 +147,7 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      <header className="h-16 sticky top-0 bg-white/5 backdrop-blur-md z-40 ml-60 px-[var(--ui-padding)] flex items-center justify-between relative transition-all duration-300">
+      <header className="h-16 sticky top-0 bg-white/5 backdrop-blur-md z-40 ml-60 px-[var(--ui-padding)] flex items-center justify-between relative">
       <div className="absolute bottom-0 left-[var(--ui-padding)] right-[var(--ui-padding)] h-px bg-slate-200/50" />
       <div className="flex-1 max-w-lg relative">
         <SearchInput
@@ -164,7 +164,7 @@ export const Navbar: React.FC = () => {
               <span className="text-[10px] font-bold uppercase">K</span>
             </>
           )}
-          className="!h-9 !bg-slate-50/50 !border-slate-200/50 focus:!bg-white focus:!border-blue-500/30 transition-all font-medium"
+          className="!h-9 !bg-slate-50/50 !border-slate-200/50 focus:!bg-white focus:!border-blue-500/30 transition-colors font-medium"
         />
 
         {isSearchFocused && globalSearch.length > 0 && (
@@ -184,7 +184,7 @@ export const Navbar: React.FC = () => {
             <Tooltip content="Add Task">
               <button
                 onClick={() => setShowAddMenu(!showAddMenu)}
-                className={`p-2 rounded-xl transition-all active:scale-95 ${showAddMenu ? 'bg-blue-600 text-white shadow-lg shadow-blue-100' : 'bg-slate-100/80 text-slate-700 hover:bg-slate-200/70'}`}
+                className={`p-2 rounded-xl transition-colors active:scale-95 ${showAddMenu ? 'bg-blue-600 text-white shadow-lg shadow-blue-100' : 'bg-slate-100/80 text-slate-700 hover:bg-slate-200/70'}`}
                 aria-label="Add Task"
                 aria-expanded={showAddMenu}
               >
@@ -218,7 +218,7 @@ export const Navbar: React.FC = () => {
         <div className="relative" ref={notificationRef}>
           <button
             onClick={() => setShowNotifications(!showNotifications)}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-full border transition-all active:scale-95 ${showNotifications ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-100' : 'bg-blue-50/50 border-blue-100 text-blue-600 hover:bg-blue-50'}`}
+            className={`flex items-center gap-2 px-3 py-1.5 rounded-full border transition-colors active:scale-95 ${showNotifications ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-100' : 'bg-blue-50/50 border-blue-100 text-blue-600 hover:bg-blue-50'}`}
           >
             <Bell size={16} strokeWidth={2} />
             {unreadCount > 0 && (
@@ -284,7 +284,7 @@ export const Navbar: React.FC = () => {
           <Tooltip content="Who's online">
             <button
               onClick={() => setShowPresence(!showPresence)}
-              className={`relative p-2 transition-all rounded-lg ${
+              className={`relative p-2 transition-colors rounded-lg ${
                 showPresence ? 'text-blue-600 bg-blue-50' : 'text-slate-400 hover:text-blue-600 hover:bg-blue-50'
               }`}
               title="Who's online"
@@ -295,11 +295,11 @@ export const Navbar: React.FC = () => {
           </Tooltip>
         )}
         <Tooltip content="Support & Tickets">
-          <button onClick={() => navigate('/support')} className="p-2 text-slate-400 hover:text-blue-600 transition-all rounded-lg hover:bg-blue-50">
+          <button onClick={() => navigate('/support')} className="p-2 text-slate-400 hover:text-blue-600 transition-colors rounded-lg hover:bg-blue-50">
             <Ticket size={20} strokeWidth={1.5} />
           </button>
         </Tooltip>
-        <button onClick={() => navigate('/settings')} className="p-2 text-slate-400 hover:text-slate-900 transition-all rounded-lg hover:bg-slate-100">
+        <button onClick={() => navigate('/settings')} className="p-2 text-slate-400 hover:text-slate-900 transition-colors rounded-lg hover:bg-slate-100">
           <Settings size={20} strokeWidth={1.5} />
         </button>
         <div className="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-slate-50 transition-colors">

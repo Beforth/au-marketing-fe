@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { fyOf, eventBudget } from '../lib/event-costs';
 import { useRestorableState, useScrollMemory } from '../hooks/useListMemory';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Edit, Trash2, Eye, CalendarCheck, Search } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, CalendarCheck, Search, FileText } from 'lucide-react';
 import { Tooltip } from '../UI/Tooltip';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -30,29 +31,36 @@ export const EventsListPage: React.FC = () => {
   const canDelete = useAppSelector(selectHasPermission('marketing.delete_events'));
 
   const [eventType, setEventType] = useRestorableState<EventType>('events:eventType', 'exhibition');
-  const [data, setData] = useState<ExhibitionEvent[]>([]);
+  const [allEvents, setAllEvents] = useState<ExhibitionEvent[]>([]);
+  // sessionStorage: the year and ticks survive a refresh and coming back from the budget preview
+  const [{ year, selected }, setPick] = useState<{ year: string; selected: number[] }>(() => {
+    try { return JSON.parse(sessionStorage.getItem('events:pick') || '') } catch { return { year: '', selected: [] }; }
+  });
+  const setYear = (y: string) => setPick((p) => ({ ...p, year: y }));
+  const setSelected = (next: number[] | ((ids: number[]) => number[])) =>
+    setPick((p) => ({ ...p, selected: typeof next === 'function' ? next(p.selected) : next }));
+  useEffect(() => { sessionStorage.setItem('events:pick', JSON.stringify({ year, selected })); }, [year, selected]);
   const [page, setPage] = useRestorableState('events:page', 1);
   const [pageSize, setPageSize] = useRestorableState('events:pageSize', DEFAULT_PAGE_SIZE);
-  const [total, setTotal] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
-  useScrollMemory('events', !isLoading && data.length > 0);
+  useScrollMemory('events', !isLoading && allEvents.length > 0);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [endId, setEndId] = useState<number | null>(null);
   const [search, setSearch] = useRestorableState('events:search', '');
 
+  // ponytail: loads every matching event and pages in the browser, because the server has no
+  // year filter. Add one there if events ever number in the thousands.
   const loadData = useCallback(async () => {
     if (!canView) return;
     setIsLoading(true);
     try {
-      const res = await marketingAPI.getEvents({ page, page_size: pageSize, type: eventType, search: search || undefined });
-      setData(res.items);
-      setTotal(res.total);
+      setAllEvents(await marketingAPI.getAllEvents({ type: eventType, search: search || undefined }));
     } catch (error: any) {
       showToast(error.message || 'Failed to load events', 'error');
     } finally {
       setIsLoading(false);
     }
-  }, [canView, page, pageSize, eventType, search, showToast]);
+  }, [canView, eventType, search, showToast]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -90,7 +98,27 @@ export const EventsListPage: React.FC = () => {
     }
   };
 
+  const years = Array.from(new Set([...allEvents.map((e) => fyOf(e.start_date)), ...(year ? [year] : [])])).sort().reverse();
+  const filtered = year ? allEvents.filter((e) => fyOf(e.start_date) === year) : allEvents;
+  const total = filtered.length;
+  const totalPages = Math.ceil(total / pageSize) || 1;
+  const shownPage = Math.min(page, totalPages);
+  const data = filtered.slice((shownPage - 1) * pageSize, shownPage * pageSize);
+  const selectable = eventType === 'exhibition';
+  const toggle = (id: number) => setSelected((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+
   const columns: Column<ExhibitionEvent>[] = [
+    ...(selectable
+      ? [{
+          key: 'select',
+          label: '',
+          width: 40,
+          render: (row: ExhibitionEvent) => (
+            <input type="checkbox" className="h-4 w-4 accent-blue-600 cursor-pointer align-middle" aria-label={`Select ${row.name}`}
+              checked={selected.includes(row.id)} onChange={() => toggle(row.id)} />
+          ),
+        }]
+      : []),
     {
       key: 'name',
       label: 'Name',
@@ -136,7 +164,9 @@ export const EventsListPage: React.FC = () => {
     {
       key: 'budget',
       label: 'Budget',
-      render: (row) => `₹${(row.budget || 0).toLocaleString('en-IN')}`,
+      render: (row) => eventBudget(row)
+        ? `₹${eventBudget(row)!.toLocaleString('en-IN')}`
+        : <span className="text-sm text-slate-400">Not set</span>,
     },
     {
       key: 'total_spent',
@@ -232,12 +262,19 @@ export const EventsListPage: React.FC = () => {
       }
     >
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <SegmentToggle<EventType>
             options={TYPE_OPTIONS}
             value={eventType}
-            onChange={(val) => { setEventType(val); setPage(1); }}
+            onChange={(val) => { setEventType(val); setYear(''); setSelected([]); setPage(1); }}
           />
+          <div className="flex items-center gap-2">
+          <select aria-label="Financial year" value={year}
+            onChange={(e) => { setYear(e.target.value); setSelected([]); setPage(1); }}
+            className="py-2 px-3 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">All years</option>
+            {years.map((y) => <option key={y} value={y}>FY {y}</option>)}
+          </select>
           <div className="relative max-w-xs">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
@@ -248,7 +285,27 @@ export const EventsListPage: React.FC = () => {
               className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
+          </div>
         </div>
+
+        {selectable && filtered.length > 0 && (
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-2">
+            <p className="text-sm text-slate-700" aria-live="polite">
+              {selected.length ? `${selected.length} selected` : 'Tick exhibitions to create one combined budget'}
+            </p>
+            <Button variant="ghost" size="xs" onClick={() => setSelected(Array.from(new Set([...selected, ...filtered.map((e) => e.id)])))}>
+              Select all ({filtered.length})
+            </Button>
+            {selected.length > 0 && <Button variant="ghost" size="xs" onClick={() => setSelected([])}>Clear</Button>}
+            <Button size="sm" className="ml-auto" leftIcon={<FileText size={14} />} disabled={!selected.length}
+              onClick={() => {
+                marketingAPI.logEventExport({ report: 'combined', format: 'preview', event_ids: selected }).catch(() => {});
+                navigate(`/events/budget-report?ids=${selected.join(',')}`);
+              }}>
+              Create Budget
+            </Button>
+          </div>
+        )}
 
         <Card noPadding>
           <DataTable<ExhibitionEvent>
@@ -261,10 +318,10 @@ export const EventsListPage: React.FC = () => {
           {data.length > 0 && (
             <div className="border-t border-slate-100 px-4 py-3">
               <Pagination
-                page={page}
+                page={shownPage}
                 pageSize={pageSize}
                 total={total}
-                totalPages={Math.ceil(total / pageSize) || 1}
+                totalPages={totalPages}
                 pageSizeOptions={PAGE_SIZE_OPTIONS}
                 onPageChange={setPage}
                 onPageSizeChange={(s) => { setPageSize(s); setPage(1); }}

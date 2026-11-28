@@ -20,7 +20,7 @@ export const Sidebar: React.FC = () => {
   const [adminOpen, setAdminOpen] = useState(false);
   const [serviceOpen, setServiceOpen] = useState(false);
   const [workOpen, setWorkOpen] = useState(false);
-  const [appVersion, setAppVersion] = useState('v1.5.2');
+  const [appVersion, setAppVersion] = useState('v1.5.3');
   const [versionLoaded, setVersionLoaded] = useState(false);
   const userDisplayName = useAppSelector(selectUserDisplayName);
   const employee = useAppSelector(selectEmployee);
@@ -167,7 +167,7 @@ export const Sidebar: React.FC = () => {
     <aside className="w-60 h-screen bg-white border-r border-slate-200/60 flex flex-col fixed left-0 top-0 z-30">
       <div className="p-5 flex flex-col h-full">
         <div className="flex items-center gap-2.5 mb-7 px-2">
-          <Link to="/" className="flex-shrink-0 hover:opacity-80 transition-all" aria-label="S&M Hub home">
+          <Link to="/" className="flex-shrink-0 hover:opacity-80 transition-colors" aria-label="S&M Hub home">
             <img
               src="/aureole-logo.png"
               alt="Aureole"
@@ -202,7 +202,7 @@ export const Sidebar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setServiceOpen(o => !o)}
-                className={`w-full group flex items-center justify-between rounded-lg text-[13px] transition-all duration-200 font-medium px-3 py-2 ${
+                className={`w-full group flex items-center justify-between rounded-lg text-[13px] transition-colors duration-200 font-medium px-3 py-2 ${
                   serviceOpen && onServiceRoute
                     ? 'bg-blue-50 text-blue-700'
                     : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -228,7 +228,7 @@ export const Sidebar: React.FC = () => {
                       key={link.href}
                       to={link.href}
                       className={({ isActive }) =>
-                        `flex items-center gap-2.5 w-full rounded-lg text-[12.5px] transition-all duration-200 font-medium px-2.5 py-1.5 ${
+                        `flex items-center gap-2.5 w-full rounded-lg text-[12.5px] transition-colors duration-200 font-medium px-2.5 py-1.5 ${
                           isActive
                             ? 'bg-blue-50 text-blue-700 font-semibold'
                             : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -253,7 +253,7 @@ export const Sidebar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setWorkOpen(o => !o)}
-                className={`w-full group flex items-center justify-between rounded-lg text-[13px] transition-all duration-200 font-medium px-3 py-2 ${
+                className={`w-full group flex items-center justify-between rounded-lg text-[13px] transition-colors duration-200 font-medium px-3 py-2 ${
                   workOpen && onWorkRoute
                     ? 'bg-blue-50 text-blue-700'
                     : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -280,7 +280,7 @@ export const Sidebar: React.FC = () => {
                       to={link.href}
                       end
                       className={({ isActive }) =>
-                        `flex items-center gap-2.5 w-full rounded-lg text-[12.5px] transition-all duration-200 font-medium px-2.5 py-1.5 ${
+                        `flex items-center gap-2.5 w-full rounded-lg text-[12.5px] transition-colors duration-200 font-medium px-2.5 py-1.5 ${
                           isActive
                             ? 'bg-blue-50 text-blue-700 font-semibold'
                             : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -314,7 +314,7 @@ export const Sidebar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setAdminOpen(o => !o)}
-                className={`w-full group flex items-center justify-between rounded-lg text-[13px] transition-all duration-200 font-medium px-3 py-1.5 ${
+                className={`w-full group flex items-center justify-between rounded-lg text-[13px] transition-colors duration-200 font-medium px-3 py-1.5 ${
                   (adminOpen && onAdminRoute)
                     ? 'bg-blue-50 text-blue-700'
                     : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -340,7 +340,7 @@ export const Sidebar: React.FC = () => {
                   <NavLink
                     to="/numbering-series"
                     className={({ isActive }) =>
-                      `flex items-center gap-2.5 w-full rounded-lg text-[12.5px] transition-all duration-200 font-medium px-2.5 py-1.5 ${
+                      `flex items-center gap-2.5 w-full rounded-lg text-[12.5px] transition-colors duration-200 font-medium px-2.5 py-1.5 ${
                         isActive
                           ? 'bg-blue-50 text-blue-700 font-semibold'
                           : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -362,7 +362,7 @@ export const Sidebar: React.FC = () => {
                   <NavLink
                     to="/roles"
                     className={({ isActive }) =>
-                      `flex items-center gap-2.5 w-full rounded-lg text-[12.5px] transition-all duration-200 font-medium px-2.5 py-1.5 ${
+                      `flex items-center gap-2.5 w-full rounded-lg text-[12.5px] transition-colors duration-200 font-medium px-2.5 py-1.5 ${
                         isActive
                           ? 'bg-blue-50 text-blue-700 font-semibold'
                           : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
@@ -441,7 +441,7 @@ const SidebarItem: React.FC<{ item: NavItem }> = ({ item }) => {
       to={item.href}
       end={item.href === '/database' ? false : undefined}
       className={({ isActive }) => `
-        group flex items-center justify-between w-full rounded-lg text-[13px] transition-all duration-200 font-medium px-3 py-2
+        group flex items-center justify-between w-full rounded-lg text-[13px] transition-colors duration-200 font-medium px-3 py-2
         ${isActive
           ? 'bg-blue-50 text-blue-700'
           : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}

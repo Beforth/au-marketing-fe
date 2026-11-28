@@ -20,6 +20,7 @@
 
 ## Feature index
 
+- [Events & Exhibitions](#events--exhibitions)
 - [Dashboard Follow-ups](#dashboard-follow-ups)
 - [Dashboard Star Performer](#dashboard-star-performer)
 - [List Pages — Back-Navigation Memory](#list-pages--back-navigation-memory)
@@ -33,6 +34,28 @@
 - [Layout & Navigation](#layout--navigation)
 
 ---
+
+## Events & Exhibitions
+
+### 2026-11-28 — Travel tickets disappeared after refresh; proofs could move to the wrong expense
+- **Reported:** check that uploaded files are still there after refresh.
+- **Cause:** the app sent a ticket's employee id as `vendor_id`, so `employee_id` was saved empty and the screen could not match the ticket. Travel proofs were linked to an expense by its position in the list.
+- **Fix:** send `employee_id`; show old tickets using `vendor_id`. Each expense now has a fixed id that its proofs use; older expenses take their current position as id. An expense that has a proof is no longer dropped as blank.
+- **Edge cases:** for old proofs, a position that had already shifted cannot be detected.
+- **Old records:** old tickets show again, no re-upload or data change, if the file is still on the server.
+
+### 2026-11-28 — Events list and audit log gaps
+- **Reported:** budget and spent must be separate; list selection should be kept; everything in events should be properly audited.
+- **Cause:** Budget column fell back to spent money; year/ticks were kept only in page memory; audit text printed lists as raw code and cut them off; attachment downloads and budget exports were not logged; every save logged an entry even with no change.
+- **Fix:** see CHANGES.md Events Rev 10.
+- **Edge cases:** browser-built PDFs are logged when the print window opens; the browser cannot tell whether the file was saved. Year/ticks are kept for the current browser tab only.
+- **Old records:** earlier audit entries are not rewritten.
+
+### 2026-11-28 — Saving one event tab erased unsaved typing in other tabs
+**What was reported:** typed in Space Booking, didn't click Save, moved to Stall Design — the Space Booking entry wasn't saved.
+**Root cause:** each tab's Save sent only its own fields, then `updateField` (`pages/EventDetailPage.tsx`) replaced the whole on-screen event with the server copy, wiping other tabs' unsaved values. Switching tabs alone never saved anything, and leaving the page lost it silently. File uploads could also overwrite typing done while uploading.
+**Fix:** `pages/EventDetailPage.tsx` tracks the last saved copy; every save includes all pending edits; auto-save on tab switch (stays on the tab if it fails), End Event, header buttons and leaving the page; refresh/close warns; uploads use functional state updates.
+**Status:** fixed, not yet committed, not yet tested in the browser. Values already lost before this fix are not recoverable (they never reached the database).
 
 ## List Pages — Back-Navigation Memory
 
@@ -373,6 +396,12 @@ Confirmed edge cases handled correctly:
 ---
 
 ## Layout & Navigation
+
+### 2026-11-28 — Page slid in on refresh, with a grey bar moving down the screen
+**What was reported:** on refresh, a horizontal grey bar came down the page.
+**Root cause:** styling loads in the browser, so for a moment the page had no left spacing. When the spacing arrived, `transition-all` animated it, so the page slid out from behind the menu; while sliding it was wider than its box, showing a sideways scrollbar (the grey bar) that moved down as content loaded. Seen in the reporter's Firefox screen recording.
+**Fix:** removed `transition-all` from `components/layout/DashboardLayout.tsx` (content area), `components/ui/Navbar.tsx` (top bar) and `components/layout/PageLayout.tsx` (page wrapper). Also changed `transition-all` to `transition-colors` in `components/ui/Sidebar.tsx` and `Navbar.tsx`, so menu and top-bar items no longer grow into place on refresh. The shared pill switch (`components/ui/SegmentToggle.tsx`) had the same problem: now `transition-colors`, and the white pill animates only when the selection changes (`layoutDependency`). A brief unstyled moment can still happen because of how styling loads.
+**Status:** fixed, not yet committed; to be confirmed in Firefox.
 
 ### 2026-09-28 — Sidebar doesn't scroll
 

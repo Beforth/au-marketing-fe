@@ -21,7 +21,7 @@ export const PageLayout: React.FC<PageLayoutProps> = ({
 }) => {
     return (
         <div
-            className={`w-full transition-all duration-300 animate-in fade-in flex flex-col gap-2 ${className}`}
+            className={`w-full animate-in fade-in flex flex-col gap-2 ${className}`}
         >
             {breadcrumbs && breadcrumbs.length > 0 && (
                 <Breadcrumb items={breadcrumbs} />

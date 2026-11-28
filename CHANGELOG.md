@@ -5,6 +5,47 @@ Format: `[Date] — Category: Description`
 
 ---
 
+## [2026-11-28] — Event budget planning, combined exhibition budget & smoother page loading (v1.5.3)
+
+### 🖥️ Frontend
+
+#### Events — Budget Planning
+- You can now **create an event without a budget**. After creating it, a **Budget Plan** page lets you enter the planned amounts, or skip and add them later. Employees can be added after the event is created.
+- Space booking is worked out for you: **area (sq m) × price per sq m**. **Travel & Hotel** is one item with the number of people and one total budget.
+- Actual costs are added later in the event tabs. The Analysis tab shows **planned, actual and the difference**.
+- Stall vendor and banner design amounts can now be entered and are counted in the total spent.
+- What you type in one event tab is now kept and saved when you move to another tab. You are warned before refreshing or closing the page with unsaved changes.
+
+#### Events — Yearly Exhibition Budget
+- New **financial year** filter (April to March) on the Events list.
+- Tick exhibitions, or use **Select all**, and click **Create Budget** to see one combined budget with quarterly totals. It shows planned budgets only, and lists any exhibition that has no budget yet.
+
+#### Events — Excel & PDF
+- The combined budget, an event's budget plan and an event's cost report can be downloaded as **Excel or PDF** in a clean, print-ready layout with totals and space to sign for **Prepared by** and **Approved by**.
+- Excel totals are live formulas. The budget plan and combined budget PDFs also include a small cost chart.
+
+#### Event Cost Report
+- Excel and PDF files now have clear names, for example "Exhibition Cost Report - Event Name - 19 Nov 2026".
+- The report shows Budget, Spent and the difference, **wide graphs** comparing budget with spending and showing where the money went, and details of local travel, gifting, space booking payments and employees.
+- The PDF is landscape. Excel has **Summary**, **Graphs** and **Details** tabs. The Excel graphs are pictures: export again after changing numbers.
+
+#### Entering Actual Spend
+- A new **Employees** tab on each event lets you add or remove people at any time until the event ends.
+- Each cost tab shows your **Budget**, what you have **Spent** and whether you are over or under.
+- You only enter the **amount spent**. Space booking area and price are no longer typed again.
+- Space Booking, Travel & Hotel and, for roadshows, Table Booking take **one amount** each.
+- **Travel tickets** no longer disappear after refreshing, and earlier ones show again. Local travel proofs stay with the correct expense.
+
+#### Events List & Audit Log
+- The **Budget** column shows only the planned budget, or "Not set". Money spent stays in the **Spent** column.
+- Your chosen financial year and ticked exhibitions stay after refreshing or going back, and the year box no longer overlaps the Roadshow button on small windows.
+- The **Audit Log** now shows event changes in plain words with amounts and names. It also records attachment downloads and budget previews, Excel and PDF exports.
+
+#### Smoother Page Loading
+- When you refresh a page, it no longer slides in from behind the menu or shows a grey bar moving down the screen. The menu, top bar and option switches also no longer grow or shift into place.
+
+---
+
 ## [2026-11-25] — Detail side panel in Database, Visiting Cards export & a cleaner MIS (v1.5.2)
 
 ### 🖥️ Frontend

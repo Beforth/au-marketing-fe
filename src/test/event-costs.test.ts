@@ -1,0 +1,140 @@
+import { describe, it, expect } from 'vitest';
+import { eventTotalCost, eventCostCategories, planTotal, differenceText, budgetPlanDoc, eventReportDoc, buildWorkbook, reportHtml, yearlyBudgetDoc, fyOf, quarterOf, cellValue, withEntryIds } from '../../lib/event-costs';
+
+const base: any = {
+  type: 'exhibition', space_booking_amount: 100, travel_cost: 10, hotel_cost: 20, banner_cost: 5,
+  stall_vendors: [{ id: 1, name: 'A', amount: 50 }, { id: 2, name: 'B', amount: 999 }], stall_selected_vendor_id: 1,
+  table_booking_total_cost: 7000, local_travel_entries: [{ amount: 3 }], gifting_entries: [{ amount: 2, count: 4 }],
+};
+const plan = { space_area: 36, space_rate: 12000, stall: 100, banner: 10, table: 500, people: 3, travel_hotel: 15000 };
+
+describe('event costs', () => {
+  it('counts only the selected stall vendor, plus banner', () => expect(eventTotalCost(base)).toBe(196));
+  it('roadshow uses table booking, not stall/banner', () => expect(eventTotalCost({ ...base, type: 'roadshow' })).toBe(7141));
+  it('plan: area x rate; travel & hotel is a flat budget', () => {
+    expect(planTotal('exhibition', plan)).toBe(447110);
+    expect(planTotal('roadshow', plan)).toBe(447500);
+  });
+  it('pairs planned with actual, travel + hotel combined', () => {
+    const travel = eventCostCategories({ ...base, budget_plan: plan }).find((c) => c.label === 'Travel & Hotel');
+    expect(travel).toMatchObject({ amount: 30, planned: 15000 });
+    expect(differenceText(100, 150)).toBe('₹50 over budget');
+  });
+});
+
+const grid = async (doc: any) => {
+  const wb = await buildWorkbook(doc, async () => 'data:image/png;base64,iVBORw0KGgo=');
+  expect((await wb.xlsx.writeBuffer()).byteLength).toBeGreaterThan(1000);
+  const ws = wb.worksheets[0];
+  const rows: any[][] = [];
+  ws.eachRow({ includeEmpty: true }, (r: any) => rows.push(Array.from(r.values).slice(1)));
+  return { wb, ws, rows };
+};
+
+describe('exports', () => {
+  const ev: any = { ...base, id: 1, name: 'Expo <1>', location: 'Mumbai', start_date: '2026-12-12', end_date: '2026-12-14', status: 'active' };
+  it('budget plan: one sheet, live total and share formulas, no pictures', async () => {
+    const { wb, ws, rows } = await grid(budgetPlanDoc(ev, plan));
+    expect(wb.worksheets).toHaveLength(1);
+    expect(ws.getImages()).toHaveLength(0);
+    const total = rows.find((r) => r[1] === 'Total')!;
+    expect(total[3]).toMatchObject({ result: planTotal('exhibition', plan) });
+    expect(total[3].formula).toMatch(/^SUM\(D\d+:D\d+\)$/);
+    const space = rows.find((r) => r[1] === 'Space Booking')!;
+    expect(space[4].formula).toMatch(/^IF\(D\d+=0,0,D\d+\/D\d+\)$/);
+  });
+  it('PDF page escapes names; chart only with two or more amounts', () => {
+    expect(reportHtml(budgetPlanDoc(ev, plan))).toContain('Expo &lt;1&gt;');
+    expect(budgetPlanDoc(ev, { stall: 10 }).chart).toBeUndefined();
+  });
+  it('cost report says Over or Under in words', async () => {
+    const doc = eventReportDoc({ ...ev, budget: 447110, budget_plan: plan });
+    expect(doc.tables[0].rows.map((r) => cellValue(r[6]))).toContain('Under');
+    await grid(doc);
+  });
+});
+
+describe('event cost report', () => {
+  const ev: any = {
+    ...base, id: 1, name: 'Expo: A/B', location: 'Mumbai', start_date: '2026-11-19', end_date: '2026-11-30', status: 'active', budget: 0, budget_plan: plan,
+    selected_employee_ids: [7], local_travel_entries: [{ note: 'Cab', amount: 3, employee_ids: [7] }],
+    gifting_entries: [{ name: 'Pen', count: 4, amount: 2 }], space_booking_installments: [{ due_date: '2026-11-01', amount: 60, paid: true }],
+  };
+  const doc = eventReportDoc(ev, () => 'Asha');
+
+  it('has a safe, readable file name and two graphs; no graph when nothing is spent', () => {
+    expect(doc.fileName).toMatch(/^Exhibition Cost Report - Expo A B - 19 Nov 2026$/);
+    expect(doc.graphs!.map((g) => g.series.length)).toEqual([2, 1]);
+    const unspent = eventReportDoc({ ...ev, space_booking_amount: 0, travel_cost: 0, hotel_cost: 0, banner_cost: 0, stall_vendors: [], local_travel_entries: [], gifting_entries: [] });
+    expect(unspent.graphs).toEqual([]);
+  });
+  it('Excel has Summary, Graphs and Details tabs with formulas on the right cells', async () => {
+    const wb = await buildWorkbook(doc, async () => 'data:image/png;base64,iVBORw0KGgo=');
+    expect(wb.worksheets.map((w: any) => w.name)).toEqual(['Summary', 'Graphs', 'Details']);
+    expect(wb.getWorksheet('Graphs').getImages()).toHaveLength(2);
+    const find = (ws: any, col: number, text: string) => { let at = 0; ws.eachRow((r: any, n: number) => { if (!at && r.getCell(col).value === text) at = n; }); return at; };
+    const summary = wb.getWorksheet('Summary');
+    const total = find(summary, 2, 'Total');
+    expect(total).toBeGreaterThan(0);
+    expect(summary.getCell(find(summary, 2, 'Spent'), 3).value.formula).toBe(`E${total}`);
+    const details = wb.getWorksheet('Details');
+    const pen = find(details, 1, 'Pen');
+    expect(details.getCell(pen, 4).value.formula).toBe(`B${pen}*C${pen}`);
+    expect(details.getCell(pen + 1, 4).value.formula).toBe(`SUM(D${pen}:D${pen})`);
+    expect((await wb.xlsx.writeBuffer()).byteLength).toBeGreaterThan(1000);
+  });
+  it('PDF is landscape: summary, table, graphs, details, sign-off', () => {
+    const html = reportHtml(doc);
+    const order = ['class="summary"', '<table', '<svg', 'Local Travel Expenses', 'Asha', 'Approved by'].map((t) => html.indexOf(t));
+    expect(html).toContain('size:A4 landscape');
+    expect(order.every((n, i) => n > (order[i - 1] ?? 0))).toBe(true);
+  });
+});
+
+describe('yearly exhibition budget', () => {
+  const mk = (id: number, start: string, extra: object): any => ({ id, name: `Expo ${id}`, type: 'exhibition', location: 'Pune', start_date: start, end_date: start, budget: 0, total_spent: 999, ...extra });
+  const events = [mk(1, '2026-11-01', { budget_plan: plan }), mk(2, '2027-01-05', { budget: 1000 }), mk(3, '2026-11-02', {})];
+  const doc = yearlyBudgetDoc(events);
+
+  it('financial year and quarters run April to March', () => {
+    expect(fyOf('2027-03-31')).toBe('2026-27');
+    expect(fyOf('2027-04-01')).toBe('2027-28');
+    expect(['2026-04-01', '2026-09-30', '2026-10-01', '2027-01-01'].map((d) => quarterOf(d).n)).toEqual([1, 2, 3, 4]);
+  });
+  it('totals planned budgets only, never actual spend, and notes what is missing', () => {
+    expect(doc.title).toBe('Exhibition Budget: FY 2026-27');
+    expect(cellValue(doc.tables[0].total![12])).toBe(448110);
+    expect(doc.notes[0]).toContain('Expo 3');
+    expect(doc.notes[1]).toContain('Expo 2');
+    expect(doc.tables[1].rows.map((r) => [r[0], cellValue(r[1])])).toEqual([['Q3', 447110], ['Q4', 1000]]);
+    expect(doc.chart!.bars.reduce((s, b) => s + b.amount, 0)).toBe(448110);
+  });
+  it('Excel formulas point at the right cells', async () => {
+    const { ws } = await grid(doc);
+    let header = 0;
+    ws.eachRow((r: any, n: number) => { if (!header && r.getCell(1).value === 'No.') header = n; });
+    const first = header + 1, last = header + 3;
+    expect((ws.getCell(first, 13).value as any).formula).toBe(`SUM(G${first}:L${first})`);
+    expect((ws.getCell(last + 1, 13).value as any).formula).toBe(`SUM(M${first}:M${last})`);
+    expect(ws.getCell(first + 1, 13).value).toBe('Not set');
+    const quarter = last + 5; // blank row, title, header, first quarter
+    expect((ws.getCell(quarter, 4).value as any).formula).toBe(`SUMIF($B$${first}:$B$${last},C${quarter},$M$${first}:$M$${last})`);
+    expect(ws.getCell(quarter, 3).value).toBe('Q3');
+    expect(ws.pageSetup.printTitlesRow).toBe(`${header}:${header}`);
+  });
+  it('PDF groups by quarter with subtotals and a sign-off', () => {
+    const html = reportHtml(doc);
+    expect(html).toContain('Q3 (Oct–Dec 2026)');
+    expect(html).toContain('Q4 subtotal');
+    expect(html).toContain('Approved by');
+    expect(html).not.toContain('<th>From</th>');
+  });
+});
+
+describe('withEntryIds', () => {
+  it('keeps proof links: old entries take their position, existing ids survive a reorder', () => {
+    const ids = (entries: object[]) => withEntryIds({ local_travel_entries: entries } as any).local_travel_entries.map((e) => e.id);
+    expect(ids([{ note: 'a' }, { note: 'b' }])).toEqual([0, 1]);
+    expect(ids([{ note: 'b', id: 1 }])).toEqual([1]);
+  });
+});

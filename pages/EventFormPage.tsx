@@ -33,6 +33,7 @@ export const EventFormPage: React.FC = () => {
   const [startDate, setStartDate] = useState<string | undefined>();
   const [endDate, setEndDate] = useState<string | undefined>();
   const [budget, setBudget] = useState('');
+  const [hasPlannedBudget, setHasPlannedBudget] = useState(false);
   const [selectedEmployees, setSelectedEmployees] = useState<number[]>([]);
   const [domainId, setDomainId] = useState<number | undefined>(() => {
     const scope = getStoredMarketingScope();
@@ -78,6 +79,7 @@ export const EventFormPage: React.FC = () => {
       setStartDate(event.start_date);
       setEndDate(event.end_date);
       setBudget(String(event.budget || ''));
+      setHasPlannedBudget(Number(event.budget) > 0);
       setSelectedEmployees(event.selected_employee_ids || []);
       setDomainId(event.domain_id);
       if (event.domain_id) {
@@ -110,7 +112,7 @@ export const EventFormPage: React.FC = () => {
           location,
           start_date: startDate,
           end_date: endDate,
-          budget: budget ? parseFloat(budget.replace(/,/g, '')) : 0,
+          ...(hasPlannedBudget ? { budget: budget ? parseFloat(budget.replace(/,/g, '')) : 0 } : {}),
           selected_employee_ids: selectedEmployees,
         });
         showToast('Event updated successfully', 'success');
@@ -123,11 +125,10 @@ export const EventFormPage: React.FC = () => {
           location,
           start_date: startDate,
           end_date: endDate,
-          budget: budget ? parseFloat(budget.replace(/,/g, '')) : 0,
-          selected_employee_ids: selectedEmployees,
+          selected_employee_ids: [],
         });
         showToast('Event created successfully', 'success');
-        navigate(`/events/${created.id}`);
+        navigate(canEdit ? `/events/${created.id}/budget` : `/events/${created.id}`);
       }
     } catch (error: any) {
       showToast(error.message || `Failed to ${isEdit ? 'update' : 'create'} event`, 'error');
@@ -282,7 +283,9 @@ export const EventFormPage: React.FC = () => {
             />
           </div>
 
+          {isEdit && (
           <div className="grid grid-cols-2 gap-4">
+            {hasPlannedBudget && (
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-widest text-slate-500 mb-2">
                 Overall Budget (₹)
@@ -297,6 +300,7 @@ export const EventFormPage: React.FC = () => {
                 placeholder="e.g., 10,00,000"
               />
             </div>
+            )}
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-widest text-slate-500 mb-2">
                 Employees (travel, hotel)
@@ -343,6 +347,7 @@ export const EventFormPage: React.FC = () => {
               )}
             </div>
           </div>
+          )}
 
           <div className="flex gap-3 justify-end pt-5 border-t border-slate-200">
             <Button

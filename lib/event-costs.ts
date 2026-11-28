@@ -1,0 +1,650 @@
+import { marketingAPI, type ExhibitionEvent, type BudgetPlan, type EventType } from './marketing-api';
+
+/** Planned amount per category. Keys match the category labels below. */
+export function plannedCategories(type: EventType, p: BudgetPlan): { label: string; amount: number }[] {
+  const n = (v?: number) => Number(v || 0);
+  return [
+    { label: 'Space Booking', amount: n(p.space_area) * n(p.space_rate) },
+    ...(type === 'exhibition'
+      ? [{ label: 'Stall Design', amount: n(p.stall) }, { label: 'Banner Design', amount: n(p.banner) }]
+      : [{ label: 'Table Booking', amount: n(p.table) }]),
+    { label: 'Travel & Hotel', amount: n(p.travel_hotel) },
+    { label: 'Local Travel', amount: n(p.local_travel) },
+    { label: 'Gifting', amount: n(p.gifting) },
+  ];
+}
+
+export const planTotal = (type: EventType, p: BudgetPlan) => plannedCategories(type, p).reduce((s, c) => s + c.amount, 0);
+
+/** Entries saved before ids existed get their position, which is what their proofs point to. */
+export function withEntryIds(ev: ExhibitionEvent): ExhibitionEvent {
+  return { ...ev, local_travel_entries: (ev.local_travel_entries || []).map((e, i) => ({ ...e, id: e.id ?? i })) };
+}
+
+/** Single source for event costs (planned vs actual) — used by the Analysis tab and the Excel/PDF report. */
+export function eventCostCategories(ev: ExhibitionEvent): { label: string; amount: number; planned: number }[] {
+  const stall = (ev.stall_vendors || []).find((v) => v.id === ev.stall_selected_vendor_id);
+  const planned = plannedCategories(ev.type, ev.budget_plan || {});
+  return [
+    { label: 'Space Booking', amount: Number(ev.space_booking_amount || 0) },
+    ...(ev.type === 'exhibition'
+      ? [
+          { label: 'Stall Design', amount: Number(stall?.amount || 0) },
+          { label: 'Banner Design', amount: Number(ev.banner_cost || 0) },
+        ]
+      : [{ label: 'Table Booking', amount: Number(ev.table_booking_total_cost || 0) }]),
+    { label: 'Travel & Hotel', amount: Number(ev.travel_cost || 0) + Number(ev.hotel_cost || 0) },
+    { label: 'Local Travel', amount: (ev.local_travel_entries || []).reduce((s, e) => s + Number(e.amount || 0), 0) },
+    { label: 'Gifting', amount: (ev.gifting_entries || []).reduce((s, e) => s + Number(e.amount || 0) * Number(e.count || 0), 0) },
+  ].map((c, i) => ({ ...c, planned: planned[i].amount }));
+}
+
+export const eventTotalCost = (ev: ExhibitionEvent) => eventCostCategories(ev).reduce((s, c) => s + c.amount, 0);
+
+/** "₹500 over budget" / "₹500 under budget" / "On budget". */
+export function differenceText(planned: number, actual: number): string {
+  const diff = actual - planned;
+  if (diff === 0) return 'On budget';
+  return `₹${Math.abs(diff).toLocaleString('en-IN')} ${diff > 0 ? 'over' : 'under'} budget`;
+}
+
+/**
+ * A cell that is a live formula in Excel; the PDF shows `result`.
+ * Placeholders: {r} this row; {first} {last} this table's data rows; {first0} {last0} {total0} the main table.
+ */
+export interface Formula { formula: string; result: number | string }
+export type Cell = string | number | Date | null | Formula;
+
+/** One layout shared by Excel and PDF. */
+export interface ReportTable {
+  title?: string;
+  columns: string[];
+  money: number[]; // indexes of rupee columns
+  percent?: number[];
+  rows: Cell[][];
+  total?: Cell[];
+  at?: number; // first Excel column (0 = A), so small tables sit under wide columns
+  excelOnly?: boolean; // whole table
+  hide?: number[]; // columns left out of the PDF
+  sub?: { col: number; lines: string[] }; // PDF: second line inside a cell
+  groups?: { keys: string[]; headings: Record<string, string>; labelCol: number; sumCols: number[] }; // PDF: heading + subtotal per group
+}
+
+export interface ReportDoc {
+  title: string;
+  fileName: string;
+  meta: [string, string][];
+  tables: ReportTable[]; // the first one is the main table
+  notes: string[];
+  chart?: { title: string; bars: { label: string; amount: number }[] }; // PDF only
+  // used by the event cost report:
+  summary?: [string, Cell][]; // key figures above the main table
+  graphs?: Graph[]; // wide graphs, PDF and Excel
+  sheets?: boolean; // Excel: Summary, Graphs and Details tabs, landscape
+  audit?: { report: 'combined' | 'plan' | 'report'; event_ids: number[] }; // recorded when exported
+}
+
+/** Horizontal bars: one per series for each row. */
+export interface Graph { title: string; series: string[]; rows: { label: string; values: number[]; texts: string[] }[] }
+
+export const cellValue = (c: Cell) => (c && typeof c === 'object' && !(c instanceof Date) ? c.result : c);
+
+const fileBase = (ev: ExhibitionEvent, kind: string) => `${ev.name.replace(/[^\w-]+/g, '_')}_${kind}`;
+const inr = (v: number) => v.toLocaleString('en-IN');
+const rupees = (v: number) => `₹${inr(v)}`;
+const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const dates = (ev: ExhibitionEvent) =>
+  day(ev.start_date) === day(ev.end_date) ? day(ev.start_date) : `${day(ev.start_date)} to ${day(ev.end_date)}`;
+const today = () => day(new Date().toISOString());
+const sum = (values: number[]) => values.reduce((s, v) => s + v, 0);
+/** A real Excel date (UTC midnight, so the day never shifts with the time zone). */
+const excelDate = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00Z`);
+const letter = (i: number) => String.fromCharCode(65 + i);
+const colSum = (col: number, result: number): Formula => ({ formula: `SUM(${letter(col)}{first}:${letter(col)}{last})`, result });
+
+const eventMeta = (ev: ExhibitionEvent): [string, string][] => [
+  ['Event', ev.name],
+  ['Type', ev.type === 'roadshow' ? 'Roadshow' : 'Exhibition'],
+  ['Location', ev.location],
+  ['Dates', dates(ev)],
+  ['Prepared on', today()],
+];
+
+/** A chart is only worth showing when there are at least two amounts to compare. Biggest first. */
+function costChart(title: string, items: { label: string; amount: number }[]): ReportDoc['chart'] {
+  const bars = items.filter((i) => i.amount > 0).sort((a, b) => b.amount - a.amount);
+  return bars.length > 1 ? { title, bars } : undefined;
+}
+
+export function budgetPlanDoc(ev: ExhibitionEvent, plan: BudgetPlan): ReportDoc {
+  const details: Record<string, string> = {
+    'Space Booking': plan.space_area && plan.space_rate ? `${plan.space_area} sq m × ${rupees(plan.space_rate)}` : '',
+    'Travel & Hotel': plan.people ? `${plan.people} ${plan.people === 1 ? 'person' : 'people'}` : '',
+  };
+  const items = plannedCategories(ev.type, plan);
+  const total = planTotal(ev.type, plan);
+  return {
+    title: 'Budget Plan',
+    audit: { report: 'plan', event_ids: [ev.id] },
+    fileName: fileBase(ev, 'budget_plan'),
+    meta: eventMeta(ev),
+    tables: [{
+      columns: ['No.', 'Item', 'Details', 'Amount', 'Share'],
+      money: [3],
+      percent: [4],
+      rows: items.map((c, i) => [i + 1, c.label, details[c.label] || '—', c.amount,
+        { formula: 'IF(D{total0}=0,0,D{r}/D{total0})', result: total ? c.amount / total : 0 }]),
+      total: ['', 'Total', '', colSum(3, total), colSum(4, total ? 1 : 0)],
+    }],
+    notes: [],
+    chart: costChart('Where the money goes', items),
+  };
+}
+
+/** Indian financial year (Apr–Mar) that a YYYY-MM-DD date falls in, e.g. "2026-27". */
+export function fyOf(iso: string): string {
+  const [y, m] = iso.split('-').map(Number);
+  const start = m >= 4 ? y : y - 1;
+  return `${start}-${String((start + 1) % 100).padStart(2, '0')}`;
+}
+
+/** Quarter of that financial year: Apr–Jun is Q1, Jan–Mar is Q4. */
+export function quarterOf(iso: string): { n: number; span: string } {
+  const [y, m] = iso.split('-').map(Number);
+  const n = Math.floor(((m + 8) % 12) / 3) + 1;
+  return { n, span: `${['Apr–Jun', 'Jul–Sep', 'Oct–Dec', 'Jan–Mar'][n - 1]} ${y}` };
+}
+
+export const hasBudgetPlan = (ev: ExhibitionEvent) => planTotal(ev.type, ev.budget_plan || {}) > 0;
+/** Planned budget only: the plan total, or the typed budget of older events. Never actual spend. */
+export const eventBudget = (ev: ExhibitionEvent) =>
+  hasBudgetPlan(ev) ? planTotal(ev.type, ev.budget_plan || {}) : Number(ev.budget || 0);
+
+/** One combined budget for the selected exhibitions, for sharing. */
+export function yearlyBudgetDoc(events: ExhibitionEvent[]): ReportDoc {
+  const list = [...events].sort((a, b) => a.start_date.localeCompare(b.start_date));
+  const yearList = Array.from(new Set(list.map((e) => fyOf(e.start_date))));
+  const years = yearList.map((y) => `FY ${y}`).join(', ');
+  const itemLabels = plannedCategories('exhibition', {}).map((c) => c.label);
+  const total = sum(list.map(eventBudget));
+
+  const keys = list.map((e) => `Q${quarterOf(e.start_date).n}${yearList.length > 1 ? ` FY ${fyOf(e.start_date)}` : ''}`);
+  const headings: Record<string, string> = {};
+  list.forEach((e, i) => { headings[keys[i]] = `${keys[i]} (${quarterOf(e.start_date).span})`; });
+
+  // Excel columns: A No., B Quarter, C Exhibition, D Location, E From, F To, G.. items, then Total
+  const firstItem = 6;
+  const totalCol = firstItem + itemLabels.length;
+  const items = list.map((e) => (hasBudgetPlan(e) ? plannedCategories('exhibition', e.budget_plan || {}).map((c) => c.amount) : null));
+  const itemTotals = itemLabels.map((_, i) => sum(items.map((r) => r?.[i] || 0)));
+
+  const rows: Cell[][] = list.map((e, i) => [
+    i + 1, keys[i], e.name, e.location || '—', excelDate(e.start_date), excelDate(e.end_date),
+    ...itemLabels.map((_, j) => items[i]?.[j] || null),
+    items[i]
+      ? { formula: `SUM(${letter(firstItem)}{r}:${letter(totalCol - 1)}{r})`, result: eventBudget(e) }
+      : eventBudget(e) || 'Not set',
+  ]);
+
+  const missing = list.filter((e) => !eventBudget(e));
+  const unsplit = list.filter((e) => !hasBudgetPlan(e) && eventBudget(e) > 0);
+  const names = (l: ExhibitionEvent[]) => l.map((e) => e.name).join(', ');
+  const notes = [
+    ...(missing.length ? [`${missing.length} exhibition(s) with no budget yet, not included in the total: ${names(missing)}.`] : []),
+    ...(unsplit.length ? [`Budget entered as a single figure (no item breakdown): ${names(unsplit)}.`] : []),
+  ];
+
+  return {
+    title: `Exhibition Budget: ${years}`,
+    audit: { report: 'combined', event_ids: list.map((e) => e.id) },
+    fileName: `Exhibition_Budget_${years.replace(/[^\w-]+/g, '_')}`,
+    meta: [['Prepared on', today()], ['Exhibitions', String(list.length)]],
+    tables: [
+      {
+        columns: ['No.', 'Quarter', 'Exhibition', 'Location', 'From', 'To', ...itemLabels, 'Total'],
+        money: [...itemLabels, 'Total'].map((_, i) => firstItem + i),
+        rows,
+        total: ['', '', 'Grand Total', '', '', '', ...itemTotals.map((v, i) => colSum(firstItem + i, v)), colSum(totalCol, total)],
+        hide: [1, 3, 4, 5],
+        sub: { col: 2, lines: list.map((e) => `${dates(e)} · ${e.location || '—'}`) },
+        groups: { keys, headings, labelCol: 2, sumCols: [totalCol] },
+      },
+      {
+        title: 'Quarterly Summary',
+        columns: ['Quarter', 'Budget'],
+        money: [1],
+        at: 2,
+        excelOnly: true, // the PDF shows these as subtotals inside the main table
+        rows: Object.keys(headings).map((k) => [k, {
+          formula: `SUMIF($B$\{first0}:$B$\{last0},C{r},$${letter(totalCol)}$\{first0}:$${letter(totalCol)}$\{last0})`,
+          result: sum(list.filter((_, i) => keys[i] === k).map(eventBudget)),
+        }]),
+        total: ['Total', colSum(3, total)],
+      },
+    ],
+    notes,
+    chart: costChart('Budget by cost item', [
+      ...itemLabels.map((label, i) => ({ label, amount: itemTotals[i] })),
+      { label: 'No breakdown', amount: sum(unsplit.map(eventBudget)) },
+    ]),
+  };
+}
+
+export function eventReportDoc(ev: ExhibitionEvent, employeeName: (id: number) => string = (id) => `Employee #${id}`): ReportDoc {
+  const total = eventTotalCost(ev);
+  const typed = Number(ev.budget || 0); // plan total, or the typed budget of older events
+  const vendor: Record<string, string> = {
+    'Space Booking': [
+      ev.space_booking_vendor,
+      ev.space_booking_area && ev.space_booking_rate ? `${Number(ev.space_booking_area)} sq m × ${rupees(Number(ev.space_booking_rate))}` : '',
+    ].filter(Boolean).join(' · '),
+    'Stall Design': (ev.stall_vendors || []).find((v) => v.id === ev.stall_selected_vendor_id)?.name || '',
+    'Table Booking': ev.table_booking_venue,
+    'Travel & Hotel': ev.hotel_name,
+  };
+  const categories = eventCostCategories(ev);
+  const hasPlan = hasBudgetPlan(ev);
+  const planned = sum(categories.map((c) => c.planned));
+  const status = (p: number, a: number) => (a > p ? 'Over' : a < p ? 'Under' : 'On budget');
+  const compare = (p: number, a: number): Cell[] => [
+    { formula: 'ABS(E{r}-D{r})', result: Math.abs(a - p) },
+    { formula: 'IF(E{r}>D{r},"Over",IF(E{r}<D{r},"Under","On budget"))', result: status(p, a) },
+  ];
+
+  const tables: ReportTable[] = [hasPlan
+    ? {
+        columns: ['No.', 'Item', 'Details', 'Budget', 'Spent', 'Difference', 'Over / Under'],
+        money: [3, 4, 5],
+        rows: categories.map((c, i) => [i + 1, c.label, vendor[c.label] || '—', c.planned, c.amount, ...compare(c.planned, c.amount)]),
+        total: ['', 'Total', '', colSum(3, planned), colSum(4, total), ...compare(planned, total)],
+      }
+    : {
+        columns: ['No.', 'Item', 'Details', 'Spent'],
+        money: [3],
+        rows: categories.map((c, i) => [i + 1, c.label, vendor[c.label] || '—', c.amount]),
+        total: ['', 'Total', '', colSum(3, total)],
+      }];
+
+  // details, on their own Excel tab
+  if (ev.local_travel_entries?.length) {
+    tables.push({
+      title: 'Local Travel Expenses', columns: ['Note', 'Employees', 'Amount'], money: [2],
+      rows: ev.local_travel_entries.map((e) => [e.note || '—', (e.employee_ids || []).map(employeeName).join(', ') || '—', Number(e.amount || 0)]),
+      total: ['Total', '', colSum(2, sum(ev.local_travel_entries.map((e) => Number(e.amount || 0))))],
+    });
+  }
+  if (ev.gifting_entries?.length) {
+    const amount = (e: { count?: number; amount?: number }) => Number(e.count || 0) * Number(e.amount || 0);
+    tables.push({
+      title: 'Gifting', columns: ['Item', 'Count', 'Rate', 'Amount'], money: [1, 2, 3],
+      rows: ev.gifting_entries.map((e) => [e.name || '—', Number(e.count || 0), Number(e.amount || 0), { formula: 'B{r}*C{r}', result: amount(e) }]),
+      total: ['Total', '', '', colSum(3, sum(ev.gifting_entries.map(amount)))],
+    });
+  }
+  if (ev.space_booking_installments?.length) {
+    tables.push({
+      title: 'Space Booking Payments', columns: ['Date', 'Status', 'Amount'], money: [2],
+      rows: ev.space_booking_installments.map((p) => [p.due_date ? day(p.due_date) : '—', p.paid ? 'Paid' : 'Pending', Number(p.amount || 0)]),
+      total: ['Total', '', colSum(2, sum(ev.space_booking_installments.map((p) => Number(p.amount || 0))))],
+    });
+  }
+  if (ev.selected_employee_ids?.length) {
+    tables.push({
+      title: 'Employees on this Event', columns: ['No.', 'Name'], money: [],
+      rows: ev.selected_employee_ids.map((id, i) => [i + 1, employeeName(id)]),
+    });
+  }
+
+  const budget = hasPlan ? planned : typed;
+  const spentCol = hasPlan ? 'E' : 'D';
+  const summary: [string, Cell][] = [
+    ['Budget', budget ? (hasPlan ? { formula: 'D{total0}', result: budget } : budget) : 'Not set'],
+    ['Spent', { formula: `${spentCol}{total0}`, result: total }],
+    ...(budget ? [[total > budget ? 'Over budget by' : total < budget ? 'Under budget by' : 'Difference', Math.abs(budget - total)] as [string, Cell]] : []),
+  ];
+
+  const graphs: Graph[] = [];
+  if (hasPlan && total > 0) {
+    graphs.push({
+      title: 'Budget vs Spent by Cost Item', series: ['Budget', 'Spent'],
+      rows: categories.filter((c) => c.planned || c.amount).map((c) => ({ label: c.label, values: [c.planned, c.amount], texts: [rupees(c.planned), rupees(c.amount)] })),
+    });
+  }
+  const spentItems = categories.filter((c) => c.amount > 0).sort((a, b) => b.amount - a.amount);
+  if (spentItems.length > 1) {
+    graphs.push({
+      title: 'Where the Money Went (share of total spent)', series: ['Spent'],
+      rows: spentItems.map((c) => ({ label: c.label, values: [c.amount], texts: [`${rupees(c.amount)}  (${Math.round((c.amount / total) * 100)}%)`] })),
+    });
+  }
+
+  const title = `${ev.type === 'roadshow' ? 'Roadshow' : 'Exhibition'} Cost Report`;
+  return {
+    title,
+    audit: { report: 'report', event_ids: [ev.id] },
+    // no characters that Windows or macOS reject in a file name
+    fileName: `${title} - ${ev.name} - ${day(ev.start_date)}`.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim(),
+    meta: [...eventMeta(ev), ['Status', ev.status === 'ended' ? 'Ended (final)' : 'Active (so far)']],
+    tables,
+    notes: [],
+    summary,
+    graphs,
+    sheets: true,
+  };
+}
+
+/** One wide graph as SVG. Spent is solid navy and Budget light grey, so they differ in black and white too. */
+export function graphSvg(g: Graph): { svg: string; width: number; height: number } {
+  const width = 1000, labelW = 170, textW = 230, barH = g.series.length > 1 ? 17 : 22, gap = 14, top = 64;
+  const rowH = g.series.length * (barH + 3) + gap;
+  const height = top + g.rows.length * rowH + 4;
+  const max = Math.max(1, ...g.rows.flatMap((r) => r.values));
+  const colour = (n: string) => (n === 'Budget' ? '#b4bcc8' : '#1f3864');
+  const text = (x: number, y: number, value: string, extra = '') => `<text x="${x}" y="${y}" ${extra}>${esc(value)}</text>`;
+  const bars = g.rows.map((r, i) => {
+    const y = top + i * rowH;
+    return text(labelW - 12, y + (rowH - gap) / 2 + 4, r.label, 'text-anchor="end" font-weight="700"') + r.values.map((v, k) => {
+      const w = (v / max) * (width - labelW - textW), by = y + k * (barH + 3);
+      return `<rect x="${labelW}" y="${by}" width="${w.toFixed(1)}" height="${barH}" fill="${colour(g.series[k])}"/>${text(labelW + w + 8, by + barH / 2 + 4.5, r.texts[k])}`;
+    }).join('');
+  }).join('');
+  const legend = g.series.length > 1
+    ? g.series.map((n, k) => `<rect x="${labelW + k * 100}" y="36" width="13" height="13" fill="${colour(n)}"/>${text(labelW + k * 100 + 19, 47, n)}`).join('') : '';
+  return {
+    width, height,
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#000"><rect width="${width}" height="${height}" fill="#fff"/>${text(0, 18, g.title, 'font-size="16" font-weight="700" fill="#1f3864"')}${legend}<line x1="${labelW}" y1="${top - 6}" x2="${labelW}" y2="${height}" stroke="#555"/>${bars}</svg>`,
+  };
+}
+
+/** Excel cannot show SVG, so the browser turns the same graph into a sharp PNG picture. */
+async function svgToPng(g: { svg: string; width: number; height: number }): Promise<string> {
+  const img = new Image();
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(g.svg)}`;
+  await img.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = g.width * 2;
+  canvas.height = g.height * 2;
+  canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/png');
+}
+
+const NAVY = 'FF1F3864';
+
+/** Print-ready sheets with real numbers and live formulas. exceljs is loaded only on download. */
+export async function buildWorkbook(doc: ReportDoc, picture: typeof svgToPng = svgToPng) {
+  const mod: any = await import('exceljs');
+  const wb = new (mod.default || mod).Workbook();
+  const main = doc.tables[0];
+  const wide = main.columns.length > 7;
+  const landscape = !!doc.sheets || main.columns.length > 5;
+  const thin = { style: 'thin', color: { argb: 'FFBFBFBF' } };
+  const lakh = '[>=10000000]##\\,##\\,##\\,##0;[>=100000]##\\,##\\,##0;##,##0';
+  let mainRows = { first: 0, last: 0, total: 0 };
+  const places = (r: number, first = 0, last = 0) => ({ r, first, last, first0: mainRows.first, last0: mainRows.last, total0: mainRows.total });
+  const fill = (f: string, at: Record<string, number>) => f.replace(/\{(\w+)\}/g, (_, k) => String(at[k]));
+
+  const newSheet = (name: string) => wb.addWorksheet(name, {
+    pageSetup: {
+      paperSize: 9, orientation: landscape ? 'landscape' : 'portrait', horizontalCentered: true,
+      fitToPage: true, fitToWidth: 1, fitToHeight: 0,
+      margins: { left: 0.35, right: 0.35, top: 0.5, bottom: 0.6, header: 0.2, footer: 0.3 },
+    },
+    headerFooter: { oddFooter: '&RPage &P of &N' },
+    views: [{ showGridLines: false }],
+  });
+
+  // each column is as wide as its longest value in any table that uses it
+  const sizeColumns = (ws: any, tables: ReportTable[]) => {
+    const longest: number[] = [];
+    for (const t of tables) {
+      for (const row of [t.columns, ...t.rows, t.total || []] as Cell[][]) {
+        row.forEach((c, i) => {
+          const v = cellValue(c);
+          const length = v instanceof Date ? 11 : typeof v === 'number' ? inr(v).length : String(v ?? '').length;
+          const col = (t.at || 0) + i;
+          // headings may wrap, so they only need room for their longest word
+          const need = row === (t.columns as Cell[]) ? Math.max(...String(v).split(' ').map((w) => w.length)) : length;
+          longest[col] = Math.max(longest[col] || 0, need);
+        });
+      }
+    }
+    ws.columns = Array.from(longest, (n) => ({ width: Math.min(doc.sheets ? 48 : 34, Math.max(doc.sheets ? 14 : 6, (n || 0) + 3)) }));
+  };
+
+  const heading = (ws: any, text: string) => {
+    const row = ws.addRow([text]);
+    row.font = { bold: true, size: 16, color: { argb: NAVY } };
+    row.height = 24;
+  };
+
+  const ws = newSheet(doc.sheets ? 'Summary' : 'Budget');
+  sizeColumns(ws, doc.sheets ? [main] : doc.tables);
+  heading(ws, doc.title);
+  doc.meta.forEach(([label, value]) => { ws.addRow([`${label}: ${value}`]).font = { size: 10 }; });
+  ws.addRow(['All amounts in ₹']).font = { size: 10, italic: true };
+
+  let summaryRow = 0;
+  if (doc.summary) {
+    ws.addRow([]);
+    summaryRow = ws.rowCount + 1;
+    doc.summary.forEach(() => ws.addRow(['']));
+  }
+
+  const writeTable = (ws: any, table: ReportTable, index: number) => {
+    ws.addRow([]);
+    const offset = table.at || 0;
+    if (table.title) ws.getCell(ws.rowCount + 1, offset + 1).value = table.title;
+    if (table.title) ws.getRow(ws.rowCount).font = { bold: true, size: 12, color: { argb: NAVY } };
+
+    const headerRow = ws.rowCount + 1;
+    const first = headerRow + 1;
+    const last = headerRow + table.rows.length;
+    if (index === 0) mainRows = { first, last, total: last + 1 };
+
+    const write = (rowNumber: number, cells: Cell[], kind: 'head' | 'body' | 'total') => {
+      cells.forEach((c, i) => {
+        const cell = ws.getCell(rowNumber, offset + i + 1);
+        if (c && typeof c === 'object' && !(c instanceof Date)) {
+          cell.value = { formula: fill(c.formula, places(rowNumber, first, last)), result: c.result };
+        } else {
+          cell.value = c === '' ? null : c;
+        }
+        const numeric = table.money.includes(i) || table.percent?.includes(i) || (i > 0 && typeof c === 'number');
+        cell.border = { top: thin, bottom: thin, left: thin, right: thin };
+        cell.alignment = { vertical: 'middle', wrapText: true, horizontal: kind === 'head' ? 'center' : numeric ? 'right' : i === 0 && !offset && (table.columns[0] === 'No.') ? 'center' : 'left' };
+        cell.font = { size: 10, bold: kind !== 'body', color: { argb: kind === 'head' ? 'FFFFFFFF' : 'FF000000' } };
+        if (kind === 'head') cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
+        if (kind === 'total') {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEDEDED' } };
+          cell.border = { top: { style: 'medium' }, bottom: { style: 'medium' }, left: thin, right: thin };
+        }
+        if (kind !== 'head') {
+          if (table.money.includes(i)) cell.numFmt = lakh;
+          else if (table.percent?.includes(i)) cell.numFmt = '0%';
+          else if (c instanceof Date) cell.numFmt = 'dd-mmm-yy';
+        }
+      });
+    };
+
+    write(headerRow, table.columns, 'head');
+    table.rows.forEach((r, i) => write(first + i, r, 'body'));
+    if (table.total) write(last + 1, table.total, 'total');
+
+    if (index === 0) {
+      ws.getRow(headerRow).height = 30;
+      ws.views = [{ state: 'frozen', ySplit: headerRow, xSplit: wide ? 3 : 0, showGridLines: false }];
+      ws.pageSetup.printTitlesRow = `${headerRow}:${headerRow}`;
+      if (wide) ws.autoFilter = { from: { row: headerRow, column: 1 }, to: { row: last, column: table.columns.length } };
+    }
+  };
+
+  (doc.sheets ? [main] : doc.tables).forEach((table, index) => writeTable(ws, table, index));
+
+  doc.summary?.forEach(([label, c], i) => {
+    const [name, value] = [ws.getCell(summaryRow + i, 2), ws.getCell(summaryRow + i, 3)];
+    name.value = label;
+    value.value = c && typeof c === 'object' && !(c instanceof Date) ? { formula: fill(c.formula, places(summaryRow + i)), result: c.result } : c;
+    value.numFmt = lakh;
+    value.alignment = { horizontal: 'right' };
+    name.font = value.font = { bold: true, size: 11 };
+    name.border = value.border = { top: thin, bottom: thin, left: thin, right: thin };
+    name.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEDEDED' } };
+  });
+
+  if (doc.notes.length) {
+    ws.addRow([]);
+    doc.notes.forEach((note) => { ws.addRow([`Note: ${note}`]).font = { size: 10, italic: true }; });
+  }
+  ws.addRow([]);
+  ws.addRow([]).height = 48; // room to sign above the line
+  const sign = ws.rowCount + 1;
+  ws.getCell(sign, 2).value = 'Prepared by: ______________________';
+  // side by side on the wide sheet; stacked on narrow ones, where a second column would be cut off
+  if (!wide && !(doc.sheets && main.columns.length >= 7)) ws.getRow(sign + 1).height = 48;
+  const side = wide || (!!doc.sheets && main.columns.length >= 7); // too few columns: stack them
+  ws.getCell(side ? sign : sign + 2, wide ? 10 : side ? main.columns.length - 2 : 2).value = 'Approved by: ______________________';
+
+  if (doc.graphs?.length) {
+    const gs = newSheet('Graphs');
+    gs.pageSetup.fitToHeight = 1; // both graphs on one page
+    gs.columns = Array.from({ length: 16 }, () => ({ width: 9.15 })); // about 1000px
+    heading(gs, `${doc.title}: ${doc.meta[0][1]}`);
+    gs.mergeCells('A1:P1');
+    let row = 2;
+    for (const g of doc.graphs) {
+      const drawn = graphSvg(g);
+      gs.addImage(wb.addImage({ base64: await picture(drawn), extension: 'png' }), { tl: { col: 0, row }, ext: { width: drawn.width, height: drawn.height } });
+      row += Math.ceil(drawn.height / 20) + 2;
+    }
+    for (let r = 2; r <= row; r++) gs.getRow(r).height = 15; // 20px, and keeps the pictures inside the printed area
+    gs.pageSetup.printArea = `A1:P${row}`;
+  }
+
+  if (doc.sheets && doc.tables.length > 1) {
+    const ds = newSheet('Details');
+    sizeColumns(ds, doc.tables.slice(1));
+    heading(ds, `Details: ${doc.meta[0][1]}`);
+    doc.tables.slice(1).forEach((table, i) => writeTable(ds, table, i + 1));
+  }
+  return wb;
+}
+
+// a failed log entry must never block the download
+const logExport = (doc: ReportDoc, format: 'excel' | 'pdf') => {
+  if (doc.audit) marketingAPI.logEventExport({ ...doc.audit, format }).catch(() => {});
+};
+
+export async function downloadExcel(doc: ReportDoc): Promise<void> {
+  const wb = await buildWorkbook(doc);
+  const blob = new Blob([await wb.xlsx.writeBuffer()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${doc.fileName}.xlsx`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  logExport(doc, 'excel');
+}
+
+const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+function tableHtml(t: ReportTable): string {
+  const shown = t.columns.map((_, i) => i).filter((i) => !t.hide?.includes(i));
+  const numeric = (i: number) => t.money.includes(i) || !!t.percent?.includes(i);
+  const text = (c: Cell, i: number) => {
+    const v = cellValue(c);
+    if (typeof v === 'number' && t.percent?.includes(i)) return `${Math.round(v * 100)}%`;
+    if (typeof v === 'number' && t.money.includes(i)) return inr(v);
+    return v === null && numeric(i) ? '–' : String(v ?? '');
+  };
+  const tr = (cells: Cell[], cls = '', subLine = '') => `<tr${cls ? ` class="${cls}"` : ''}>${shown.map((i) =>
+    `<td${numeric(i) ? ' class="n"' : ''}>${esc(text(cells[i], i))}${subLine && i === t.sub?.col ? `<small>${esc(subLine)}</small>` : ''}</td>`).join('')}</tr>`;
+
+  let body = '';
+  const g = t.groups;
+  if (g) {
+    for (const key of Object.keys(g.headings)) {
+      const members = t.rows.map((_, i) => i).filter((i) => g.keys[i] === key);
+      body += `<tr class="group"><td colspan="${shown.length}">${esc(g.headings[key])}</td></tr>`;
+      body += members.map((i) => tr(t.rows[i], '', t.sub?.lines[i])).join('');
+      body += tr(t.columns.map((_, col) => (col === g.labelCol ? `${key} subtotal`
+        : g.sumCols.includes(col) ? sum(members.map((i) => Number(cellValue(t.rows[i][col])) || 0)) || null : '')), 'subtotal');
+    }
+  } else {
+    body = t.rows.map((r, i) => tr(r, '', t.sub?.lines[i])).join('');
+  }
+  const head = shown.map((i) => `<th${numeric(i) ? ' class="n"' : ''}>${esc(t.columns[i])}</th>`).join('');
+  return `${t.title ? `<h2>${esc(t.title)}</h2>` : ''}<table><thead><tr>${head}</tr></thead><tbody>${body}${t.total ? tr(t.total, 'total') : ''}</tbody></table>`;
+}
+
+/** Small single-colour bar chart; each bar carries its amount and share, so it reads in black and white. */
+function chartHtml(chart: NonNullable<ReportDoc['chart']>): string {
+  const all = sum(chart.bars.map((b) => b.amount));
+  const max = Math.max(...chart.bars.map((b) => b.amount));
+  return `<figure><h2>${esc(chart.title)}</h2>${chart.bars.map((b) =>
+    `<div class="bar"><span>${esc(b.label)}</span><i><u style="width:${((b.amount / max) * 100).toFixed(1)}%"></u></i><b>${rupees(b.amount)} (${Math.round((b.amount / all) * 100)}%)</b></div>`).join('')}</figure>`;
+}
+
+export function reportHtml(doc: ReportDoc): string {
+  const wide = !!doc.sheets || doc.tables[0].columns.length > 7;
+  const tables = doc.tables.filter((t) => !t.excelOnly);
+  const figure = (c: Cell) => { const v = cellValue(c); return typeof v === 'number' ? rupees(v) : String(v ?? ''); };
+  const summary = doc.summary
+    ? `<div class="summary">${doc.summary.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(figure(v))}</b></div>`).join('')}</div>` : '';
+  const graphs = (doc.graphs || []).map((g) => `<figure class="graph">${graphSvg(g).svg}</figure>`).join('');
+  return `<!doctype html><meta charset="utf-8"><title>${esc(doc.fileName)}</title>
+<style>
+@page{size:A4${wide ? ' landscape' : ''};margin:14mm 12mm 16mm;@bottom-right{content:"Page " counter(page) " of " counter(pages);font:9px Arial,sans-serif;color:#555}}
+body{font:11px Arial,Helvetica,sans-serif;color:#000;margin:24px auto;max-width:${wide ? 1040 : 720}px;padding:0 12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@media print{body{margin:0;padding:0;max-width:none}}
+h1{font-size:18px;color:#1f3864;margin:0;padding-bottom:6px;border-bottom:2px solid #1f3864}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:8px 0 12px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0}dt{color:#555}dd{margin:0;font-weight:700}
+.unit{color:#555;font-style:italic;white-space:nowrap}
+h2{font-size:12px;color:#1f3864;margin:14px 0 5px;break-after:avoid}
+table{width:100%;border-collapse:collapse}
+thead{display:table-header-group}
+th,td{border:1px solid #bfbfbf;padding:4px 7px;text-align:left;vertical-align:top}
+th{background:#1f3864;color:#fff;vertical-align:middle}
+tr{break-inside:avoid}
+td small{display:block;color:#555;font-size:9.5px;margin-top:2px}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+.group td{font-weight:700;color:#1f3864;background:#f2f2f2;break-after:avoid}
+.subtotal td{font-weight:700}
+.total td{font-weight:700;background:#ededed;border-top:2px solid #000;border-bottom:2px solid #000}
+.notes{margin:10px 0 0;padding:0;list-style:none;font-style:italic}
+figure{margin:0;max-width:640px;break-inside:avoid}
+.bar{display:grid;grid-template-columns:120px 1fr 130px;gap:8px;align-items:center;margin:1px 0}
+.bar span{text-align:right}.bar i{display:block;height:10px}.bar u{display:block;height:10px;background:#1f3864}.bar b{font-weight:400}
+.summary{display:flex;border:1px solid #1f3864;margin:0 0 10px;break-inside:avoid}
+.summary div{flex:1;padding:6px 10px;border-left:1px solid #bfbfbf}.summary div:first-child{border-left:0}
+.summary span{display:block;color:#555}.summary b{font-size:15px}
+figure.graph{max-width:none;margin:0 0 14px;text-align:center}.graph svg{width:84%;height:auto}
+.page{break-before:page}
+/* the top padding is the room to sign above each line */
+.sign{display:flex;justify-content:space-between;padding-top:70px;break-inside:avoid}
+.sign div{width:220px;border-top:1px solid #000;padding-top:4px}
+</style>
+<h1>${esc(doc.title)}</h1>
+<div class="head"><dl>${doc.meta.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl><span class="unit">All amounts in ₹</span></div>
+${summary}${tableHtml(tables[0])}
+${graphs && `<div class="page">${graphs}</div>`}
+${doc.sheets && tables.length > 1 ? '<div class="page"></div>' : ''}${tables.slice(1).map(tableHtml).join('')}
+${doc.notes.length ? `<ul class="notes">${doc.notes.map((n) => `<li>Note: ${esc(n)}</li>`).join('')}</ul>` : ''}
+${doc.chart ? chartHtml(doc.chart) : ''}
+<div class="sign"><div>Prepared by</div><div>Approved by</div></div>`;
+}
+
+/** Opens a print-ready page; the user picks "Save as PDF". Returns false if the pop-up was blocked. */
+export function printPdf(doc: ReportDoc): boolean {
+  const w = window.open('', '_blank');
+  if (!w) return false;
+  w.document.write(reportHtml(doc));
+  w.document.close();
+  w.focus();
+  w.print();
+  logExport(doc, 'pdf');
+  return true;
+}
