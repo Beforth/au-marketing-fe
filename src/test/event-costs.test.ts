@@ -104,7 +104,7 @@ describe('yearly exhibition budget', () => {
   });
   it('totals planned budgets only, never actual spend, and notes what is missing', () => {
     expect(doc.title).toBe('Exhibition Budget: FY 2026-27');
-    expect(cellValue(doc.tables[0].total![13])).toBe(448110);
+    expect(cellValue(doc.tables[0].total![14])).toBe(448110);
     expect(doc.notes[0]).toContain('Expo 3');
     expect(doc.notes[1]).toContain('Expo 2');
     expect(doc.tables[1].rows.map((r) => [r[0], cellValue(r[1])])).toEqual([['Q3', 447110], ['Q4', 1000]]);
@@ -115,11 +115,11 @@ describe('yearly exhibition budget', () => {
     let header = 0;
     ws.eachRow((r: any, n: number) => { if (!header && r.getCell(1).value === 'No.') header = n; });
     const first = header + 1, last = header + 3;
-    expect((ws.getCell(first, 14).value as any).formula).toBe(`SUM(G${first}:M${first})`);
-    expect((ws.getCell(last + 1, 14).value as any).formula).toBe(`SUM(N${first}:N${last})`);
-    expect(ws.getCell(first + 1, 14).value).toBe('Not set');
+    expect((ws.getCell(first, 15).value as any).formula).toBe(`SUM(G${first}:N${first})`);
+    expect((ws.getCell(last + 1, 15).value as any).formula).toBe(`SUM(O${first}:O${last})`);
+    expect(ws.getCell(first + 1, 15).value).toBe('Not set');
     const quarter = last + 5; // blank row, title, header, first quarter
-    expect((ws.getCell(quarter, 4).value as any).formula).toBe(`SUMIF($B$${first}:$B$${last},C${quarter},$N$${first}:$N$${last})`);
+    expect((ws.getCell(quarter, 4).value as any).formula).toBe(`SUMIF($B$${first}:$B$${last},C${quarter},$O$${first}:$O$${last})`);
     expect(ws.getCell(quarter, 3).value).toBe('Q3');
     expect(ws.pageSetup.printTitlesRow).toBe(`${header}:${header}`);
   });

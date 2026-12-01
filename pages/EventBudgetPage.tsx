@@ -147,6 +147,7 @@ export const EventBudgetPage: React.FC = () => {
               input('people', 'Number of people', 'No. of people'),
               input('travel_hotel', 'Travel budget in rupees', 'Amount ₹'))}
             {fixed('local_travel', 'Local Travel', 'Cabs and transport')}
+            {event.type === 'exhibition' && fixed('machine_transport', 'Machine Transportation', 'Moving machines to the venue')}
             {fixed('hotel', 'Hotel & Accommodation', 'Rooms and stay')}
             {fixed('gifting', 'Gifting', 'Giveaways and gifts')}
           </div>

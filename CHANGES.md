@@ -1165,6 +1165,13 @@ New module covering everything after the sale — maintenance contracts, service
 
 ## Events & Exhibitions
 
+### Rev 15 — 2026-12-01 (v1.5.4) — [Revision]
+- New **Machine Transportation** cost for exhibitions only (not roadshows). Budget Plan has a new "Machine Transportation" amount line, and the event has a new "Machine Transportation" tab.
+- Each machine is added in a popup (Save / Cancel): machine name, optional From / To, amount, and any number of optional files. Saved entries show as read-only lines with Edit and Delete; deleting also deletes its files.
+- Counted in spent totals, budget vs spent, the Analysis charts, the Excel/PDF reports and the audit log. The yearly exhibition budget gets one extra column.
+- New column `machine_transports` and file type `machine_document`: run `alembic revision --autogenerate` + `alembic upgrade head` after deploying the backend.
+- Files: `pages/EventDetailPage.tsx`, `pages/EventBudgetPage.tsx`, `lib/event-costs.ts`, `lib/marketing-api.ts`, `src/test/event-costs.test.ts`, `au-marketing-api/app/models.py`, `schemas.py`, `routers/events.py`
+
 ### Rev 14 — 2026-12-01 (v1.5.3) — [Revision]
 - Travel, Local Travel and Hotel & Accommodation are now separate in budgets, spent totals, reports and the audit log. Tabs: "Travel & Local Travel" and "Hotel & Accommodation".
 - Travel: trips (Flight / Train / Bus) with optional From/To, date, who is travelling, amount, and many tickets and invoices per trip. Local Travel: price per entry, many optional files.

@@ -3126,7 +3126,7 @@ class MarketingAPIService {
 
   async uploadEventFile(
     eventId: number,
-    fileType: 'stall_design' | 'banner_design' | 'travel_ticket' | 'local_travel_proof' | 'space_invoice' | 'trip_ticket' | 'trip_invoice' | 'hotel_invoice',
+    fileType: 'stall_design' | 'banner_design' | 'travel_ticket' | 'local_travel_proof' | 'space_invoice' | 'trip_ticket' | 'trip_invoice' | 'hotel_invoice' | 'machine_document',
     file: File,
     vendorId?: number,
     onProgress?: (percent: number) => void,
@@ -3918,6 +3918,7 @@ export interface BudgetPlan {
   people?: number;
   travel_hotel?: number;
   local_travel?: number;
+  machine_transport?: number;
   hotel?: number;
   gifting?: number;
 }
@@ -3950,6 +3951,14 @@ export interface TravelTrip {
   to: string;
   date: string;
   employee_ids: number[];
+  amount: number;
+}
+
+export interface MachineTransport {
+  id?: number; // documents point to this
+  machine: string;
+  from: string;
+  to: string;
   amount: number;
 }
 
@@ -4055,6 +4064,8 @@ export interface ExhibitionEvent {
   trip_invoices?: UploadedFileResponse[];
   hotel_invoices?: UploadedFileResponse[];
   travel_trips?: TravelTrip[];
+  machine_transports?: MachineTransport[];
+  machine_documents?: UploadedFileResponse[];
   hotel_stays?: HotelStay[];
   // Gifting
   gifting_entries: GiftingEntry[];
@@ -4142,6 +4153,7 @@ export interface EventUpdateInput {
   local_travel_entries?: LocalTravelEntry[];
   travel_trips?: TravelTrip[];
   hotel_stays?: HotelStay[];
+  machine_transports?: MachineTransport[];
   gifting_entries?: GiftingEntry[];
 }
 

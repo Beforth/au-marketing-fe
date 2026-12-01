@@ -37,6 +37,11 @@ Format: `[Date] — Category: Description`
 - People without access to an event see "Another event" instead of its name and invoices.
 - The Price Book has its own permissions: view, create, edit and delete.
 
+#### Events — Machine Transportation
+- Exhibitions have a new **Machine Transportation** cost. The Budget Plan has a line for it, and the event has a new tab.
+- Add each machine in a popup with its name, where it moved from and to, the amount and any number of files. Saved machines show as read-only lines with edit and delete.
+- It is counted in the totals, the Analysis charts, the Excel and PDF reports and the yearly exhibition budget.
+
 #### Events — Quick View
 - Click an event on the Events list, or the eye icon, to open a **side panel** with its summary: dates, budget, spent, team and cost by item. **Open full page** and **Edit** are inside it.
 - In the sidebar, **Events** now opens into **All Events** and **Price Book** for people who can see the Price Book.

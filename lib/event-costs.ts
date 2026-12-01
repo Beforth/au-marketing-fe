@@ -10,6 +10,7 @@ export function plannedCategories(type: EventType, p: BudgetPlan): { label: stri
       : [{ label: 'Table Booking', amount: n(p.table) }]),
     { label: 'Travel', amount: n(p.travel_hotel) },
     { label: 'Local Travel', amount: n(p.local_travel) },
+    ...(type === 'exhibition' ? [{ label: 'Machine Transportation', amount: n(p.machine_transport) }] : []),
     { label: 'Hotel & Accommodation', amount: n(p.hotel) },
     { label: 'Gifting', amount: n(p.gifting) },
   ];
@@ -29,6 +30,7 @@ export function withEntryIds(ev: ExhibitionEvent): ExhibitionEvent {
     local_travel_entries: ids(ev.local_travel_entries),
     space_booking_installments: ids(ev.space_booking_installments),
     travel_trips: ids(ev.travel_trips),
+    machine_transports: ids(ev.machine_transports),
     hotel_stays: ids(ev.hotel_stays?.length ? ev.hotel_stays : oldHotel).map((s) => ({ ...s, rooms: ids(s.rooms) })),
   };
 }
@@ -56,6 +58,7 @@ export function eventCostCategories(ev: ExhibitionEvent): { label: string; amoun
     // travel_cost / hotel_cost hold amounts typed before trips and hotel stays existed
     { label: 'Travel', amount: Number(ev.travel_cost || 0) + (ev.travel_trips || []).reduce((s, t) => s + Number(t.amount || 0), 0) },
     { label: 'Local Travel', amount: (ev.local_travel_entries || []).reduce((s, e) => s + Number(e.amount || 0), 0) },
+    ...(ev.type === 'exhibition' ? [{ label: 'Machine Transportation', amount: (ev.machine_transports || []).reduce((s, m) => s + Number(m.amount || 0), 0) }] : []),
     { label: 'Hotel & Accommodation', amount: Number(ev.hotel_cost || 0) + (ev.hotel_stays || []).reduce((s, h) => s + stayAmount(h), 0) },
     { label: 'Gifting', amount: (ev.gifting_entries || []).reduce((s, e) => s + Number(e.amount || 0) * Number(e.count || 0), 0) },
   ].map((c, i) => ({ ...c, planned: planned[i].amount }));

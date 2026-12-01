@@ -23,7 +23,7 @@ import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
 import {
   marketingAPI, ExhibitionEvent, Installment, StallVendor,
-  BannerSource, EventType, EventUpdateInput, BudgetPlan, TravelTrip, TravelMode, HotelStay, PriceSuggestion,
+  BannerSource, EventType, EventUpdateInput, BudgetPlan, TravelTrip, TravelMode, HotelStay, MachineTransport, PriceSuggestion,
 } from '../lib/marketing-api';
 
 const TABS_EXHIBITION = [
@@ -33,6 +33,7 @@ const TABS_EXHIBITION = [
   { key: 'stall_design', label: 'Stall Design' },
   { key: 'banner_design', label: 'Banner Design' },
   { key: 'travel', label: 'Travel & Local Travel' },
+  { key: 'machine_transport', label: 'Machine Transportation' },
   { key: 'hotel', label: 'Hotel & Accommodation' },
   { key: 'gifting', label: 'Gifting' },
   { key: 'analysis', label: 'Analysis' },
@@ -54,7 +55,7 @@ const BANNER_SOURCE_OPTIONS: { value: BannerSource; label: string }[] = [
   { value: 'own', label: 'Own Design' },
 ];
 
-type TabKey = 'overview' | 'employees' | 'space_booking' | 'stall_design' | 'banner_design' | 'table_booking' | 'travel' | 'hotel' | 'gifting' | 'analysis';
+type TabKey = 'overview' | 'employees' | 'space_booking' | 'stall_design' | 'banner_design' | 'table_booking' | 'travel' | 'machine_transport' | 'hotel' | 'gifting' | 'analysis';
 
 const EDITABLE_KEYS = [
   'space_booking_vendor', 'space_booking_area', 'space_booking_rate', 'space_booking_amount', 'space_booking_installments',
@@ -65,7 +66,7 @@ const EDITABLE_KEYS = [
 ] as const;
 
 /** Files that belong to one entry (payment, trip, hotel): list name on the event. */
-const ENTRY_FILE_LISTS = { space_invoice: 'space_invoices', trip_ticket: 'trip_tickets', trip_invoice: 'trip_invoices', hotel_invoice: 'hotel_invoices' } as const;
+const ENTRY_FILE_LISTS = { space_invoice: 'space_invoices', trip_ticket: 'trip_tickets', trip_invoice: 'trip_invoices', hotel_invoice: 'hotel_invoices', machine_document: 'machine_documents' } as const;
 type EntryFileType = keyof typeof ENTRY_FILE_LISTS;
 type StagedFile = { file: File; type: EntryFileType }; // picked in the popup, uploaded after the entry is saved
 const TRAVEL_MODES: { value: TravelMode; label: string }[] = [
@@ -133,7 +134,8 @@ export const EventDetailPage: React.FC = () => {
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [tripDraft, setTripDraft] = useState<{ index: number | null; data: TravelTrip; staged: StagedFile[] } | null>(null);
   const [stayDraft, setStayDraft] = useState<{ index: number | null; data: HotelStay; staged: StagedFile[] } | null>(null);
-  const [removeEntry, setRemoveEntry] = useState<{ kind: 'trip' | 'hotel'; index: number } | null>(null);
+  const [removeEntry, setRemoveEntry] = useState<{ kind: 'trip' | 'hotel' | 'machine'; index: number } | null>(null);
+  const [machineDraft, setMachineDraft] = useState<{ index: number | null; data: MachineTransport; staged: StagedFile[] } | null>(null);
   const [invoiceToRemove, setInvoiceToRemove] = useState<{ id: number; file_name: string } | null>(null);
   const [vendorModalOpen, setVendorModalOpen] = useState(false);
   const [newVendorName, setNewVendorName] = useState('');
@@ -358,7 +360,7 @@ export const EventDetailPage: React.FC = () => {
     try {
       await marketingAPI.deleteEventFile(event.id, fileId);
       const keep = <T extends { id: number }>(list?: T[]) => (list || []).filter((f) => f.id !== fileId);
-      setEvent((prev) => prev && { ...prev, space_invoices: keep(prev.space_invoices), trip_tickets: keep(prev.trip_tickets), trip_invoices: keep(prev.trip_invoices), hotel_invoices: keep(prev.hotel_invoices) });
+      setEvent((prev) => prev && { ...prev, space_invoices: keep(prev.space_invoices), trip_tickets: keep(prev.trip_tickets), trip_invoices: keep(prev.trip_invoices), hotel_invoices: keep(prev.hotel_invoices), machine_documents: keep(prev.machine_documents) });
       showToast('File removed', 'success');
     } catch (error: any) {
       showToast(error.message || 'Failed to remove file', 'error');
@@ -785,6 +787,7 @@ export const EventDetailPage: React.FC = () => {
 
   const trips = event.travel_trips || [];
   const stays = event.hotel_stays || [];
+  const machines = event.machine_transports || [];
   const editable = canEdit && !isEnded;
   const hasFiles = (id: number | undefined, ...lists: ({ entry_index?: number }[] | undefined)[]) => lists.some((l) => (l || []).some((f) => f.entry_index === id));
   const nameOf = (id: number) => employeeCacheRef.current.get(id) || `Emp #${id}`;
@@ -845,6 +848,19 @@ export const EventDetailPage: React.FC = () => {
     for (const f of staged) await handleFileUpload(f.type, f.file, undefined, id);
   };
 
+  // ---- machine transportation
+  const patchMachine = (patch: Partial<MachineTransport>) => setMachineDraft((d) => d && { ...d, data: { ...d.data, ...patch } });
+  const saveMachine = async () => {
+    if (!machineDraft) return;
+    const { index, data, staged } = machineDraft;
+    const id = data.id ?? newEntryId(machines);
+    const entry = { ...data, id };
+    const list = index === null ? [...machines, entry] : machines.map((m, k) => (k === index ? entry : m));
+    if (!(await updateField({ machine_transports: list }))) return;
+    setMachineDraft(null);
+    for (const f of staged) await handleFileUpload(f.type, f.file, undefined, id);
+  };
+
   // ---- hotels
   const patchStayDraft = (patch: Partial<HotelStay>) => setStayDraft((d) => d && { ...d, data: { ...d.data, ...patch } });
   const patchRoom = (r: number, patch: Partial<HotelStay['rooms'][number]>) =>
@@ -864,16 +880,18 @@ export const EventDetailPage: React.FC = () => {
   };
 
   /** Files that belong to the trip / hotel being deleted. */
-  const entryFiles = (kind: 'trip' | 'hotel', index: number) => {
-    const id = (kind === 'trip' ? trips[index] : stays[index])?.id;
-    const lists = kind === 'trip' ? [event.trip_tickets, event.trip_invoices] : [event.hotel_invoices];
+  const entryFiles = (kind: 'trip' | 'hotel' | 'machine', index: number) => {
+    const id = (kind === 'trip' ? trips[index] : kind === 'machine' ? machines[index] : stays[index])?.id;
+    const lists = kind === 'trip' ? [event.trip_tickets, event.trip_invoices] : kind === 'machine' ? [event.machine_documents] : [event.hotel_invoices];
     return lists.flatMap((l) => (l || []).filter((f) => f.entry_index === id));
   };
   const removeText = (() => {
     if (!removeEntry) return '';
     const { kind, index } = removeEntry;
     const n = entryFiles(kind, index).length;
-    const what = kind === 'trip'
+    const what = kind === 'machine'
+      ? (() => { const m = machines[index]; return [m?.machine || 'Unnamed machine', m?.from || m?.to ? `${m?.from || '?'} → ${m?.to || '?'}` : '', rupees(Number(m?.amount || 0))].filter(Boolean).join(' · '); })()
+      : kind === 'trip'
       ? (() => { const t = trips[index]; return [TRAVEL_MODES.find((m) => m.value === t?.mode)?.label || 'Trip', t?.from || t?.to ? `${t?.from || '?'} → ${t?.to || '?'}` : '', shortDate(t?.date || ''), rupees(Number(t?.amount || 0))].filter(Boolean).join(' · '); })()
       : (() => { const h = stays[index]; return [h?.name || 'Unnamed hotel', `${(h?.rooms || []).length} room(s)`, rupees(h ? stayAmount(h) : 0)].join(' · '); })();
     return `${what}\n${n ? `Its ${n} uploaded file${n > 1 ? 's' : ''} will also be deleted.` : 'It has no uploaded files.'}\nThis cannot be undone.`;
@@ -884,12 +902,12 @@ export const EventDetailPage: React.FC = () => {
     const { kind, index } = removeEntry;
     const files = entryFiles(kind, index);
     setRemoveEntry(null);
-    const saved = await updateField(kind === 'trip' ? { travel_trips: trips.filter((_, k) => k !== index) } : { hotel_stays: stays.filter((_, k) => k !== index) });
+    const saved = await updateField(kind === 'trip' ? { travel_trips: trips.filter((_, k) => k !== index) } : kind === 'machine' ? { machine_transports: machines.filter((_, k) => k !== index) } : { hotel_stays: stays.filter((_, k) => k !== index) });
     if (!saved) return;
     for (const f of files) { try { await marketingAPI.deleteEventFile(event.id, f.id); } catch { showToast(`Could not delete ${f.file_name}`, 'error'); } }
     const gone = new Set(files.map((f) => f.id));
     const keep = <T extends { id: number }>(l?: T[]) => (l || []).filter((f) => !gone.has(f.id));
-    setEvent((prev) => prev && { ...prev, trip_tickets: keep(prev.trip_tickets), trip_invoices: keep(prev.trip_invoices), hotel_invoices: keep(prev.hotel_invoices) });
+    setEvent((prev) => prev && { ...prev, trip_tickets: keep(prev.trip_tickets), trip_invoices: keep(prev.trip_invoices), hotel_invoices: keep(prev.hotel_invoices), machine_documents: keep(prev.machine_documents) });
   };
 
   const unsaved = Object.keys(pendingChanges(savedRef.current, event)).length > 0;
@@ -898,6 +916,40 @@ export const EventDetailPage: React.FC = () => {
       <button type="button" onClick={onEdit} className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md" title="Edit" aria-label={`Edit ${what}`}><Edit size={14} /></button>
       <button type="button" onClick={onDelete} className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md" title="Delete" aria-label={`Delete ${what}`}><Trash2 size={14} /></button>
     </div>
+  );
+
+  const machineTab = (
+    <Card>
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="font-bold text-slate-900">Machine Transportation</h3>
+        {editable && (
+          <Button size="sm" variant="outline" leftIcon={<Plus size={12} />}
+            onClick={() => setMachineDraft({ index: null, data: { machine: '', from: '', to: '', amount: 0 }, staged: [] })}>
+            Add Machine
+          </Button>
+        )}
+      </div>
+      {machines.length === 0 ? <p className="text-sm text-slate-400">No machines added yet.</p> : (
+        <div className="space-y-2">
+          {machines.map((m, i) => (
+            <div key={m.id ?? i} className="flex items-start justify-between gap-3 p-3 bg-white rounded-lg border border-slate-200">
+              <div className="min-w-0 space-y-1">
+                <p className="text-sm font-semibold text-slate-900">
+                  {m.machine || 'Unnamed machine'}
+                  {(m.from || m.to) && <span className="font-normal text-slate-700"> · {m.from || '?'} → {m.to || '?'}</span>}
+                </p>
+                <div className="flex flex-wrap gap-1.5">{savedFiles(event.machine_documents, m.id, 'File')}</div>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <strong className="text-sm text-slate-900 tabular-nums">{rupees(Number(m.amount || 0))}</strong>
+                {rowButtons(() => setMachineDraft({ index: i, data: { ...m }, staged: [] }), () => setRemoveEntry({ kind: 'machine', index: i }), 'machine')}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {uploadIndicator}
+    </Card>
   );
 
   const travelTab = (
@@ -1509,7 +1561,7 @@ export const EventDetailPage: React.FC = () => {
 
   const costTab: Partial<Record<TabKey, string>> = {
     space_booking: 'Space Booking', stall_design: 'Stall Design', banner_design: 'Banner Design', table_booking: 'Table Booking',
-    travel: 'Travel', hotel: 'Hotel & Accommodation', gifting: 'Gifting',
+    travel: 'Travel', machine_transport: 'Machine Transportation', hotel: 'Hotel & Accommodation', gifting: 'Gifting',
   };
   const tabCost = eventCostCategories(event).find((c) => c.label === costTab[activeTab]);
   const plan = event.budget_plan;
@@ -1535,6 +1587,7 @@ export const EventDetailPage: React.FC = () => {
       case 'banner_design': return bannerDesignTab;
       case 'table_booking': return tableBookingTab;
       case 'travel': return <div className="space-y-6">{travelTab}{localTravelTab}</div>;
+      case 'machine_transport': return machineTab;
       case 'hotel': return hotelTab;
       case 'gifting': return giftingTab;
       case 'analysis': return analysisTab;
@@ -1667,6 +1720,34 @@ export const EventDetailPage: React.FC = () => {
       </Modal>
 
       <Modal
+        isOpen={machineDraft !== null}
+        onClose={() => setMachineDraft(null)}
+        title={machineDraft?.index === null ? 'Add Machine' : 'Edit Machine'}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setMachineDraft(null)}>Cancel</Button>
+            <Button onClick={saveMachine} disabled={saving || !machineDraft?.data.machine?.trim() || !Number(machineDraft?.data.amount)} leftIcon={<Save size={14} />}>{saving ? 'Saving...' : 'Save'}</Button>
+          </>
+        }
+      >
+        {machineDraft && (
+          <div className="space-y-4">
+            <Input label="Machine" required value={machineDraft.data.machine || ''} onChange={(e) => patchMachine({ machine: e.target.value })} placeholder="e.g. CNC Lathe XL-200" />
+            <div className="grid grid-cols-2 gap-4">
+              <Input label="From (optional)" value={machineDraft.data.from || ''} onChange={(e) => patchMachine({ from: e.target.value })} placeholder="e.g. Nashik" />
+              <Input label="To (optional)" value={machineDraft.data.to || ''} onChange={(e) => patchMachine({ to: e.target.value })} placeholder="e.g. Pune" />
+            </div>
+            <CurrencyInput label="Amount (₹)" required value={machineDraft.data.amount ? String(machineDraft.data.amount) : ''} onChange={(raw) => patchMachine({ amount: Number(raw) || 0 })} />
+            <div className="space-y-2">
+              <span className={lbl}>Files (optional, as many as you need)</span>
+              <div className="flex flex-wrap gap-1.5">{savedFiles(event.machine_documents, machineDraft.data.id, 'File', true)}</div>
+              {stagePicker('machine_document', 'Add files', machineDraft.staged, (l) => setMachineDraft((d) => d && { ...d, staged: l }))}
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal
         isOpen={stayDraft !== null}
         onClose={() => setStayDraft(null)}
         title={stayDraft?.index === null ? 'Add Hotel' : 'Edit Hotel'}
@@ -1750,9 +1831,9 @@ export const EventDetailPage: React.FC = () => {
         isOpen={removeEntry !== null}
         onClose={() => setRemoveEntry(null)}
         onConfirm={handleRemoveEntry}
-        title={removeEntry?.kind === 'hotel' ? 'Delete this hotel?' : 'Delete this trip?'}
+        title={removeEntry?.kind === 'hotel' ? 'Delete this hotel?' : removeEntry?.kind === 'machine' ? 'Delete this machine?' : 'Delete this trip?'}
         message={removeText}
-        confirmLabel={removeEntry?.kind === 'hotel' ? 'Delete hotel' : 'Delete trip'}
+        confirmLabel={removeEntry?.kind === 'hotel' ? 'Delete hotel' : removeEntry?.kind === 'machine' ? 'Delete machine' : 'Delete trip'}
         variant="danger"
       />
       <ConfirmModal
