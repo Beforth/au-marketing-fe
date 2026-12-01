@@ -15,6 +15,7 @@ export interface HRMSEmployee {
   department: string | null;
   designation: string | null;
   is_active: boolean;
+  status?: string;
   /** Absolute URL, from HRMS's Employee.profile_picture. */
   profile_picture?: string | null;
 }
@@ -1694,6 +1695,11 @@ class MarketingAPIService {
     return apiClient.get(query ? `/api/employees/?${query}` : '/api/employees/');
   }
 
+  // Names for specific HRMS employee ids (any status). Unknown ids are absent.
+  async getEmployeeNames(ids: number[]): Promise<Record<string, string>> {
+    return apiClient.get(`/api/employees/names/?${ids.map((id) => `ids=${id}`).join('&')}`);
+  }
+
   async getDepartments(): Promise<{ id: number; name: string }[]> {
     return apiClient.get<{ id: number; name: string }[]>('/api/employees/departments/');
   }
@@ -3090,6 +3096,26 @@ class MarketingAPIService {
     return apiClient.put<ExhibitionEvent>(`/api/events/${id}`, data);
   }
 
+  async getPriceBook(kind?: PriceBookKind): Promise<PriceBookEntry[]> {
+    return apiClient.get<PriceBookEntry[]>(`/api/price-book/${kind ? `?kind=${kind}` : ''}`);
+  }
+
+  async getPriceSuggestions(): Promise<PriceSuggestion[]> {
+    return apiClient.get<PriceSuggestion[]>('/api/price-book/suggestions');
+  }
+
+  async savePriceBookEntry(data: PriceBookInput, id?: number): Promise<PriceBookEntry> {
+    return id ? apiClient.put<PriceBookEntry>(`/api/price-book/${id}`, data) : apiClient.post<PriceBookEntry>('/api/price-book/', data);
+  }
+
+  async fillPriceBookFromEvents(): Promise<{ added: number }> {
+    return apiClient.post<{ added: number }>('/api/price-book/fill-from-events');
+  }
+
+  async deletePriceBookEntry(id: number): Promise<void> {
+    return apiClient.delete<void>(`/api/price-book/${id}`);
+  }
+
   async deleteEvent(id: number): Promise<void> {
     return apiClient.delete<void>(`/api/events/${id}`);
   }
@@ -3100,7 +3126,7 @@ class MarketingAPIService {
 
   async uploadEventFile(
     eventId: number,
-    fileType: 'stall_design' | 'banner_design' | 'travel_ticket' | 'local_travel_proof',
+    fileType: 'stall_design' | 'banner_design' | 'travel_ticket' | 'local_travel_proof' | 'space_invoice' | 'trip_ticket' | 'trip_invoice' | 'hotel_invoice',
     file: File,
     vendorId?: number,
     onProgress?: (percent: number) => void,
@@ -3132,6 +3158,10 @@ class MarketingAPIService {
     a.download = fileName || 'file';
     a.click();
     URL.revokeObjectURL(url);
+  }
+
+  async setFinalDesign(eventId: number, fileId: number, final: boolean): Promise<void> {
+    return apiClient.put(`/api/events/${eventId}/files/${fileId}/final?final=${final}`, {});
   }
 
   async deleteEventFile(eventId: number, fileId: number): Promise<void> {
@@ -3873,6 +3903,7 @@ export interface MarketingSettingsPayload {
 // ─── Exhibition / Roadshow (Event) Types ─────────────────────────────────
 
 export interface Installment {
+  id?: number; // fixed; invoices point to it
   due_date: string;
   amount: number;
   paid: boolean;
@@ -3887,6 +3918,7 @@ export interface BudgetPlan {
   people?: number;
   travel_hotel?: number;
   local_travel?: number;
+  hotel?: number;
   gifting?: number;
 }
 
@@ -3901,6 +3933,39 @@ export interface LocalTravelEntry {
   note: string;
   amount: number;
   employee_ids: number[];
+}
+
+export type TravelMode = 'flight' | 'train' | 'bus';
+
+export type PriceBookKind = 'gift' | 'hotel';
+export interface PriceBookInput { kind: PriceBookKind; name: string; location?: string | null; people?: number | null; price: number; note?: string | null }
+export interface PriceBookFile { id: number; event_id: number; file_name: string }
+export interface PriceSuggestion { id: number; kind: PriceBookKind; name: string; location?: string | null; people?: number | null; price: number }
+export interface PriceBookEntry extends PriceBookInput { id: number; source_hidden?: boolean; event_date?: string | null; files?: PriceBookFile[]; source_event_id?: number | null; source_event_name?: string | null; created_at?: string | null; updated_at?: string | null }
+
+export interface TravelTrip {
+  id?: number; // tickets and invoices point to this
+  mode: TravelMode;
+  from: string;
+  to: string;
+  date: string;
+  employee_ids: number[];
+  amount: number;
+}
+
+export interface HotelRoom {
+  id?: number;
+  employee_ids: number[];
+  rate: number;   // per night, for this room
+  nights: number;
+}
+
+export interface HotelStay {
+  id?: number; // invoices point to this
+  name: string;
+  address: string;
+  rooms: HotelRoom[];
+  final_amount: number; // what the hotel actually billed; 0 = use the room total
 }
 
 export interface GiftingEntry {
@@ -3985,6 +4050,12 @@ export interface ExhibitionEvent {
   // Local Travel
   local_travel_entries: LocalTravelEntry[];
   local_travel_proofs: UploadedFileResponse[];
+  space_invoices?: UploadedFileResponse[];
+  trip_tickets?: UploadedFileResponse[];
+  trip_invoices?: UploadedFileResponse[];
+  hotel_invoices?: UploadedFileResponse[];
+  travel_trips?: TravelTrip[];
+  hotel_stays?: HotelStay[];
   // Gifting
   gifting_entries: GiftingEntry[];
 }
@@ -4069,6 +4140,8 @@ export interface EventUpdateInput {
   hotel_employee_ids?: number[];
   hotel_cost?: number;
   local_travel_entries?: LocalTravelEntry[];
+  travel_trips?: TravelTrip[];
+  hotel_stays?: HotelStay[];
   gifting_entries?: GiftingEntry[];
 }
 

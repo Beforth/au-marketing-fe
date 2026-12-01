@@ -1165,6 +1165,39 @@ New module covering everything after the sale — maintenance contracts, service
 
 ## Events & Exhibitions
 
+### Rev 14 — 2026-12-01 (v1.5.3) — [Revision]
+- Travel, Local Travel and Hotel & Accommodation are now separate in budgets, spent totals, reports and the audit log. Tabs: "Travel & Local Travel" and "Hotel & Accommodation".
+- Travel: trips (Flight / Train / Bus) with optional From/To, date, who is travelling, amount, and many tickets and invoices per trip. Local Travel: price per entry, many optional files.
+- Hotel: several hotels, each with name, address, rooms (price per night x nights, who stays), final billed amount and many invoices. Counted as the final billed amount if entered, else the room total.
+- Old data kept: combined travel/hotel amounts stay under Travel (editable "earlier amount"), old hotel name/guests become the first hotel, old tickets stay listed.
+- New columns `travel_trips`, `hotel_stays` and file types `trip_ticket`, `trip_invoice`, `hotel_invoice`: run `alembic revision --autogenerate` + `alembic upgrade head` after deploying the backend.
+- Trips and hotels are added and edited in a popup form (Save / Cancel); saved entries are read-only lines with Edit and Delete. Tickets and invoices are picked in the popup and uploaded when the entry is saved.
+- The open tab is kept in the address (`?tab=hotel`), so a refresh stays on it. Employees are picked from a searchable tick-box dropdown (new `components/ui/MultiCombobox.tsx`). Deleting a trip or hotel names it and deletes its uploaded files too.
+- Analysis tab: headline numbers (budget, spent, remaining, cost per person) with a budget-used bar, plus charts: spend donut, budget vs spent, space booking payments, travel by type, hotels, leads donut and return on spend (new `components/events/EventAnalysis.tsx`). Tables and Excel/PDF reports unchanged.
+- Analysis charts now use befui chart components (copied and recoloured to this app's classes into `components/ui/charts/`: PieChart, BulletChart, BarList, FunnelChart, ProgressRing, KpiStrip) instead of recharts; no new package.
+- Cost report graphs (PDF and Excel) restyled to match: Budget vs Spent as bullet bars (red when over budget), Where the Money Went as a pie, and a new Space Booking Payments split bar when payments exist.
+- New **Price Book** page (Events > Price Book button): saved hotel room prices (per night, by people in the room) and gift prices, with add/edit/delete. Needs HRMS permissions `marketing.view_price_book`, `marketing.create_price_book`, `marketing.edit_price_book` and `marketing.delete_price_book`. New table `price_book_entries` (created automatically on backend start). Sidebar: Events becomes an expandable group (All Events, Price Book) for people who have the view permission. Prices are added automatically when an event is saved (hotel rooms by people in the room, gifts per piece; the same price is not added twice, a changed price is added as a new row) and a "Fill from events" button adds them from events saved earlier. Each row shows its source event. Migration adds `source_event_id` and `source_event_name`. Clicking a Price Book row, or an event on the Events list (name, row or eye icon), opens a side drawer for a quick look; the full event page is one button away. Price Book also shows the date (start date of the source event), the hotel invoice files from that stay (count in the table, open or download in the drawer), and keeps a separate row per event. While adding a hotel or gift on an event you can pick a saved one, and the saved price per room size is offered. Migration adds `source_entry_id`. Fixes: a room nobody is in is not added; a changed or removed hotel/gift price replaces/removes the event's old row (rows added by hand and other events untouched); a lock stops two saves from adding the same row; people without access to an event see "Another event" instead of its name and invoice file names; the event form's saved-price dropdowns use a slim suggestions endpoint (no event names), open to anyone who can edit events.
+- Files: `pages/EventDetailPage.tsx`, `pages/EventBudgetPage.tsx`, `lib/event-costs.ts`, `lib/marketing-api.ts`, `src/test/event-costs.test.ts`, `au-marketing-api/app/models.py`, `schemas.py`, `routers/events.py`
+
+### Rev 13 — 2026-11-30 (v1.5.3) — [Revision]
+- Design revisions (stall and banner): newest first with Latest label and upload date, Mark as Final (one per stall vendor, one for the banner), actions aligned right. Banner files now number Rev 1, 2, 3 (older ones numbered by upload order when shown). No migration.
+- Files: `pages/EventDetailPage.tsx`, `lib/marketing-api.ts`, `au-marketing-api/app/routers/events.py`
+
+### Rev 12 — 2026-11-30 (v1.5.3) — [Revision]
+- Space Booking: invoice upload (multiple files) on each payment entry; entries now have a fixed id; an entry with invoices cannot be deleted until they are removed. Date box narrowed. "Amount spent" renamed to "Amount Finalized (₹)".
+- `migrations/env.py`: autogenerate no longer drops tables that have no model in the code (it tried to drop the stashed Production Work Order tables).
+- New file type `space_invoice`: run `alembic revision --autogenerate` + `alembic upgrade head` after deploying the backend.
+- Files: `pages/EventDetailPage.tsx`, `lib/event-costs.ts`, `lib/marketing-api.ts`, `au-marketing-api/app/models.py`, `au-marketing-api/app/schemas.py`, `au-marketing-api/app/routers/events.py`
+
+### Rev 11 — 2026-11-30 (v1.5.3) — [Revision]
+- Space Booking: Vendor Name box replaced by a read-only Exhibition Name; "PI Sent to Accounts" checkbox removed. Reports no longer show the space booking vendor. Saved data is kept.
+- Files: `pages/EventDetailPage.tsx`, `lib/event-costs.ts`
+
+### Rev 10 — 2026-11-30 (v1.5.3) — [Issue]
+- Event employees showed as "Employee #N". New name lookup reads every HRMS employee (200 per request, only the pages that exist, cached 10 minutes). Employee page size limit raised to 200. The event add-employee search now includes on-notice staff.
+- Needs backend and frontend deployed together; HRMS v2.4.7.
+- Files: `au-marketing-api/app/routers/employees.py`, `au-marketing-api/app/rbac.py`, `lib/marketing-api.ts`, `pages/EventDetailPage.tsx`, `pages/EventFormPage.tsx`
+
 ### Rev 9 — 2026-11-28 (v1.5.3) — [Revision]
 - More signing space above Prepared by / Approved by in the PDF and Excel exports.
 - Files: `lib/event-costs.ts`

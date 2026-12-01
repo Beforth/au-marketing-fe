@@ -143,10 +143,11 @@ export const EventBudgetPage: React.FC = () => {
             ) : (
               fixed('table', 'Table Booking', 'All tables')
             )}
-            {row('Travel & Hotel', 'People and total budget',
+            {row('Travel', 'People and total budget',
               input('people', 'Number of people', 'No. of people'),
-              input('travel_hotel', 'Travel and hotel budget in rupees', 'Amount ₹'))}
+              input('travel_hotel', 'Travel budget in rupees', 'Amount ₹'))}
             {fixed('local_travel', 'Local Travel', 'Cabs and transport')}
+            {fixed('hotel', 'Hotel & Accommodation', 'Rooms and stay')}
             {fixed('gifting', 'Gifting', 'Giveaways and gifts')}
           </div>
         </div>

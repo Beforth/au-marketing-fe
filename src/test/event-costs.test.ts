@@ -15,9 +15,10 @@ describe('event costs', () => {
     expect(planTotal('exhibition', plan)).toBe(447110);
     expect(planTotal('roadshow', plan)).toBe(447500);
   });
-  it('pairs planned with actual, travel + hotel combined', () => {
-    const travel = eventCostCategories({ ...base, budget_plan: plan }).find((c) => c.label === 'Travel & Hotel');
-    expect(travel).toMatchObject({ amount: 30, planned: 15000 });
+  it('pairs planned with actual; travel and hotel are separate', () => {
+    const cats = eventCostCategories({ ...base, budget_plan: plan });
+    expect(cats.find((c) => c.label === 'Travel')).toMatchObject({ amount: 10, planned: 15000 });
+    expect(cats.find((c) => c.label === 'Hotel & Accommodation')).toMatchObject({ amount: 20, planned: 0 });
     expect(differenceText(100, 150)).toBe('₹50 over budget');
   });
 });
@@ -64,14 +65,14 @@ describe('event cost report', () => {
 
   it('has a safe, readable file name and two graphs; no graph when nothing is spent', () => {
     expect(doc.fileName).toMatch(/^Exhibition Cost Report - Expo A B - 19 Nov 2026$/);
-    expect(doc.graphs!.map((g) => g.series.length)).toEqual([2, 1]);
+    expect(doc.graphs!.map((g) => g.series.length)).toEqual([2, 1, 3]);
     const unspent = eventReportDoc({ ...ev, space_booking_amount: 0, travel_cost: 0, hotel_cost: 0, banner_cost: 0, stall_vendors: [], local_travel_entries: [], gifting_entries: [] });
     expect(unspent.graphs).toEqual([]);
   });
   it('Excel has Summary, Graphs and Details tabs with formulas on the right cells', async () => {
     const wb = await buildWorkbook(doc, async () => 'data:image/png;base64,iVBORw0KGgo=');
     expect(wb.worksheets.map((w: any) => w.name)).toEqual(['Summary', 'Graphs', 'Details']);
-    expect(wb.getWorksheet('Graphs').getImages()).toHaveLength(2);
+    expect(wb.getWorksheet('Graphs').getImages()).toHaveLength(3);
     const find = (ws: any, col: number, text: string) => { let at = 0; ws.eachRow((r: any, n: number) => { if (!at && r.getCell(col).value === text) at = n; }); return at; };
     const summary = wb.getWorksheet('Summary');
     const total = find(summary, 2, 'Total');
@@ -103,7 +104,7 @@ describe('yearly exhibition budget', () => {
   });
   it('totals planned budgets only, never actual spend, and notes what is missing', () => {
     expect(doc.title).toBe('Exhibition Budget: FY 2026-27');
-    expect(cellValue(doc.tables[0].total![12])).toBe(448110);
+    expect(cellValue(doc.tables[0].total![13])).toBe(448110);
     expect(doc.notes[0]).toContain('Expo 3');
     expect(doc.notes[1]).toContain('Expo 2');
     expect(doc.tables[1].rows.map((r) => [r[0], cellValue(r[1])])).toEqual([['Q3', 447110], ['Q4', 1000]]);
@@ -114,11 +115,11 @@ describe('yearly exhibition budget', () => {
     let header = 0;
     ws.eachRow((r: any, n: number) => { if (!header && r.getCell(1).value === 'No.') header = n; });
     const first = header + 1, last = header + 3;
-    expect((ws.getCell(first, 13).value as any).formula).toBe(`SUM(G${first}:L${first})`);
-    expect((ws.getCell(last + 1, 13).value as any).formula).toBe(`SUM(M${first}:M${last})`);
-    expect(ws.getCell(first + 1, 13).value).toBe('Not set');
+    expect((ws.getCell(first, 14).value as any).formula).toBe(`SUM(G${first}:M${first})`);
+    expect((ws.getCell(last + 1, 14).value as any).formula).toBe(`SUM(N${first}:N${last})`);
+    expect(ws.getCell(first + 1, 14).value).toBe('Not set');
     const quarter = last + 5; // blank row, title, header, first quarter
-    expect((ws.getCell(quarter, 4).value as any).formula).toBe(`SUMIF($B$${first}:$B$${last},C${quarter},$M$${first}:$M$${last})`);
+    expect((ws.getCell(quarter, 4).value as any).formula).toBe(`SUMIF($B$${first}:$B$${last},C${quarter},$N$${first}:$N$${last})`);
     expect(ws.getCell(quarter, 3).value).toBe('Q3');
     expect(ws.pageSetup.printTitlesRow).toBe(`${header}:${header}`);
   });
@@ -136,5 +137,18 @@ describe('withEntryIds', () => {
     const ids = (entries: object[]) => withEntryIds({ local_travel_entries: entries } as any).local_travel_entries.map((e) => e.id);
     expect(ids([{ note: 'a' }, { note: 'b' }])).toEqual([0, 1]);
     expect(ids([{ note: 'b', id: 1 }])).toEqual([1]);
+  });
+
+  it('adds trips and hotel stays: final billed amount wins over room totals', () => {
+    const ev: any = { ...base, travel_cost: 0, hotel_cost: 0, travel_trips: [{ amount: 4000 }, { amount: 1000 }],
+      hotel_stays: [{ rooms: [{ rate: 3000, nights: 2 }, { rate: 4000, nights: 1 }], final_amount: 0 }, { rooms: [{ rate: 100, nights: 1 }], final_amount: 900 }] };
+    const cats = eventCostCategories(ev);
+    expect(cats.find((c) => c.label === 'Travel')!.amount).toBe(5000);
+    expect(cats.find((c) => c.label === 'Hotel & Accommodation')!.amount).toBe(10000 + 900);
+  });
+  it('an old hotel (name + employees) shows as the first stay', () => {
+    const out: any = withEntryIds({ ...base, hotel_name: 'Taj', hotel_employee_ids: [5, 6] });
+    expect(out.hotel_stays).toMatchObject([{ id: 1, name: 'Taj', rooms: [{ id: 1, employee_ids: [5, 6], rate: 0, nights: 0 }] }]);
+    expect(withEntryIds({ ...base, hotel_name: '', hotel_employee_ids: [] } as any).hotel_stays).toEqual([]);
   });
 });

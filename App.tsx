@@ -60,6 +60,7 @@ import { EventsListPage } from './pages/EventsListPage';
 import { EventFormPage } from './pages/EventFormPage';
 import { EventBudgetPage } from './pages/EventBudgetPage';
 import { EventBudgetReportPage } from './pages/EventBudgetReportPage';
+import { EventPriceBookPage } from './pages/EventPriceBookPage';
 import { EventDetailPage } from './pages/EventDetailPage';
 import { RolesPage } from './pages/RolesPage';
 import { LiveActivityPage } from './pages/LiveActivityPage';
@@ -305,6 +306,7 @@ const AppMain: React.FC = () => {
               <Route path="financials" element={<FinancialsPage />} />
               <Route path="events" element={<EventsListPage />} />
               <Route path="events/new" element={<EventFormPage />} />
+              <Route path="events/price-book" element={<ProtectedRoute requiredPermission="marketing.view_price_book"><EventPriceBookPage /></ProtectedRoute>} />
               <Route path="events/budget-report" element={<EventBudgetReportPage />} />
               <Route path="events/:id" element={<EventDetailPage />} />
               <Route path="events/:id/edit" element={<EventFormPage />} />

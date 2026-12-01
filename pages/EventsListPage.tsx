@@ -2,13 +2,14 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { fyOf, eventBudget } from '../lib/event-costs';
 import { useRestorableState, useScrollMemory } from '../hooks/useListMemory';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Edit, Trash2, Eye, CalendarCheck, Search, FileText } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, CalendarCheck, Search, FileText, BookOpen } from 'lucide-react';
 import { Tooltip } from '../UI/Tooltip';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Badge } from '../components/ui/Badge';
 import { DataTable, Column } from '../components/ui/DataTable';
 import { Pagination } from '../components/ui/Pagination';
+import { EventDrawer } from '../components/events/EventDrawer';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { SegmentToggle } from '../components/ui/SegmentToggle';
 import { PageLayout } from '../components/layout/PageLayout';
@@ -29,6 +30,7 @@ export const EventsListPage: React.FC = () => {
   const canCreate = useAppSelector(selectHasPermission('marketing.create_events'));
   const canEdit = useAppSelector(selectHasPermission('marketing.edit_events'));
   const canDelete = useAppSelector(selectHasPermission('marketing.delete_events'));
+  const canViewPrices = useAppSelector(selectHasPermission('marketing.view_price_book'));
 
   const [eventType, setEventType] = useRestorableState<EventType>('events:eventType', 'exhibition');
   const [allEvents, setAllEvents] = useState<ExhibitionEvent[]>([]);
@@ -44,6 +46,7 @@ export const EventsListPage: React.FC = () => {
   const [pageSize, setPageSize] = useRestorableState('events:pageSize', DEFAULT_PAGE_SIZE);
   const [isLoading, setIsLoading] = useState(false);
   useScrollMemory('events', !isLoading && allEvents.length > 0);
+  const [viewEvent, setViewEvent] = useState<ExhibitionEvent | null>(null);
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [endId, setEndId] = useState<number | null>(null);
   const [search, setSearch] = useRestorableState('events:search', '');
@@ -115,7 +118,7 @@ export const EventsListPage: React.FC = () => {
           width: 40,
           render: (row: ExhibitionEvent) => (
             <input type="checkbox" className="h-4 w-4 accent-blue-600 cursor-pointer align-middle" aria-label={`Select ${row.name}`}
-              checked={selected.includes(row.id)} onChange={() => toggle(row.id)} />
+              checked={selected.includes(row.id)} onChange={() => toggle(row.id)} onClick={(e) => e.stopPropagation()} />
           ),
         }]
       : []),
@@ -123,7 +126,7 @@ export const EventsListPage: React.FC = () => {
       key: 'name',
       label: 'Name',
       render: (row) => (
-        <button onClick={() => navigate(`/events/${row.id}`)} className="text-blue-600 hover:text-blue-800 font-medium text-left">
+        <button onClick={() => setViewEvent(row)} className="text-blue-600 hover:text-blue-800 font-medium text-left">
           {row.name}
         </button>
       ),
@@ -180,12 +183,12 @@ export const EventsListPage: React.FC = () => {
       align: 'right',
       render: (row) => (
         <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-          <Tooltip content="View Event">
+          <Tooltip content="Quick view">
             <Button
               variant="ghost"
               size="xs"
               className="w-8 h-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-transparent transition-colors"
-              onClick={() => navigate(`/events/${row.id}`)}
+              onClick={() => setViewEvent(row)}
             >
               <Eye size={16} strokeWidth={2} />
             </Button>
@@ -250,15 +253,22 @@ export const EventsListPage: React.FC = () => {
       description="Manage marketing events and roadshows."
       breadcrumbs={[{ label: 'Events' }]}
       actions={
-        canCreate && (
-          <Button
-            size="sm"
-            onClick={() => navigate(`/events/new?type=${eventType}`)}
-            leftIcon={<Plus size={14} strokeWidth={3} />}
-          >
-            Create Event
-          </Button>
-        )
+        <div className="flex items-center gap-2">
+          {canViewPrices && (
+            <Button size="sm" variant="outline" onClick={() => navigate('/events/price-book')} leftIcon={<BookOpen size={14} />}>
+              Price Book
+            </Button>
+          )}
+          {canCreate && (
+            <Button
+              size="sm"
+              onClick={() => navigate(`/events/new?type=${eventType}`)}
+              leftIcon={<Plus size={14} strokeWidth={3} />}
+            >
+              Create Event
+            </Button>
+          )}
+        </div>
       }
     >
       <div className="space-y-4">
@@ -313,6 +323,7 @@ export const EventsListPage: React.FC = () => {
             data={data}
             rowKey={(row) => row.id}
             isLoading={isLoading}
+            onRowClick={setViewEvent}
             dense
           />
           {data.length > 0 && (
@@ -349,6 +360,7 @@ export const EventsListPage: React.FC = () => {
         confirmLabel="End Event"
         variant="danger"
       />
+    <EventDrawer event={viewEvent} onClose={() => setViewEvent(null)} onOpen={(id) => navigate(`/events/${id}`)} onEdit={canEdit ? (id) => navigate(`/events/${id}/edit`) : undefined} />
     </PageLayout>
   );
 };

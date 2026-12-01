@@ -37,6 +37,14 @@
 
 ## Events & Exhibitions
 
+### 2026-11-30 — Event employees showed as "Employee #94" instead of their name
+- **Reported:** adding an employee to an event shows a number, not the name.
+- **Cause:** only the ID is saved. The page looked names up from one request for 500 active employees, which the backend cut to 100. The edit page did not look up saved names at all.
+- **Fix:** the backend now returns names for the requested IDs from the full HRMS list (all statuses, 200 per request, kept 10 minutes). Both event pages use it. On-notice staff can now be picked.
+- **Edge cases:** an ID HRMS no longer has still shows as a number. A new or renamed employee can take up to 10 minutes to show. If HRMS fails partway, the incomplete list is not cached.
+- **Old records:** fixed on display; no data change.
+- **Not fixed:** other pages that ask for 500 employees now get at most 200.
+
 ### 2026-11-28 — Travel tickets disappeared after refresh; proofs could move to the wrong expense
 - **Reported:** check that uploaded files are still there after refresh.
 - **Cause:** the app sent a ticket's employee id as `vendor_id`, so `employee_id` was saved empty and the screen could not match the ticket. Travel proofs were linked to an expense by its position in the list.

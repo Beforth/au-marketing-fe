@@ -1,4 +1,4 @@
-import { marketingAPI, type ExhibitionEvent, type BudgetPlan, type EventType } from './marketing-api';
+import { marketingAPI, type ExhibitionEvent, type BudgetPlan, type EventType, type HotelStay } from './marketing-api';
 
 /** Planned amount per category. Keys match the category labels below. */
 export function plannedCategories(type: EventType, p: BudgetPlan): { label: string; amount: number }[] {
@@ -8,18 +8,38 @@ export function plannedCategories(type: EventType, p: BudgetPlan): { label: stri
     ...(type === 'exhibition'
       ? [{ label: 'Stall Design', amount: n(p.stall) }, { label: 'Banner Design', amount: n(p.banner) }]
       : [{ label: 'Table Booking', amount: n(p.table) }]),
-    { label: 'Travel & Hotel', amount: n(p.travel_hotel) },
+    { label: 'Travel', amount: n(p.travel_hotel) },
     { label: 'Local Travel', amount: n(p.local_travel) },
+    { label: 'Hotel & Accommodation', amount: n(p.hotel) },
     { label: 'Gifting', amount: n(p.gifting) },
   ];
 }
 
 export const planTotal = (type: EventType, p: BudgetPlan) => plannedCategories(type, p).reduce((s, c) => s + c.amount, 0);
 
-/** Entries saved before ids existed get their position, which is what their proofs point to. */
+/** Entries saved before ids existed get their position, which is what their proofs and invoices point to. */
 export function withEntryIds(ev: ExhibitionEvent): ExhibitionEvent {
-  return { ...ev, local_travel_entries: (ev.local_travel_entries || []).map((e, i) => ({ ...e, id: e.id ?? i })) };
+  const ids = <T extends { id?: number }>(list?: T[]) => (list || []).map((e, i) => ({ ...e, id: e.id ?? i }));
+  // a hotel saved before stays existed (name + employees only) becomes the first stay
+  const oldHotel: HotelStay[] = !ev.hotel_stays?.length && (ev.hotel_name || ev.hotel_employee_ids?.length)
+    ? [{ id: 1, name: ev.hotel_name || '', address: '', final_amount: 0, rooms: ev.hotel_employee_ids?.length ? [{ id: 1, employee_ids: ev.hotel_employee_ids, rate: 0, nights: 0 }] : [] }]
+    : [];
+  return {
+    ...ev,
+    local_travel_entries: ids(ev.local_travel_entries),
+    space_booking_installments: ids(ev.space_booking_installments),
+    travel_trips: ids(ev.travel_trips),
+    hotel_stays: ids(ev.hotel_stays?.length ? ev.hotel_stays : oldHotel).map((s) => ({ ...s, rooms: ids(s.rooms) })),
+  };
 }
+
+/** Room price x nights, summed over the rooms of one hotel. */
+export const stayRoomsTotal = (s: HotelStay) => (s.rooms || []).reduce((t, r) => t + Number(r.rate || 0) * Number(r.nights || 0), 0);
+/** What a hotel counts for: the final billed amount if entered, else the room total. */
+export const stayAmount = (s: HotelStay) => (Number(s.final_amount || 0) > 0 ? Number(s.final_amount) : stayRoomsTotal(s));
+
+/** Id in seconds (fits the file's integer column), bumped past existing ids so two quick adds never collide. */
+export const newEntryId = (list: { id?: number }[]) => Math.max(Math.floor(Date.now() / 1000), ...list.map((e) => (e.id ?? 0) + 1));
 
 /** Single source for event costs (planned vs actual) — used by the Analysis tab and the Excel/PDF report. */
 export function eventCostCategories(ev: ExhibitionEvent): { label: string; amount: number; planned: number }[] {
@@ -33,8 +53,10 @@ export function eventCostCategories(ev: ExhibitionEvent): { label: string; amoun
           { label: 'Banner Design', amount: Number(ev.banner_cost || 0) },
         ]
       : [{ label: 'Table Booking', amount: Number(ev.table_booking_total_cost || 0) }]),
-    { label: 'Travel & Hotel', amount: Number(ev.travel_cost || 0) + Number(ev.hotel_cost || 0) },
+    // travel_cost / hotel_cost hold amounts typed before trips and hotel stays existed
+    { label: 'Travel', amount: Number(ev.travel_cost || 0) + (ev.travel_trips || []).reduce((s, t) => s + Number(t.amount || 0), 0) },
     { label: 'Local Travel', amount: (ev.local_travel_entries || []).reduce((s, e) => s + Number(e.amount || 0), 0) },
+    { label: 'Hotel & Accommodation', amount: Number(ev.hotel_cost || 0) + (ev.hotel_stays || []).reduce((s, h) => s + stayAmount(h), 0) },
     { label: 'Gifting', amount: (ev.gifting_entries || []).reduce((s, e) => s + Number(e.amount || 0) * Number(e.count || 0), 0) },
   ].map((c, i) => ({ ...c, planned: planned[i].amount }));
 }
@@ -85,7 +107,7 @@ export interface ReportDoc {
 }
 
 /** Horizontal bars: one per series for each row. */
-export interface Graph { title: string; series: string[]; rows: { label: string; values: number[]; texts: string[] }[] }
+export interface Graph { title: string; series: string[]; kind?: 'bullet' | 'pie' | 'split'; rows: { label: string; values: number[]; texts: string[] }[] }
 
 export const cellValue = (c: Cell) => (c && typeof c === 'object' && !(c instanceof Date) ? c.result : c);
 
@@ -234,13 +256,10 @@ export function eventReportDoc(ev: ExhibitionEvent, employeeName: (id: number) =
   const total = eventTotalCost(ev);
   const typed = Number(ev.budget || 0); // plan total, or the typed budget of older events
   const vendor: Record<string, string> = {
-    'Space Booking': [
-      ev.space_booking_vendor,
-      ev.space_booking_area && ev.space_booking_rate ? `${Number(ev.space_booking_area)} sq m × ${rupees(Number(ev.space_booking_rate))}` : '',
-    ].filter(Boolean).join(' · '),
+    'Space Booking': ev.space_booking_area && ev.space_booking_rate ? `${Number(ev.space_booking_area)} sq m × ${rupees(Number(ev.space_booking_rate))}` : '',
     'Stall Design': (ev.stall_vendors || []).find((v) => v.id === ev.stall_selected_vendor_id)?.name || '',
     'Table Booking': ev.table_booking_venue,
-    'Travel & Hotel': ev.hotel_name,
+    'Hotel & Accommodation': (ev.hotel_stays || []).map((h) => h.name).filter(Boolean).join(', '),
   };
   const categories = eventCostCategories(ev);
   const hasPlan = hasBudgetPlan(ev);
@@ -271,6 +290,22 @@ export function eventReportDoc(ev: ExhibitionEvent, employeeName: (id: number) =
       title: 'Local Travel Expenses', columns: ['Note', 'Employees', 'Amount'], money: [2],
       rows: ev.local_travel_entries.map((e) => [e.note || '—', (e.employee_ids || []).map(employeeName).join(', ') || '—', Number(e.amount || 0)]),
       total: ['Total', '', colSum(2, sum(ev.local_travel_entries.map((e) => Number(e.amount || 0))))],
+    });
+  }
+  if (ev.travel_trips?.length) {
+    const mode = (m: string) => m.charAt(0).toUpperCase() + m.slice(1);
+    tables.push({
+      title: 'Travel', columns: ['Type', 'Route', 'Date', 'Travellers', 'Amount'], money: [4],
+      rows: ev.travel_trips.map((t) => [mode(t.mode || 'trip'), [t.from, t.to].filter(Boolean).join(' → ') || '—', t.date ? day(t.date) : '—',
+        (t.employee_ids || []).map(employeeName).join(', ') || '—', Number(t.amount || 0)]),
+      total: ['Total', '', '', '', colSum(4, sum(ev.travel_trips.map((t) => Number(t.amount || 0))))],
+    });
+  }
+  if (ev.hotel_stays?.length) {
+    tables.push({
+      title: 'Hotel & Accommodation', columns: ['Hotel', 'Rooms', 'Room total', 'Final billed', 'Counted'], money: [2, 3, 4],
+      rows: ev.hotel_stays.map((h) => [h.name || '—', (h.rooms || []).length, stayRoomsTotal(h), Number(h.final_amount || 0), stayAmount(h)]),
+      total: ['Total', '', '', '', colSum(4, sum(ev.hotel_stays.map(stayAmount)))],
     });
   }
   if (ev.gifting_entries?.length) {
@@ -306,15 +341,26 @@ export function eventReportDoc(ev: ExhibitionEvent, employeeName: (id: number) =
   const graphs: Graph[] = [];
   if (hasPlan && total > 0) {
     graphs.push({
-      title: 'Budget vs Spent by Cost Item', series: ['Budget', 'Spent'],
+      title: 'Budget vs Spent by Cost Item', kind: 'bullet', series: ['Budget', 'Spent'],
       rows: categories.filter((c) => c.planned || c.amount).map((c) => ({ label: c.label, values: [c.planned, c.amount], texts: [rupees(c.planned), rupees(c.amount)] })),
     });
   }
   const spentItems = categories.filter((c) => c.amount > 0).sort((a, b) => b.amount - a.amount);
   if (spentItems.length > 1) {
     graphs.push({
-      title: 'Where the Money Went (share of total spent)', series: ['Spent'],
+      title: 'Where the Money Went (share of total spent)', kind: 'pie', series: ['Spent'],
       rows: spentItems.map((c) => ({ label: c.label, values: [c.amount], texts: [`${rupees(c.amount)}  (${Math.round((c.amount / total) * 100)}%)`] })),
+    });
+  }
+  const pays = ev.space_booking_installments || [];
+  const paid = sum(pays.filter((p) => p.paid).map((p) => Number(p.amount || 0)));
+  const pending = sum(pays.filter((p) => !p.paid).map((p) => Number(p.amount || 0)));
+  const finalised = Number(ev.space_booking_amount) || 0;
+  if (total > 0 && paid + pending > 0) {
+    const open = Math.max(0, finalised - paid - pending);
+    graphs.push({
+      title: `Space Booking Payments (finalised ${rupees(finalised)})`, kind: 'split', series: ['Paid', 'Pending', 'Not scheduled'],
+      rows: [{ label: 'Space booking', values: [paid, pending, open], texts: [rupees(paid), rupees(pending), rupees(open)] }],
     });
   }
 
@@ -334,7 +380,7 @@ export function eventReportDoc(ev: ExhibitionEvent, employeeName: (id: number) =
 }
 
 /** One wide graph as SVG. Spent is solid navy and Budget light grey, so they differ in black and white too. */
-export function graphSvg(g: Graph): { svg: string; width: number; height: number } {
+function barsSvg(g: Graph): { svg: string; width: number; height: number } {
   const width = 1000, labelW = 170, textW = 230, barH = g.series.length > 1 ? 17 : 22, gap = 14, top = 64;
   const rowH = g.series.length * (barH + 3) + gap;
   const height = top + g.rows.length * rowH + 4;
@@ -354,6 +400,59 @@ export function graphSvg(g: Graph): { svg: string; width: number; height: number
     width, height,
     svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#000"><rect width="${width}" height="${height}" fill="#fff"/>${text(0, 18, g.title, 'font-size="16" font-weight="700" fill="#1f3864"')}${legend}<line x1="${labelW}" y1="${top - 6}" x2="${labelW}" y2="${height}" stroke="#555"/>${bars}</svg>`,
   };
+}
+
+const PIE_COLOURS = ['#1f3864', '#2e75b6', '#9dc3e6', '#7f7f7f', '#bfbfbf', '#c55a11', '#548235'];
+const frame = (title: string, width: number, height: number, inner: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#000"><rect width="${width}" height="${height}" fill="#fff"/><text x="0" y="18" font-size="16" font-weight="700" fill="#1f3864">${esc(title)}</text>${inner}</svg>`;
+const swatch = (x: number, y: number, fill: string, label: string) => `<rect x="${x}" y="${y}" width="13" height="13" fill="${fill}"/><text x="${x + 19}" y="${y + 11}">${esc(label)}</text>`;
+
+/** Budget vs Spent: each row has its own scale, so one huge budget cannot squash the rest. Grey band = budget, black line = its end, navy bar = spent (dark red once over). */
+function bulletSvg(g: Graph) {
+  const width = 1000, labelW = 170, textW = 260, rowH = 34, top = 60, area = width - labelW - textW;
+  const height = top + g.rows.length * rowH + 4;
+  const rows = g.rows.map((r, i) => {
+    const y = top + i * rowH, [budget, spent] = r.values, over = spent > budget;
+    const scale = (v: number) => (v / (Math.max(budget, spent) * 1.05 || 1)) * area;
+    return `<text x="${labelW - 12}" y="${y + 17}" text-anchor="end" font-weight="700">${esc(r.label)}</text>`
+      + `<rect x="${labelW}" y="${y}" width="${scale(budget).toFixed(1)}" height="24" fill="#d9dee6"/>`
+      + `<rect x="${labelW}" y="${y + 6}" width="${scale(spent).toFixed(1)}" height="12" fill="${over ? '#c00000' : '#1f3864'}"/>`
+      + `<rect x="${(labelW + scale(budget) - 1.5).toFixed(1)}" y="${y - 3}" width="3" height="30" fill="#000"/>`
+      + `<text x="${labelW + area + 14}" y="${y + 17}">${esc(`${r.texts[1]} of ${r.texts[0]}`)}</text>`;
+  }).join('');
+  const legend = swatch(labelW, 34, '#d9dee6', 'Budget (black line)') + swatch(labelW + 190, 34, '#1f3864', 'Spent') + swatch(labelW + 280, 34, '#c00000', 'Over budget') + `<text x="${labelW + 420}" y="45" fill="#555">Each row has its own scale</text>`;
+  return { width, height, svg: frame(g.title, width, height, `${legend}${rows}`) };
+}
+
+/** Pie with a legend that carries the amount and share, so it reads in black and white. */
+function pieSvg(g: Graph) {
+  const width = 1000, cx = 170, cy = 150, r = 105, height = Math.max(2 * cy - 20, 70 + g.rows.length * 28 + 10);
+  const total = sum(g.rows.map((x) => x.values[0])) || 1;
+  let angle = -Math.PI / 2;
+  const slices = g.rows.map((x, i) => {
+    const frac = x.values[0] / total, fill = PIE_COLOURS[i % PIE_COLOURS.length], end = angle + frac * 2 * Math.PI;
+    const pt = (a: number) => `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`;
+    const d = frac >= 0.9999 ? '' : `M${cx} ${cy} L${pt(angle)} A${r} ${r} 0 ${frac > 0.5 ? 1 : 0} 1 ${pt(end)} Z`;
+    angle = end;
+    return (d ? `<path d="${d}" fill="${fill}" stroke="#fff" stroke-width="2"/>` : `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>`)
+      + swatch(400, 70 + i * 28, fill, `${x.label}   ${x.texts[0]}`);
+  }).join('');
+  return { width, height, svg: frame(g.title, width, height, slices) };
+}
+
+/** One stacked bar split into parts (paid, pending, not scheduled), with each amount written under it. */
+function splitSvg(g: Graph) {
+  const width = 1000, height = 150, colours = ['#548235', '#c55a11', '#bfbfbf'];
+  const [vals, texts] = [g.rows[0].values, g.rows[0].texts], total = sum(vals) || 1;
+  let x = 0;
+  const bar = vals.map((v, i) => { const w = (v / total) * width, out = `<rect x="${x.toFixed(1)}" y="40" width="${w.toFixed(1)}" height="36" fill="${colours[i]}"/>`; x += w; return out; }).join('');
+  const legend = g.series.map((n, i) => swatch(i * 300, 100, colours[i], `${n}   ${texts[i]}`)).join('');
+  return { width, height, svg: frame(g.title, width, height, bar + legend) };
+}
+
+/** One wide graph as SVG; the kind picks bars, bullet, pie or a split bar. */
+export function graphSvg(g: Graph): { svg: string; width: number; height: number } {
+  return g.kind === 'bullet' ? bulletSvg(g) : g.kind === 'pie' ? pieSvg(g) : g.kind === 'split' ? splitSvg(g) : barsSvg(g);
 }
 
 /** Excel cannot show SVG, so the browser turns the same graph into a sharp PNG picture. */
@@ -621,7 +720,7 @@ figure{margin:0;max-width:640px;break-inside:avoid}
 .summary{display:flex;border:1px solid #1f3864;margin:0 0 10px;break-inside:avoid}
 .summary div{flex:1;padding:6px 10px;border-left:1px solid #bfbfbf}.summary div:first-child{border-left:0}
 .summary span{display:block;color:#555}.summary b{font-size:15px}
-figure.graph{max-width:none;margin:0 0 14px;text-align:center}.graph svg{width:84%;height:auto}
+figure.graph{max-width:none;margin:0 0 6px;text-align:center}.graph svg{width:68%;height:auto}
 .page{break-before:page}
 /* the top padding is the room to sign above each line */
 .sign{display:flex;justify-content:space-between;padding-top:70px;break-inside:avoid}

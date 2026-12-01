@@ -80,7 +80,14 @@ export const EventFormPage: React.FC = () => {
       setEndDate(event.end_date);
       setBudget(String(event.budget || ''));
       setHasPlannedBudget(Number(event.budget) > 0);
-      setSelectedEmployees(event.selected_employee_ids || []);
+      const empIds = event.selected_employee_ids || [];
+      if (empIds.length > 0) {
+        try {
+          const names = await marketingAPI.getEmployeeNames(empIds);
+          Object.entries(names).forEach(([empId, name]) => employeeCacheRef.current.set(Number(empId), name));
+        } catch {} // fallback shows the ID
+      }
+      setSelectedEmployees(empIds);
       setDomainId(event.domain_id);
       if (event.domain_id) {
         try {
@@ -312,12 +319,13 @@ export const EventFormPage: React.FC = () => {
                     page: 1,
                     page_size: 20,
                     search: search || undefined,
-                    status: 'active',
                   });
-                  res.employees.forEach((e) => {
+                  // on-notice staff stay selectable; only inactive ones are hidden
+                  const active = res.employees.filter((e) => e.status !== 'inactive' && e.is_active !== false);
+                  active.forEach((e) => {
                     employeeCacheRef.current.set(e.id, [e.first_name, e.last_name].filter(Boolean).join(' ').trim() || e.username || `#${e.id}`);
                   });
-                  return res.employees.map((e) => ({
+                  return active.map((e) => ({
                     value: e.id,
                     label: [e.first_name, e.last_name].filter(Boolean).join(' ').trim() || e.username || `#${e.id}`,
                   }));

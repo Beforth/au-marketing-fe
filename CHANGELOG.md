@@ -5,6 +5,49 @@ Format: `[Date] — Category: Description`
 
 ---
 
+## [2026-12-01] — Travel, Local Travel & Hotel, Price Book, new Analysis charts and quick-view panels (v1.5.4)
+
+### 🖥️ Frontend
+
+#### Events — Travel, Local Travel & Hotel
+- **Travel**, **Local Travel** and **Hotel & Accommodation** are now separate. Earlier amounts are kept.
+- **Travel** records each trip by flight, train or bus with the date, who travelled, tickets and invoices.
+- **Local Travel** records the amount with as many proof files as you need.
+- **Hotel** records the hotel name and address, each room with its price per night × nights, who stays in which room, the final billed amount and invoices.
+- Trips, hotels and payments are added and edited in a **popup**. Saved entries show as read-only lines with an edit icon.
+- Employees are picked from a dropdown with tick boxes. Chosen people show as chips, and a hint tells you that you can select many.
+- The delete message now says clearly what will be removed, including its files.
+- The tab you are on stays open after you refresh the page.
+- Employee **names** are shown instead of "Employee #94".
+
+#### Events — Space Booking & Stall Designs
+- Space booking shows the **exhibition name** instead of a vendor name. The "PI sent to accounts" tick is removed and the amount is called **Amount finalised ₹**.
+- Each space payment can have its own **invoice file**.
+- Stall and banner designs can have **many revisions**, and you can mark one as **Final**.
+
+#### Events — Analysis & Reports
+- The Analysis tab has new charts: headline numbers, a budget-used ring, where the money went, budget against spent for each cost item, space booking payments, travel by type, hotels, and what the exhibition's leads returned.
+- The graphs in the Excel and PDF cost report match: budget against spent turns red when over budget, where the money went is a pie, and a new space booking payments bar appears when payments exist. All graphs fit on one PDF page.
+
+#### Events — Price Book
+- New **Price Book** (Events → Price Book) keeps hotel room prices by the number of people in the room, and gift prices.
+- Prices are added automatically when an event is saved. A changed price replaces the old one, and each event keeps its own row. A **Fill from events** button adds prices from events saved earlier. You can also add, edit or delete prices by hand.
+- Each price shows the date of the event it came from and a link to that event. Hotel prices also show the invoice files, which you can preview or download.
+- When adding a hotel or a gift to an event you can pick a saved one, and the saved price for that room size is offered.
+- People without access to an event see "Another event" instead of its name and invoices.
+- The Price Book has its own permissions: view, create, edit and delete.
+
+#### Events — Quick View
+- Click an event on the Events list, or the eye icon, to open a **side panel** with its summary: dates, budget, spent, team and cost by item. **Open full page** and **Edit** are inside it.
+- In the sidebar, **Events** now opens into **All Events** and **Price Book** for people who can see the Price Book.
+
+### ⚙️ Backend
+- New Price Book service with its own permissions.
+- Employee names are looked up in bulk and kept for a short time, so pages load faster.
+- Trips, hotels and invoices are saved with each event and shown in the Audit Log in plain words.
+
+---
+
 ## [2026-11-28] — Event budget planning, combined exhibition budget & smoother page loading (v1.5.3)
 
 ### 🖥️ Frontend

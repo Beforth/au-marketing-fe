@@ -9,7 +9,7 @@ import { getDSRPermissions, DSR_PENDING_CHANGED_EVENT } from '../../lib/dsr-help
 import { VersionsModal } from '../VersionsModal';
 import { AppSwitcher } from './AppSwitcher';
 import { Avatar } from './Avatar';
-import { ChevronDown, Clock, ShieldCheck, Hash, Users, Wrench, Briefcase, ClipboardCheck, FileSpreadsheet, ListTodo } from 'lucide-react';
+import { ChevronDown, Clock, ShieldCheck, Hash, Users, Wrench, Briefcase, ClipboardCheck, FileSpreadsheet, ListTodo, CalendarDays, BookOpen, List } from 'lucide-react';
 import { API_CONFIG } from '../../lib/api';
 import { resolveHrmsMediaUrl, hrmsRBACClient } from '../../lib/hrms-rbac';
 
@@ -20,7 +20,8 @@ export const Sidebar: React.FC = () => {
   const [adminOpen, setAdminOpen] = useState(false);
   const [serviceOpen, setServiceOpen] = useState(false);
   const [workOpen, setWorkOpen] = useState(false);
-  const [appVersion, setAppVersion] = useState('v1.5.3');
+  const [eventsOpen, setEventsOpen] = useState(false);
+  const [appVersion, setAppVersion] = useState('v1.5.4');
   const [versionLoaded, setVersionLoaded] = useState(false);
   const userDisplayName = useAppSelector(selectUserDisplayName);
   const employee = useAppSelector(selectEmployee);
@@ -55,9 +56,15 @@ export const Sidebar: React.FC = () => {
   const hasViewReport = useAppSelector(selectHasPermission('marketing.view_report'));
   const hasViewMyTeam = useAppSelector(selectHasPermission('marketing.view_myteam'));
   const hasViewEvents = useAppSelector(selectHasPermission('marketing.view_events'));
+  const hasViewPrices = useAppSelector(selectHasPermission('marketing.view_price_book'));
   const hasViewService = useAppSelector(selectHasPermission('service.view'));
   const hasAdmin = useAppSelector(selectHasPermission('marketing.admin'));
 
+  const onEventsRoute = location.pathname.startsWith('/events');
+  const onPriceBook = location.pathname.startsWith('/events/price-book');
+  useEffect(() => {
+    if (onEventsRoute) setEventsOpen(true);
+  }, [onEventsRoute]);
   const onServiceRoute = location.pathname.startsWith('/service');
   // Admin only gets the blue highlight while you are on one of its pages (same rule as Service)
   const onAdminRoute = location.pathname.startsWith('/numbering-series') || location.pathname.startsWith('/roles');
@@ -193,7 +200,43 @@ export const Sidebar: React.FC = () => {
         {/* flex-1 + min-h-0 + overflow: the menu scrolls when it's taller than the screen; logo and bottom section stay put */}
         <nav className="space-y-0.5 flex-1 min-h-0 overflow-y-auto sidebar-scroll -mx-1 px-1">
           <p className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 mt-2">Main Menu</p>
-          {filteredSidebarLinks.map((item) => (
+          {filteredSidebarLinks.map((item) => item.href === '/events' && hasViewPrices ? (
+            // Events turns into a group once the user can also see the Price Book
+            <div key={item.title}>
+              <button
+                type="button"
+                onClick={() => setEventsOpen(o => !o)}
+                className={`w-full group flex items-center justify-between rounded-lg text-[13px] transition-colors duration-200 font-medium px-3 py-2 ${
+                  onEventsRoute ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <CalendarDays size={18} strokeWidth={onEventsRoute ? 2.2 : 1.8} className={onEventsRoute ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'} />
+                  <span className={onEventsRoute ? 'font-semibold' : ''}>Events</span>
+                </div>
+                <ChevronDown size={14} className={`text-slate-400 transition-transform duration-200 ${eventsOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {eventsOpen && (
+                <div className="mt-0.5 ml-3 pl-3 border-l-2 border-blue-100 space-y-0.5">
+                  {([
+                    { title: 'All Events', href: '/events', icon: List, active: onEventsRoute && !onPriceBook },
+                    { title: 'Price Book', href: '/events/price-book', icon: BookOpen, active: onPriceBook },
+                  ]).map((link) => (
+                    <NavLink
+                      key={link.href}
+                      to={link.href}
+                      className={`flex items-center gap-2.5 w-full rounded-lg text-[12.5px] transition-colors duration-200 font-medium px-2.5 py-1.5 ${
+                        link.active ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                      }`}
+                    >
+                      <link.icon size={15} strokeWidth={link.active ? 2.2 : 1.8} className={link.active ? 'text-blue-500' : 'text-slate-400'} />
+                      {link.title}
+                    </NavLink>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
             <SidebarItem key={item.title} item={item} />
           ))}
 

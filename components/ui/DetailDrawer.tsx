@@ -29,6 +29,8 @@ interface DetailDrawerProps {
   headerActions?: React.ReactNode;
   /** Shows an Edit button in the footer when given */
   onEdit?: () => void;
+  /** Own footer buttons; used instead of the Edit button */
+  footer?: React.ReactNode;
 }
 
 const TONES = {
@@ -45,7 +47,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = (props) => {
   // Keep the last content while the exit animation plays (callers often clear their selection on close)
   const last = useRef(props);
   if (open) last.current = props;
-  const { title, subtitle, status, fields = [], children, onEdit } = last.current;
+  const { title, subtitle, status, fields = [], children, onEdit, footer } = last.current;
 
   useEffect(() => {
     if (!open) return;
@@ -135,7 +137,9 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = (props) => {
               {children}
             </div>
 
-            {onEdit && (
+            {footer ? (
+              <div className="px-6 py-4 border-t border-slate-200 bg-white flex gap-3">{footer}</div>
+            ) : onEdit && (
               <div className="px-6 py-4 border-t border-slate-200 bg-white">
                 <button
                   onClick={onEdit}

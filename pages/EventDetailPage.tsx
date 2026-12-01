@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Edit, ArrowLeft, Save, X, Upload, FileText, Eye, Plus, Trash2, CalendarCheck, Download, FileDown } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -12,15 +12,18 @@ import { Badge } from '../components/ui/Badge';
 import { Modal } from '../components/ui/Modal';
 import { PdfPreviewModal } from '../components/ui/PdfPreviewModal';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
+import { MultiCombobox } from '../components/ui/MultiCombobox';
+import { Combobox } from '../components/ui/Combobox';
+import { EventAnalysis } from '../components/events/EventAnalysis';
 import { SegmentToggle } from '../components/ui/SegmentToggle';
 import { PageLayout } from '../components/layout/PageLayout';
-import { eventCostCategories, withEntryIds, planTotal, differenceText, eventReportDoc, downloadExcel, printPdf } from '../lib/event-costs';
+import { eventCostCategories, withEntryIds, newEntryId, stayAmount, stayRoomsTotal, planTotal, differenceText, eventReportDoc, downloadExcel, printPdf } from '../lib/event-costs';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
 import {
   marketingAPI, ExhibitionEvent, Installment, StallVendor,
-  BannerSource, EventType, EventUpdateInput, BudgetPlan,
+  BannerSource, EventType, EventUpdateInput, BudgetPlan, TravelTrip, TravelMode, HotelStay, PriceSuggestion,
 } from '../lib/marketing-api';
 
 const TABS_EXHIBITION = [
@@ -29,8 +32,8 @@ const TABS_EXHIBITION = [
   { key: 'space_booking', label: 'Space Booking' },
   { key: 'stall_design', label: 'Stall Design' },
   { key: 'banner_design', label: 'Banner Design' },
-  { key: 'travel', label: 'Travel & Hotel' },
-  { key: 'local_travel', label: 'Local Travel' },
+  { key: 'travel', label: 'Travel & Local Travel' },
+  { key: 'hotel', label: 'Hotel & Accommodation' },
   { key: 'gifting', label: 'Gifting' },
   { key: 'analysis', label: 'Analysis' },
 ];
@@ -40,8 +43,8 @@ const TABS_ROADSHOW = [
   { key: 'employees', label: 'Employees' },
   { key: 'space_booking', label: 'Space Booking' },
   { key: 'table_booking', label: 'Table Booking' },
-  { key: 'travel', label: 'Travel & Hotel' },
-  { key: 'local_travel', label: 'Local Travel' },
+  { key: 'travel', label: 'Travel & Local Travel' },
+  { key: 'hotel', label: 'Hotel & Accommodation' },
   { key: 'gifting', label: 'Gifting' },
   { key: 'analysis', label: 'Analysis' },
 ];
@@ -51,15 +54,23 @@ const BANNER_SOURCE_OPTIONS: { value: BannerSource; label: string }[] = [
   { value: 'own', label: 'Own Design' },
 ];
 
-type TabKey = 'overview' | 'employees' | 'space_booking' | 'stall_design' | 'banner_design' | 'table_booking' | 'travel' | 'local_travel' | 'gifting' | 'analysis';
+type TabKey = 'overview' | 'employees' | 'space_booking' | 'stall_design' | 'banner_design' | 'table_booking' | 'travel' | 'hotel' | 'gifting' | 'analysis';
 
 const EDITABLE_KEYS = [
   'space_booking_vendor', 'space_booking_area', 'space_booking_rate', 'space_booking_amount', 'space_booking_installments',
   'stall_vendors', 'stall_selected_vendor_id', 'stall_po_created', 'banner_design_source', 'banner_cost',
   'table_booking_venue', 'table_booking_count', 'table_booking_cost_per_table',
   'travel_days_before', 'travel_employee_ids', 'travel_cost', 'hotel_name', 'hotel_employee_ids', 'hotel_cost',
-  'local_travel_entries', 'gifting_entries',
+  'local_travel_entries', 'gifting_entries', 'travel_trips', 'hotel_stays',
 ] as const;
+
+/** Files that belong to one entry (payment, trip, hotel): list name on the event. */
+const ENTRY_FILE_LISTS = { space_invoice: 'space_invoices', trip_ticket: 'trip_tickets', trip_invoice: 'trip_invoices', hotel_invoice: 'hotel_invoices' } as const;
+type EntryFileType = keyof typeof ENTRY_FILE_LISTS;
+type StagedFile = { file: File; type: EntryFileType }; // picked in the popup, uploaded after the entry is saved
+const TRAVEL_MODES: { value: TravelMode; label: string }[] = [
+  { value: 'flight', label: 'Flight' }, { value: 'train', label: 'Train' }, { value: 'bus', label: 'Bus' },
+];
 
 /** Fields typed on screen that differ from the saved copy. */
 function pendingChanges(saved: ExhibitionEvent | null, current: ExhibitionEvent): EventUpdateInput {
@@ -79,6 +90,7 @@ function withDerived(current: ExhibitionEvent, fields: EventUpdateInput): EventU
     out.local_travel_entries = out.local_travel_entries.filter((e) => e.note || e.amount || e.employee_ids?.length
       || current.local_travel_proofs?.some((p) => p.entry_index === e.id));
   }
+  if (out.hotel_stays) { out.hotel_name = ''; out.hotel_employee_ids = []; } // the old single hotel now lives in the stays
   if (out.gifting_entries) out.gifting_entries = out.gifting_entries.filter((e) => e.name || e.count || e.amount);
   if (out.space_booking_installments || out.space_booking_amount !== undefined) {
     const paid = (out.space_booking_installments || current.space_booking_installments || [])
@@ -96,9 +108,22 @@ export const EventDetailPage: React.FC = () => {
   const { showToast } = useApp();
   const canView = useAppSelector(selectHasPermission('marketing.view_events'));
   const canEdit = useAppSelector(selectHasPermission('marketing.edit_events'));
+  // Saved hotel and gift prices (Events > Price Book), offered while filling a hotel or gift so nobody types them twice
+  const [priceBook, setPriceBook] = useState<PriceSuggestion[]>([]);
+  useEffect(() => {
+    if (canEdit) marketingAPI.getPriceSuggestions().then(setPriceBook).catch(() => {});
+  }, [canEdit]);
 
   const [event, setEvent] = useState<ExhibitionEvent | null>(null);
-  const [activeTab, setActiveTab] = useState<TabKey>('overview');
+  // the open tab lives in the address (?tab=hotel), so a refresh or a shared link stays on it
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab') === 'local_travel' ? 'travel' : searchParams.get('tab'); // old link
+  const activeTab: TabKey = (event?.type === 'roadshow' ? TABS_ROADSHOW : TABS_EXHIBITION).some((t) => t.key === tabParam) ? (tabParam as TabKey) : 'overview';
+  const setActiveTab = (key: TabKey) => setSearchParams((prev) => {
+    const next = new URLSearchParams(prev);
+    if (key === 'overview') next.delete('tab'); else next.set('tab', key);
+    return next;
+  });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<number | null>(null);
@@ -106,6 +131,10 @@ export const EventDetailPage: React.FC = () => {
 
   const [previewFile, setPreviewFile] = useState<{ url: string; name: string } | null>(null);
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [tripDraft, setTripDraft] = useState<{ index: number | null; data: TravelTrip; staged: StagedFile[] } | null>(null);
+  const [stayDraft, setStayDraft] = useState<{ index: number | null; data: HotelStay; staged: StagedFile[] } | null>(null);
+  const [removeEntry, setRemoveEntry] = useState<{ kind: 'trip' | 'hotel'; index: number } | null>(null);
+  const [invoiceToRemove, setInvoiceToRemove] = useState<{ id: number; file_name: string } | null>(null);
   const [vendorModalOpen, setVendorModalOpen] = useState(false);
   const [newVendorName, setNewVendorName] = useState('');
   const [editingTravelIdx, setEditingTravelIdx] = useState<number | null>(null);
@@ -131,11 +160,8 @@ export const EventDetailPage: React.FC = () => {
       ]);
       if (allIds.size > 0) {
         try {
-          const res = await marketingAPI.getEmployees({ page_size: 500, status: 'active' });
-          res.employees.forEach((emp) => {
-            const name = [emp.first_name, emp.last_name].filter(Boolean).join(' ').trim() || emp.username || `#${emp.id}`;
-            employeeCacheRef.current.set(emp.id, name);
-          });
+          const names = await marketingAPI.getEmployeeNames([...allIds]);
+          Object.entries(names).forEach(([empId, name]) => employeeCacheRef.current.set(Number(empId), name));
         } catch {
           // silently fail, fallback shows ID
         }
@@ -241,24 +267,28 @@ export const EventDetailPage: React.FC = () => {
     };
   }, [id, showToast]);
 
-  const handleFileUpload = async (fileType: 'stall_design' | 'banner_design' | 'travel_ticket' | 'local_travel_proof', file: File, vendorId?: number, entryIndex?: number) => {
+  const handleFileUpload = async (fileType: 'stall_design' | 'banner_design' | 'travel_ticket' | 'local_travel_proof' | EntryFileType, file: File, vendorId?: number, entryIndex?: number) => {
     if (!event) return;
     setUploadProgress(0);
     setUploadingName(file.name);
     try {
       const result = await marketingAPI.uploadEventFile(event.id, fileType, file, vendorId, setUploadProgress, entryIndex);
       const createdAt = new Date().toISOString();
-      if (fileType === 'local_travel_proof') {
+      if (fileType in ENTRY_FILE_LISTS) {
+        const list = ENTRY_FILE_LISTS[fileType as EntryFileType];
+        const newFile = { id: result.id, vendor_id: null, file_name: result.file_name, file_url: result.file_url, revision_no: 1, is_selected: false, created_at: createdAt, entry_index: entryIndex };
+        setEvent((prev) => prev && { ...prev, [list]: [...(prev[list] || []), newFile] });
+      } else if (fileType === 'local_travel_proof') {
         const newFile = { id: result.id, file_name: result.file_name, file_url: result.file_url, entry_index: entryIndex };
         setEvent((prev) => prev && { ...prev, local_travel_proofs: [...(prev.local_travel_proofs || []), newFile] });
       } else if (fileType === 'stall_design' || fileType === 'banner_design') {
-        const existing = event.stall_design_files.filter(f => f.vendor_id === vendorId);
+        const existing = fileType === 'stall_design' ? event.stall_design_files.filter(f => f.vendor_id === vendorId) : event.banner_design_files || [];
         const newFile = {
           id: result.id,
           vendor_id: vendorId ?? null,
           file_name: result.file_name,
           file_url: result.file_url,
-          revision_no: existing.length + 1,
+          revision_no: Math.max(0, ...existing.map((f) => f.revision_no)) + 1,
           is_selected: false,
           created_at: createdAt,
         };
@@ -321,7 +351,77 @@ export const EventDetailPage: React.FC = () => {
     }
   };
 
+  const handleRemoveInvoice = async () => {
+    if (!event || !invoiceToRemove) return;
+    const fileId = invoiceToRemove.id;
+    setInvoiceToRemove(null);
+    try {
+      await marketingAPI.deleteEventFile(event.id, fileId);
+      const keep = <T extends { id: number }>(list?: T[]) => (list || []).filter((f) => f.id !== fileId);
+      setEvent((prev) => prev && { ...prev, space_invoices: keep(prev.space_invoices), trip_tickets: keep(prev.trip_tickets), trip_invoices: keep(prev.trip_invoices), hotel_invoices: keep(prev.hotel_invoices) });
+      showToast('File removed', 'success');
+    } catch (error: any) {
+      showToast(error.message || 'Failed to remove file', 'error');
+    }
+  };
+
   const isEnded = event?.status === 'ended';
+
+  /** Event employees as a dropdown with tick boxes. */
+  const empPicker = (selected: number[], onChange: (ids: number[]) => void) => (
+    (event?.selected_employee_ids || []).length === 0 ? (
+      <p className="text-sm text-slate-400">No employees yet. Add them in the Employees tab.</p>
+    ) : (
+      <MultiCombobox
+        aria-label="Employees"
+        placeholder="Select employees"
+        disabled={isEnded || !canEdit}
+        options={(event?.selected_employee_ids || []).map((id) => ({ value: String(id), label: employeeCacheRef.current.get(id) || `Emp #${id}` }))}
+        values={selected.map(String)}
+        onChange={(v) => onChange(v.map(Number))}
+      />
+    )
+  );
+
+  const handleSetFinal = async (fileId: number, final: boolean) => {
+    if (!event) return;
+    try {
+      await marketingAPI.setFinalDesign(event.id, fileId, final);
+      const apply = (list: ExhibitionEvent['stall_design_files'] = []) => {
+        const target = list.find((f) => f.id === fileId);
+        return target ? list.map((f) => (f.vendor_id === target.vendor_id ? { ...f, is_selected: final && f.id === fileId } : f)) : list;
+      };
+      setEvent((prev) => prev && { ...prev, stall_design_files: apply(prev.stall_design_files), banner_design_files: apply(prev.banner_design_files) });
+      showToast(final ? 'Marked as final design' : 'Final mark removed', 'success');
+    } catch (error: any) {
+      showToast(error.message || 'Failed to update final design', 'error');
+    }
+  };
+
+  /** Design revisions, newest first. */
+  const designList = (files: ExhibitionEvent['stall_design_files']) => (
+    <div className="mt-3 space-y-2">
+      {[...files].sort((a, b) => b.revision_no - a.revision_no).map((file, i) => (
+        <div key={file.id} className={`flex flex-wrap items-center gap-3 p-2 rounded-lg border text-sm ${file.is_selected ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-slate-200'}`}>
+          <span className="w-12 shrink-0 font-semibold text-slate-700">Rev {file.revision_no}</span>
+          <FileText size={14} className="shrink-0 text-slate-400" />
+          <span className="min-w-0 max-w-[320px] truncate text-slate-700" title={file.file_name}>{file.file_name}</span>
+          {i === 0 && <Badge variant="default" className="text-[10px]">Latest</Badge>}
+          {file.is_selected && <Badge variant="success" className="text-[10px]">Final</Badge>}
+          <span className="text-xs text-slate-400">{file.created_at ? new Date(file.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : ''}</span>
+          <div className="ml-auto flex items-center gap-1">
+            {canEdit && !isEnded && (
+              <Button size="sm" variant="outline" onClick={() => handleSetFinal(file.id, !file.is_selected)}>
+                {file.is_selected ? 'Remove Final' : 'Mark as Final'}
+              </Button>
+            )}
+            <button type="button" onClick={() => handleViewFile(file.id)} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded" title="Preview" aria-label={`Preview revision ${file.revision_no}`}><Eye size={14} /></button>
+            <button type="button" onClick={() => handleDownloadFile(file.id, file.file_name)} className="p-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded" title="Download" aria-label={`Download revision ${file.revision_no}`}><Download size={14} /></button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
   const tabs = event?.type === 'roadshow' ? TABS_ROADSHOW : TABS_EXHIBITION;
 
   if (loading || !event) {
@@ -377,21 +477,14 @@ export const EventDetailPage: React.FC = () => {
     <div className="space-y-4">
       <Card>
         <div className="grid grid-cols-2 gap-4">
-          <Input label="Vendor Name" value={event.space_booking_vendor || ''} onChange={(e) => setEvent({ ...event, space_booking_vendor: e.target.value })} disabled={isEnded || !canEdit} placeholder="Vendor name..." />
-          <CurrencyInput label="Amount spent (₹)" value={event.space_booking_amount ? String(event.space_booking_amount) : ''} onChange={(raw) =>
+          <Input label={event.type === 'roadshow' ? 'Roadshow Name' : 'Exhibition Name'} value={event.name} disabled />
+          <CurrencyInput label="Amount Finalized (₹)" value={event.space_booking_amount ? String(event.space_booking_amount) : ''} onChange={(raw) =>
           // area and price belong to the Budget Plan; clearing them stops the server recalculating this amount
           setEvent({ ...event, space_booking_amount: Number(raw || 0), space_booking_area: 0, space_booking_rate: 0 })
         } disabled={isEnded || !canEdit} placeholder="0" />
         </div>
 
         <div className="grid grid-cols-2 gap-4 mt-4">
-          <div className="flex flex-col gap-1 mt-2">
-            <div className="flex items-center gap-3">
-              <input type="checkbox" id="pi_sent" checked={event.space_booking_pi_sent} disabled className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500 opacity-60" />
-              <label htmlFor="pi_sent" className="text-sm font-medium text-slate-500">PI Sent to Accounts</label>
-            </div>
-            <p className="text-[10px] text-slate-400 ml-7">Work in progress — feature not finalized</p>
-          </div>
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-2">Payment Status</label>
             {(() => {
@@ -414,7 +507,7 @@ export const EventDetailPage: React.FC = () => {
           <div className="flex items-center justify-between mb-3">
             <label className="text-sm font-semibold text-slate-700">Payment Entries</label>
             {canEdit && !isEnded && (
-              <Button size="sm" variant="outline" onClick={() => setEvent({ ...event, space_booking_installments: [...(event.space_booking_installments || []), { due_date: '', amount: 0, paid: false }] })} leftIcon={<Plus size={12} />}>
+              <Button size="sm" variant="outline" onClick={() => setEvent({ ...event, space_booking_installments: [...(event.space_booking_installments || []), { id: newEntryId(event.space_booking_installments || []), due_date: '', amount: 0, paid: false }] })} leftIcon={<Plus size={12} />}>
                 Add Payment Entry
               </Button>
             )}
@@ -436,17 +529,20 @@ export const EventDetailPage: React.FC = () => {
             );
           })()}
 
+          {uploadIndicator}
           {(!event.space_booking_installments || event.space_booking_installments.length === 0) ? (
             <p className="text-sm text-slate-400">No payment entries added yet.</p>
           ) : (
             <div className="space-y-2">
               {event.space_booking_installments.map((entry, idx) => (
-                <div key={idx} className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg border border-slate-200">
+                <div key={entry.id ?? idx} className="flex flex-wrap items-center gap-3 p-3 bg-slate-50 rounded-lg border border-slate-200">
+                  <div className="w-44 shrink-0">
                   <DatePicker value={entry.due_date || ''} onChange={(val) => {
                     const updated = [...(event.space_booking_installments || [])];
                     updated[idx] = { ...updated[idx], due_date: val || '' };
                     setEvent({ ...event, space_booking_installments: updated });
                   }} placeholder="Date" inputSize="sm" showIcon={false} />
+                  </div>
                   <CurrencyInput value={entry.amount ? String(entry.amount) : ''} onChange={(raw) => {
                     const updated = [...(event.space_booking_installments || [])];
                     updated[idx] = { ...updated[idx], amount: raw ? parseFloat(raw) : 0 };
@@ -460,8 +556,33 @@ export const EventDetailPage: React.FC = () => {
                     }} disabled={isEnded || !canEdit} className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500" />
                     Paid
                   </label>
+                  {(event.space_invoices || []).filter((f) => f.entry_index === entry.id).map((f) => (
+                    <span key={f.id} className="inline-flex items-center gap-1.5 text-xs bg-white border border-slate-200 rounded-md px-2 py-1">
+                      <FileText size={12} className="text-slate-400" />
+                      <button type="button" onClick={() => handleViewFile(f.id)} className="max-w-[180px] truncate text-blue-600 hover:text-blue-800 underline underline-offset-2" title={f.file_name}>{f.file_name}</button>
+                      <button type="button" onClick={() => handleDownloadFile(f.id, f.file_name)} className="text-slate-400 hover:text-slate-600" title="Download" aria-label={`Download ${f.file_name}`}><Download size={12} /></button>
+                      {canEdit && !isEnded && (
+                        <button type="button" onClick={() => setInvoiceToRemove(f)} className="text-red-400 hover:text-red-600" title="Remove invoice" aria-label={`Remove ${f.file_name}`}><X size={12} /></button>
+                      )}
+                    </span>
+                  ))}
                   {canEdit && !isEnded && (
-                    <button onClick={() => setEvent({ ...event, space_booking_installments: event.space_booking_installments.filter((_, i) => i !== idx) })} className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md">
+                    <label className="flex cursor-pointer items-center gap-1 rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-1 text-xs text-blue-700 hover:bg-blue-100 focus-within:ring-2 focus-within:ring-blue-500">
+                      <Upload size={12} />
+                      <span>Upload Invoice</span>
+                      <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="sr-only" disabled={saving || uploadProgress !== null} onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        // the payment entry must be saved first, or its invoice would point at nothing
+                        if (file && await flush()) handleFileUpload('space_invoice', file, undefined, entry.id);
+                      }} />
+                    </label>
+                  )}
+                  {canEdit && !isEnded && (
+                    <button onClick={() => {
+                      if ((event.space_invoices || []).some((f) => f.entry_index === entry.id)) { showToast('Remove this entry\'s invoices first', 'error'); return; }
+                      setEvent({ ...event, space_booking_installments: event.space_booking_installments.filter((_, i) => i !== idx) });
+                    }} className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md">
                       <Trash2 size={14} />
                     </button>
                   )}
@@ -552,26 +673,7 @@ export const EventDetailPage: React.FC = () => {
                   {uploadIndicator}
                 </div>
 
-                {event.stall_design_files.filter(f => f.vendor_id === vendor.id).length > 0 && (
-                  <div className="mt-3 space-y-1">
-                    {event.stall_design_files.filter(f => f.vendor_id === vendor.id).map((file) => (
-                      <div key={file.id} className="flex items-center justify-between text-sm py-1">
-                        <div className="flex items-center gap-2">
-                          <FileText size={14} className="text-slate-400" />
-                          <span className="text-slate-700">{file.file_name}</span>
-                          <span className="text-xs text-slate-400">Rev {file.revision_no}</span>
-                          {file.is_selected && <Badge variant="success" className="text-[10px]">Selected</Badge>}
-                        </div>
-                        <button onClick={() => handleViewFile(file.id)} className="p-1 text-blue-600 hover:bg-blue-50 rounded" title="Preview">
-                          <Eye size={14} />
-                        </button>
-                        <button onClick={() => handleDownloadFile(file.id, file.file_name)} className="p-1 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded" title="Download">
-                          <Download size={14} />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                {designList(event.stall_design_files.filter(f => f.vendor_id === vendor.id))}
               </div>
             ))}
           </div>
@@ -643,24 +745,7 @@ export const EventDetailPage: React.FC = () => {
           {uploadIndicator}
         </div>
 
-        {event.banner_design_files && event.banner_design_files.length > 0 && (
-          <div className="mt-4 space-y-2">
-            {event.banner_design_files.map((file) => (
-              <div key={file.id} className="flex items-center justify-between p-2 bg-slate-50 rounded-lg">
-                <div className="flex items-center gap-2">
-                  <FileText size={14} className="text-slate-400" />
-                  <span className="text-sm text-slate-700">{file.file_name}</span>
-                </div>
-                <button onClick={() => handleViewFile(file.id)} className="p-1 text-blue-600 hover:bg-blue-50 rounded" title="Preview">
-                  <Eye size={14} />
-                </button>
-                <button onClick={() => handleDownloadFile(file.id, file.file_name)} className="p-1 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded" title="Download">
-                  <Download size={14} />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
+        {designList(event.banner_design_files || [])}
 
         {canEdit && !isEnded && (
           <div className="flex justify-end pt-4 border-t border-slate-200 mt-4">
@@ -698,128 +783,256 @@ export const EventDetailPage: React.FC = () => {
     </div>
   ) : null;
 
-  const travelTab = (
-    <div className="space-y-4">
-      <Card>
-        <div className="grid grid-cols-1 gap-4">
-          <CurrencyInput label="Amount spent on travel & hotel (₹)" value={Number(event.travel_cost || 0) + Number(event.hotel_cost || 0) ? String(Number(event.travel_cost || 0) + Number(event.hotel_cost || 0)) : ''} onChange={(raw) => setEvent({ ...event, travel_cost: Number(raw || 0), hotel_cost: 0 })} disabled={isEnded || !canEdit} placeholder="0" />
-          <Input label="Days Before Exhibition (for production team)" type="text" value={event.travel_days_before ? String(event.travel_days_before) : ''} onChange={(e) => setEvent({ ...event, travel_days_before: parseInt(e.target.value.replace(/\D/g, '')) || 0 })} disabled={isEnded || !canEdit} placeholder="e.g., 2" />
-          {event.travel_days_before > 0 && event.start_date && (
-            <p className="text-xs text-slate-500 mt-1">
-              Team will be notified immediately, and again on{' '}
-              <span className="font-semibold text-slate-700">
-                {(() => {
-                  const d = new Date(event.start_date);
-                  d.setDate(d.getDate() - event.travel_days_before);
-                  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
-                })()}
-              </span>
-              {' '}(departure day).
-            </p>
-          )}
-        </div>
+  const trips = event.travel_trips || [];
+  const stays = event.hotel_stays || [];
+  const editable = canEdit && !isEnded;
+  const hasFiles = (id: number | undefined, ...lists: ({ entry_index?: number }[] | undefined)[]) => lists.some((l) => (l || []).some((f) => f.entry_index === id));
+  const nameOf = (id: number) => employeeCacheRef.current.get(id) || `Emp #${id}`;
+  const names = (ids: number[] = []) => ids.map(nameOf).join(', ') || 'No one selected';
+  const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`;
+  const shortDate = (d: string) => (d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'No date');
+  const lbl = 'block text-xs font-semibold text-slate-700 mb-1';
+  const latest = (list: PriceSuggestion[]) => list.reduce<PriceSuggestion | null>((a, b) => (!a || b.id > a.id ? b : a), null);
+  const sameHotel = (name: string, address: string) => priceBook.filter((e) => e.kind === 'hotel' && e.name.toLowerCase() === name.trim().toLowerCase() && (e.location || '').toLowerCase() === address.trim().toLowerCase());
+  const savedHotels = Array.from(new Map(priceBook.filter((e) => e.kind === 'hotel').map((e) => [`${e.name}|${e.location || ''}`, e])).values())
+    .map((e) => ({ value: `${e.name}|${e.location || ''}`, label: e.name, description: e.location || undefined }));
+  const savedGifts = Array.from(new Map(priceBook.filter((e) => e.kind === 'gift').sort((a, b) => a.id - b.id).map((e) => [e.name.toLowerCase(), e])).values())
+    .map((e) => ({ value: e.name, label: e.name, description: `₹${Math.round(e.price).toLocaleString('en-IN')} per piece` }));
 
-        <div className="mt-4">
-          <label className="text-sm font-semibold text-slate-700 mb-2 block">Assigned Employees for Travel</label>
-          {event.selected_employee_ids && event.selected_employee_ids.length > 0 ? (
-            <div className="space-y-2">
-              {event.selected_employee_ids.map((empId) => {
-                const empTickets = (event.travel_tickets || []).filter(t => (t.employee_id ?? t.vendor_id) === empId);
-                return (
-                <div key={empId} className="flex items-start justify-between p-3 bg-slate-50 rounded-lg border border-slate-200 gap-2">
-                  <div className="min-w-0">
-                    <span className="text-sm font-medium text-slate-700">{employeeCacheRef.current.get(empId) || `Employee #${empId}`}</span>
-                    {empTickets.length > 0 ? (
-                      <div className="mt-1 space-y-1">
-                        {empTickets.map((ticket) => (
-                          <div key={ticket.id} className="flex items-center gap-1.5 text-xs">
-                            <FileText size={12} className="text-slate-400 shrink-0" />
-                            <span className="text-slate-600 truncate max-w-[200px]">{ticket.file_name}</span>
-                            <button onClick={() => handleViewFile(ticket.id)} className="text-blue-600 hover:text-blue-800" title="Preview">
-                              <Eye size={12} />
-                            </button>
-                            <button onClick={() => handleDownloadFile(ticket.id, ticket.file_name)} className="text-slate-400 hover:text-slate-600" title="Download">
-                              <Download size={12} />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="text-xs text-slate-400 mt-1">No ticket uploaded</p>
-                    )}
-                  </div>
-                  {canEdit && !isEnded && (
-                    <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-100 shrink-0">
-                      <Upload size={12} />
-                      <span>{empTickets.length > 0 ? 'Add' : 'Upload Ticket'}</span>
-                      <input type="file" accept=".pdf,.jpg,.png" className="hidden" onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) handleFileUpload('travel_ticket', file, empId);
-                        e.target.value = '';
-                      }} disabled={isEnded || !canEdit} />
-                    </label>
-                  )}
-                </div>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="text-sm text-slate-400">No employees yet. Add them in the Employees tab.</p>
-          )}
-          {uploadIndicator}
-        </div>
+  /** Saved files of one trip / hotel as small links (read-only; removing is done from the Edit popup). */
+  const savedFiles = (files: { id: number; file_name: string; entry_index?: number }[] | undefined, entryId: number | undefined, kind: string, removable = false) =>
+    (files || []).filter((f) => f.entry_index === entryId).map((f) => (
+      <span key={f.id} className="inline-flex items-center gap-1.5 text-xs bg-white border border-slate-200 rounded-md px-2 py-1">
+        <FileText size={12} className="text-slate-400" />
+        <span className="text-slate-400">{kind}:</span>
+        <button type="button" onClick={() => handleViewFile(f.id)} className="max-w-[160px] truncate text-blue-600 hover:text-blue-800 underline underline-offset-2" title={f.file_name}>{f.file_name}</button>
+        <button type="button" onClick={() => handleDownloadFile(f.id, f.file_name)} className="text-slate-400 hover:text-slate-600" title="Download" aria-label={`Download ${f.file_name}`}><Download size={12} /></button>
+        {removable && <button type="button" onClick={() => setInvoiceToRemove(f)} className="text-red-400 hover:text-red-600" title="Remove" aria-label={`Remove ${f.file_name}`}><X size={12} /></button>}
+      </span>
+    ));
 
-      </Card>
+  /** Pick files in a popup: they are uploaded once the entry is saved. */
+  const stagePicker = (type: EntryFileType, label: string, staged: StagedFile[], setStaged: (l: StagedFile[]) => void) => (
+    <div className="flex flex-wrap items-center gap-2">
+      <label className="flex cursor-pointer items-center gap-1 rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-1 text-xs text-blue-700 hover:bg-blue-100 focus-within:ring-2 focus-within:ring-blue-500">
+        <Upload size={12} /><span>{label}</span>
+        <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" className="sr-only" onChange={(e) => {
+          const picked = Array.from(e.target.files || []).map((file) => ({ file, type }));
+          e.target.value = '';
+          setStaged([...staged, ...picked]);
+        }} />
+      </label>
+      {staged.map((f, i) => f.type === type && (
+        <span key={i} className="inline-flex items-center gap-1.5 text-xs bg-white border border-slate-200 rounded-md px-2 py-1">
+          <FileText size={12} className="text-slate-400" />
+          <span className="max-w-[160px] truncate text-slate-600" title={f.file.name}>{f.file.name}</span>
+          <button type="button" onClick={() => setStaged(staged.filter((_, k) => k !== i))} className="text-red-400 hover:text-red-600" aria-label={`Remove ${f.file.name}`}><X size={12} /></button>
+        </span>
+      ))}
     </div>
   );
 
-  const hotelTab = (
-    <div className="space-y-4">
-      <Card>
-        <div className="grid grid-cols-1 gap-4">
-          <Input label="Hotel Name" value={event.hotel_name || ''} onChange={(e) => setEvent({ ...event, hotel_name: e.target.value })} disabled={isEnded || !canEdit} placeholder="Hotel name..." />
-        </div>
+  // ---- trips
+  const patchTrip = (patch: Partial<TravelTrip>) => setTripDraft((d) => d && { ...d, data: { ...d.data, ...patch } });
+  const saveTrip = async () => {
+    if (!tripDraft) return;
+    const { index, data, staged } = tripDraft;
+    const id = data.id ?? newEntryId(trips);
+    const entry = { ...data, id };
+    const list = index === null ? [...trips, entry] : trips.map((t, k) => (k === index ? entry : t));
+    if (!(await updateField({ travel_trips: list }))) return;
+    setTripDraft(null);
+    for (const f of staged) await handleFileUpload(f.type, f.file, undefined, id);
+  };
 
-        <div className="mt-4">
-          <label className="text-sm font-semibold text-slate-700 mb-2 block">Employees Staying</label>
-          {event.selected_employee_ids && event.selected_employee_ids.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
-              {event.selected_employee_ids.map((empId) => {
-                const isSelected = event.hotel_employee_ids?.includes(empId);
-                return (
-                  <button
-                    key={empId}
-                    type="button"
-                    onClick={() => {
-                      const updated = isSelected
-                        ? (event.hotel_employee_ids || []).filter(id => id !== empId)
-                        : [...(event.hotel_employee_ids || []), empId];
-                      setEvent({ ...event, hotel_employee_ids: updated });
-                    }}
-                    disabled={isEnded || !canEdit}
-                    className={`px-3 py-1.5 text-xs font-medium rounded-full border transition-colors ${
-                      isSelected ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-white text-slate-600 border-slate-200 hover:border-blue-200'
-                    }`}
-                  >
-                    {employeeCacheRef.current.get(empId) || `Emp #${empId}`}
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="text-sm text-slate-400">No employees yet. Add them in the Employees tab.</p>
-          )}
-        </div>
+  // ---- hotels
+  const patchStayDraft = (patch: Partial<HotelStay>) => setStayDraft((d) => d && { ...d, data: { ...d.data, ...patch } });
+  const patchRoom = (r: number, patch: Partial<HotelStay['rooms'][number]>) =>
+    patchStayDraft({ rooms: (stayDraft?.data.rooms || []).map((room, k) => (k === r ? { ...room, ...patch } : room)) });
+  // one person sleeps in one room of a hotel: picking them here takes them out of the other rooms
+  const assignRoom = (r: number, ids: number[]) =>
+    patchStayDraft({ rooms: (stayDraft?.data.rooms || []).map((room, k) => (k === r ? { ...room, employee_ids: ids } : { ...room, employee_ids: (room.employee_ids || []).filter((e) => !ids.includes(e)) })) });
+  const saveStay = async () => {
+    if (!stayDraft) return;
+    const { index, data, staged } = stayDraft;
+    const id = data.id ?? newEntryId(stays);
+    const entry = { ...data, id };
+    const list = index === null ? [...stays, entry] : stays.map((h, k) => (k === index ? entry : h));
+    if (!(await updateField({ hotel_stays: list }))) return;
+    setStayDraft(null);
+    for (const f of staged) await handleFileUpload(f.type, f.file, undefined, id);
+  };
 
-        {canEdit && !isEnded && (
-          <div className="flex justify-end pt-4 border-t border-slate-200 mt-4">
-            <Button onClick={() => updateField({ hotel_name: event.hotel_name, hotel_employee_ids: event.hotel_employee_ids })} disabled={saving} leftIcon={<Save size={14} />}>
-              {saving ? 'Saving...' : 'Save Travel & Hotel'}
-            </Button>
-          </div>
-        )}
-      </Card>
+  /** Files that belong to the trip / hotel being deleted. */
+  const entryFiles = (kind: 'trip' | 'hotel', index: number) => {
+    const id = (kind === 'trip' ? trips[index] : stays[index])?.id;
+    const lists = kind === 'trip' ? [event.trip_tickets, event.trip_invoices] : [event.hotel_invoices];
+    return lists.flatMap((l) => (l || []).filter((f) => f.entry_index === id));
+  };
+  const removeText = (() => {
+    if (!removeEntry) return '';
+    const { kind, index } = removeEntry;
+    const n = entryFiles(kind, index).length;
+    const what = kind === 'trip'
+      ? (() => { const t = trips[index]; return [TRAVEL_MODES.find((m) => m.value === t?.mode)?.label || 'Trip', t?.from || t?.to ? `${t?.from || '?'} → ${t?.to || '?'}` : '', shortDate(t?.date || ''), rupees(Number(t?.amount || 0))].filter(Boolean).join(' · '); })()
+      : (() => { const h = stays[index]; return [h?.name || 'Unnamed hotel', `${(h?.rooms || []).length} room(s)`, rupees(h ? stayAmount(h) : 0)].join(' · '); })();
+    return `${what}\n${n ? `Its ${n} uploaded file${n > 1 ? 's' : ''} will also be deleted.` : 'It has no uploaded files.'}\nThis cannot be undone.`;
+  })();
+
+  const handleRemoveEntry = async () => {
+    if (!removeEntry) return;
+    const { kind, index } = removeEntry;
+    const files = entryFiles(kind, index);
+    setRemoveEntry(null);
+    const saved = await updateField(kind === 'trip' ? { travel_trips: trips.filter((_, k) => k !== index) } : { hotel_stays: stays.filter((_, k) => k !== index) });
+    if (!saved) return;
+    for (const f of files) { try { await marketingAPI.deleteEventFile(event.id, f.id); } catch { showToast(`Could not delete ${f.file_name}`, 'error'); } }
+    const gone = new Set(files.map((f) => f.id));
+    const keep = <T extends { id: number }>(l?: T[]) => (l || []).filter((f) => !gone.has(f.id));
+    setEvent((prev) => prev && { ...prev, trip_tickets: keep(prev.trip_tickets), trip_invoices: keep(prev.trip_invoices), hotel_invoices: keep(prev.hotel_invoices) });
+  };
+
+  const unsaved = Object.keys(pendingChanges(savedRef.current, event)).length > 0;
+  const rowButtons = (onEdit: () => void, onDelete: () => void, what: string) => editable && (
+    <div className="flex items-center gap-1 shrink-0">
+      <button type="button" onClick={onEdit} className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md" title="Edit" aria-label={`Edit ${what}`}><Edit size={14} /></button>
+      <button type="button" onClick={onDelete} className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md" title="Delete" aria-label={`Delete ${what}`}><Trash2 size={14} /></button>
     </div>
+  );
+
+  const travelTab = (
+    <Card>
+      <h3 className="font-bold text-slate-900 mb-4">Travel</h3>
+      <div className="max-w-sm">
+        <Input label="Days Before Exhibition (for production team)" type="text" value={event.travel_days_before ? String(event.travel_days_before) : ''} onChange={(e) => setEvent({ ...event, travel_days_before: parseInt(e.target.value.replace(/\D/g, '')) || 0 })} disabled={!editable} placeholder="e.g., 2" />
+        {event.travel_days_before > 0 && event.start_date && (
+          <p className="text-xs text-slate-500 mt-1">
+            Team will be notified immediately, and again on{' '}
+            <span className="font-semibold text-slate-700">
+              {(() => {
+                const d = new Date(event.start_date);
+                d.setDate(d.getDate() - event.travel_days_before);
+                return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+              })()}
+            </span>
+            {' '}(departure day).
+          </p>
+        )}
+      </div>
+
+      <div className="mt-5 flex items-center justify-between mb-3">
+        <label className="text-sm font-semibold text-slate-700">Trips</label>
+        {editable && (
+          <Button size="sm" variant="outline" leftIcon={<Plus size={12} />}
+            onClick={() => setTripDraft({ index: null, data: { mode: 'flight', from: '', to: '', date: '', employee_ids: [], amount: 0 }, staged: [] })}>
+            Add Trip
+          </Button>
+        )}
+      </div>
+      {trips.length === 0 ? <p className="text-sm text-slate-400">No trips added yet.</p> : (
+        <div className="space-y-2">
+          {trips.map((t, i) => (
+            <div key={t.id ?? i} className="flex items-start justify-between gap-3 p-3 bg-white rounded-lg border border-slate-200">
+              <div className="min-w-0 space-y-1">
+                <p className="text-sm font-semibold text-slate-900">
+                  {TRAVEL_MODES.find((m) => m.value === t.mode)?.label || 'Trip'}
+                  {(t.from || t.to) && <span className="font-normal text-slate-700"> · {t.from || '?'} → {t.to || '?'}</span>}
+                  <span className="font-normal text-slate-500"> · {shortDate(t.date)}</span>
+                </p>
+                <p className="text-xs text-slate-500">{names(t.employee_ids)}</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {savedFiles(event.trip_tickets, t.id, 'Ticket')}
+                  {savedFiles(event.trip_invoices, t.id, 'Invoice')}
+                </div>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <strong className="text-sm text-slate-900 tabular-nums">{rupees(Number(t.amount || 0))}</strong>
+                {rowButtons(() => setTripDraft({ index: i, data: { ...t, employee_ids: [...(t.employee_ids || [])] }, staged: [] }), () => setRemoveEntry({ kind: 'trip', index: i }), 'trip')}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {uploadIndicator}
+
+      {(Number(event.travel_cost) > 0 || Number(savedRef.current?.travel_cost) > 0 || (event.travel_tickets || []).length > 0) && (
+        <div className="mt-5 p-3 rounded-lg border border-amber-200 bg-amber-50/60 space-y-3">
+          <p className="text-xs font-semibold text-amber-800">Added before trips existed</p>
+          {(Number(event.travel_cost) > 0 || Number(savedRef.current?.travel_cost) > 0) && (
+            <div className="max-w-xs">
+              <CurrencyInput label="Earlier travel (and hotel) amount (₹)" value={event.travel_cost ? String(event.travel_cost) : ''} onChange={(raw) => setEvent({ ...event, travel_cost: raw ? parseFloat(raw) : 0 })} disabled={!editable} />
+              <p className="text-[11px] text-slate-500 mt-1">Counted under Travel. Enter your trips above, then clear this and Save to avoid counting twice.</p>
+            </div>
+          )}
+          {(event.travel_tickets || []).map((tk) => (
+            <div key={tk.id} className="flex items-center gap-2 text-xs">
+              <FileText size={12} className="text-slate-400" />
+              <span className="text-slate-600">{nameOf((tk.employee_id ?? tk.vendor_id) as number)}:</span>
+              <button type="button" onClick={() => handleViewFile(tk.id)} className="max-w-[220px] truncate text-blue-600 underline underline-offset-2">{tk.file_name}</button>
+              <button type="button" onClick={() => handleDownloadFile(tk.id, tk.file_name)} className="text-slate-400 hover:text-slate-600" aria-label={`Download ${tk.file_name}`}><Download size={12} /></button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {editable && unsaved && (
+        <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 mt-4">
+          <span className="text-xs font-medium text-amber-600">Unsaved changes</span>
+          <Button size="sm" onClick={() => updateField({})} disabled={saving} leftIcon={<Save size={14} />}>{saving ? 'Saving...' : 'Save'}</Button>
+        </div>
+      )}
+    </Card>
+  );
+
+  const hotelTab = (
+    <Card>
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="font-bold text-slate-900">Hotel & Accommodation</h3>
+        {editable && (
+          <Button size="sm" variant="outline" leftIcon={<Plus size={12} />}
+            onClick={() => setStayDraft({ index: null, data: { name: '', address: '', rooms: [], final_amount: 0 }, staged: [] })}>
+            Add Hotel
+          </Button>
+        )}
+      </div>
+      {stays.length === 0 ? <p className="text-sm text-slate-400">No hotels added yet.</p> : (
+        <div className="space-y-2">
+          {stays.map((h, i) => (
+            <div key={h.id ?? i} className="flex items-start justify-between gap-3 p-3 bg-white rounded-lg border border-slate-200">
+              <div className="min-w-0 space-y-1">
+                <p className="text-sm font-semibold text-slate-900">{h.name || 'Unnamed hotel'}{h.address && <span className="font-normal text-slate-500"> · {h.address}</span>}</p>
+                {(h.rooms || []).map((room, r) => (
+                  <p key={room.id ?? r} className="text-xs text-slate-500">
+                    Room {r + 1}: {names(room.employee_ids)} · {rupees(Number(room.rate || 0))} × {Number(room.nights || 0)} night{Number(room.nights) === 1 ? '' : 's'} = {rupees(Number(room.rate || 0) * Number(room.nights || 0))}
+                  </p>
+                ))}
+                <p className="text-xs text-slate-500">Room total {rupees(stayRoomsTotal(h))}{Number(h.final_amount) > 0 && ` · Final billed ${rupees(Number(h.final_amount))}`}</p>
+                <div className="flex flex-wrap gap-1.5">{savedFiles(event.hotel_invoices, h.id, 'Invoice')}</div>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                <strong className="text-sm text-slate-900 tabular-nums" title="Counted as spent">{rupees(stayAmount(h))}</strong>
+                {rowButtons(() => setStayDraft({ index: i, data: { ...h, rooms: (h.rooms || []).map((room) => ({ ...room, employee_ids: [...(room.employee_ids || [])] })) }, staged: [] }), () => setRemoveEntry({ kind: 'hotel', index: i }), 'hotel')}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {uploadIndicator}
+
+      {(Number(event.hotel_cost) > 0 || Number(savedRef.current?.hotel_cost) > 0) && (
+        <div className="mt-5 p-3 rounded-lg border border-amber-200 bg-amber-50/60 max-w-xs">
+          <CurrencyInput label="Earlier hotel amount (₹)" value={event.hotel_cost ? String(event.hotel_cost) : ''} onChange={(raw) => setEvent({ ...event, hotel_cost: raw ? parseFloat(raw) : 0 })} disabled={!editable} />
+          <p className="text-[11px] text-slate-500 mt-1">Added before hotel stays existed. Clear it, then Save, once you enter the hotel above.</p>
+        </div>
+      )}
+
+      {editable && unsaved && (
+        <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 mt-4">
+          <span className="text-xs font-medium text-amber-600">Unsaved changes</span>
+          <Button size="sm" onClick={() => updateField({})} disabled={saving} leftIcon={<Save size={14} />}>{saving ? 'Saving...' : 'Save'}</Button>
+        </div>
+      )}
+    </Card>
   );
 
   const entries = event.local_travel_entries || [];
@@ -908,11 +1121,11 @@ export const EventDetailPage: React.FC = () => {
               ))}
               <label className="flex cursor-pointer items-center gap-1 rounded-lg border border-blue-300 bg-blue-50 px-2.5 py-1 text-xs text-blue-700 hover:bg-blue-100">
                 <Upload size={12} />
-                <span>Add Proof</span>
-                <input type="file" accept=".pdf,.jpg,.png" className="hidden" onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) handleFileUpload('local_travel_proof', file, undefined, entries[editingTravelIdx]?.id);
+                <span>Add Proof (optional)</span>
+                <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png" className="hidden" onChange={async (e) => {
+                  const picked = Array.from(e.target.files || []);
                   e.target.value = '';
+                  for (const file of picked) await handleFileUpload('local_travel_proof', file, undefined, entries[editingTravelIdx]?.id);
                 }} />
               </label>
             </div>
@@ -1025,6 +1238,15 @@ export const EventDetailPage: React.FC = () => {
             <span className="text-xs font-semibold text-blue-700 uppercase tracking-wider">
               {editingGiftIdx < giftEntries.length ? 'Editing Gift' : 'New Gift'}
             </span>
+            {savedGifts.length > 0 && (
+              <Combobox options={savedGifts} value="" placeholder="Pick a saved gift (from Price Book) to fill name and price" searchPlaceholder="Search saved gifts"
+                onValueChange={(name) => {
+                  const hit = latest(priceBook.filter((e) => e.kind === 'gift' && e.name === name));
+                  const updated = [...giftEntries];
+                  updated[editingGiftIdx] = { ...updated[editingGiftIdx], name, amount: hit ? hit.price : updated[editingGiftIdx].amount };
+                  setEvent({ ...event, gifting_entries: updated });
+                }} />
+            )}
             <div className="flex items-center gap-3">
               <Input type="text" value={giftEntries[editingGiftIdx]?.name || ''} onChange={(e) => {
                 const updated = [...giftEntries];
@@ -1122,29 +1344,7 @@ export const EventDetailPage: React.FC = () => {
           </Button>
         </div>
 
-        {hasPlannedBudget ? (
-          <div className="grid grid-cols-3 gap-4 mb-6">
-            <div className="p-4 bg-blue-50 rounded-xl border border-blue-100">
-              <p className="text-xs text-blue-600 font-semibold uppercase tracking-wider">Budget</p>
-              <p className="text-2xl font-bold text-blue-700 mt-1">₹{(event.budget || 0).toLocaleString('en-IN')}</p>
-            </div>
-            <div className="p-4 bg-amber-50 rounded-xl border border-amber-100">
-              <p className="text-xs text-amber-600 font-semibold uppercase tracking-wider">Total Spent</p>
-              <p className="text-2xl font-bold text-amber-700 mt-1">₹{totalSpent.toLocaleString('en-IN')}</p>
-            </div>
-            <div className="p-4 bg-emerald-50 rounded-xl border border-emerald-100">
-              <p className="text-xs text-emerald-600 font-semibold uppercase tracking-wider">Remaining</p>
-              <p className={`text-2xl font-bold mt-1 ${totalSpent > event.budget ? 'text-rose-600' : 'text-emerald-700'}`}>
-                {totalSpent > event.budget ? differenceText(event.budget, totalSpent) : `₹${(event.budget - totalSpent).toLocaleString('en-IN')}`}
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="p-4 mb-6 bg-blue-50 rounded-xl border border-blue-100">
-            <p className="text-xs text-blue-600 font-semibold uppercase tracking-wider">{isEnded ? 'Final budget' : 'Budget so far'}</p>
-            <p className="text-2xl font-bold text-blue-700 mt-1">₹{totalSpent.toLocaleString('en-IN')}</p>
-          </div>
-        )}
+        <EventAnalysis event={event} attribution={attribution} isEnded={isEnded} />
 
         <h4 className="font-semibold text-slate-900 mb-3">Per-Category Breakdown</h4>
         <div className="overflow-x-auto border border-slate-200 rounded-xl">
@@ -1269,8 +1469,9 @@ export const EventDetailPage: React.FC = () => {
           <AsyncSelect
             label=""
             loadOptions={async (search) => {
-              const res = await marketingAPI.getEmployees({ page: 1, page_size: 20, search: search || undefined, status: 'active' });
-              return res.employees.map((e) => {
+              const res = await marketingAPI.getEmployees({ page: 1, page_size: 20, search: search || undefined });
+              // on-notice staff stay selectable; only inactive ones are hidden
+              return res.employees.filter((e) => e.status !== 'inactive' && e.is_active !== false).map((e) => {
                 const name = [e.first_name, e.last_name].filter(Boolean).join(' ').trim() || e.username || `#${e.id}`;
                 employeeCacheRef.current.set(e.id, name);
                 return { value: e.id, label: name };
@@ -1308,7 +1509,7 @@ export const EventDetailPage: React.FC = () => {
 
   const costTab: Partial<Record<TabKey, string>> = {
     space_booking: 'Space Booking', stall_design: 'Stall Design', banner_design: 'Banner Design', table_booking: 'Table Booking',
-    travel: 'Travel & Hotel', local_travel: 'Local Travel', gifting: 'Gifting',
+    travel: 'Travel', hotel: 'Hotel & Accommodation', gifting: 'Gifting',
   };
   const tabCost = eventCostCategories(event).find((c) => c.label === costTab[activeTab]);
   const plan = event.budget_plan;
@@ -1333,8 +1534,8 @@ export const EventDetailPage: React.FC = () => {
       case 'stall_design': return stallDesignTab;
       case 'banner_design': return bannerDesignTab;
       case 'table_booking': return tableBookingTab;
-      case 'travel': return <div className="space-y-4">{travelTab}{hotelTab}</div>;
-      case 'local_travel': return localTravelTab;
+      case 'travel': return <div className="space-y-6">{travelTab}{localTravelTab}</div>;
+      case 'hotel': return hotelTab;
       case 'gifting': return giftingTab;
       case 'analysis': return analysisTab;
       default: return overviewTab;
@@ -1425,6 +1626,144 @@ export const EventDetailPage: React.FC = () => {
         </div>
       </Modal>
 
+      <Modal
+        isOpen={tripDraft !== null}
+        onClose={() => setTripDraft(null)}
+        title={tripDraft?.index === null ? 'Add Trip' : 'Edit Trip'}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setTripDraft(null)}>Cancel</Button>
+            <Button onClick={saveTrip} disabled={saving || !tripDraft?.data.date || !Number(tripDraft?.data.amount)} leftIcon={<Save size={14} />}>{saving ? 'Saving...' : 'Save Trip'}</Button>
+          </>
+        }
+      >
+        {tripDraft && (
+          <div className="space-y-4">
+            <div>
+              <span className={lbl}>How are they travelling?</span>
+              <SegmentToggle<TravelMode> options={TRAVEL_MODES} value={tripDraft.data.mode || 'flight'} onChange={(m) => patchTrip({ mode: m })} />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input label="From (optional)" value={tripDraft.data.from || ''} onChange={(e) => patchTrip({ from: e.target.value })} placeholder="e.g. Nashik" />
+              <Input label="To (optional)" value={tripDraft.data.to || ''} onChange={(e) => patchTrip({ to: e.target.value })} placeholder="e.g. Pune" />
+              <DatePicker label="Date" required value={tripDraft.data.date || ''} onChange={(v) => patchTrip({ date: v || '' })} placeholder="Select date" />
+              <CurrencyInput label="Amount (₹)" required value={tripDraft.data.amount ? String(tripDraft.data.amount) : ''} onChange={(raw) => patchTrip({ amount: raw ? parseFloat(raw) : 0 })} placeholder="0" />
+            </div>
+            <div>
+              <span className={lbl}>Who is travelling?</span>
+              {empPicker(tripDraft.data.employee_ids || [], (ids) => patchTrip({ employee_ids: ids }))}
+            </div>
+            <div className="space-y-2">
+              <span className={lbl}>Tickets and invoices (optional, as many as you need)</span>
+              <div className="flex flex-wrap gap-1.5">
+                {savedFiles(event.trip_tickets, tripDraft.data.id, 'Ticket', true)}
+                {savedFiles(event.trip_invoices, tripDraft.data.id, 'Invoice', true)}
+              </div>
+              {stagePicker('trip_ticket', 'Add tickets', tripDraft.staged, (l) => setTripDraft((d) => d && { ...d, staged: l }))}
+              {stagePicker('trip_invoice', 'Add invoices', tripDraft.staged, (l) => setTripDraft((d) => d && { ...d, staged: l }))}
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal
+        isOpen={stayDraft !== null}
+        onClose={() => setStayDraft(null)}
+        title={stayDraft?.index === null ? 'Add Hotel' : 'Edit Hotel'}
+        contentClassName="max-w-3xl"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setStayDraft(null)}>Cancel</Button>
+            <Button onClick={saveStay} disabled={saving || !stayDraft?.data.name.trim()} leftIcon={<Save size={14} />}>{saving ? 'Saving...' : 'Save Hotel'}</Button>
+          </>
+        }
+      >
+        {stayDraft && (
+          <div className="space-y-4">
+            {savedHotels.length > 0 && (
+              <div>
+                <span className={lbl}>Saved hotels (from Price Book)</span>
+                <Combobox options={savedHotels} value="" placeholder="Pick a saved hotel to fill name and address" searchPlaceholder="Search saved hotels"
+                  onValueChange={(v) => { const [name, address] = v.split('|'); patchStayDraft({ name, address }); }} />
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input label="Hotel name" required value={stayDraft.data.name || ''} onChange={(e) => patchStayDraft({ name: e.target.value })} placeholder="Hotel name" />
+              <Input label="Address" value={stayDraft.data.address || ''} onChange={(e) => patchStayDraft({ address: e.target.value })} placeholder="Address" />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm font-semibold text-slate-700">Rooms</span>
+                <Button size="sm" variant="outline" leftIcon={<Plus size={12} />}
+                  onClick={() => patchStayDraft({ rooms: [...(stayDraft.data.rooms || []), { id: newEntryId(stayDraft.data.rooms || []), employee_ids: [], rate: 0, nights: 0 }] })}>
+                  Add Room
+                </Button>
+              </div>
+              {(stayDraft.data.rooms || []).length === 0 ? <p className="text-sm text-slate-400">No rooms yet. Each room has its own price and guests.</p> : (
+                <div className="space-y-3">
+                  {stayDraft.data.rooms.map((room, r) => (
+                    <div key={room.id ?? r} className="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm font-semibold text-slate-700">Room {r + 1}</span>
+                        <button type="button" className="p-1 text-red-400 hover:text-red-600" aria-label={`Remove room ${r + 1}`}
+                          onClick={() => patchStayDraft({ rooms: stayDraft.data.rooms.filter((_, k) => k !== r) })}><Trash2 size={14} /></button>
+                      </div>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 items-end">
+                        <CurrencyInput label="Price per night (₹)" value={room.rate ? String(room.rate) : ''} onChange={(raw) => patchRoom(r, { rate: raw ? parseFloat(raw) : 0 })} placeholder="0" />
+                        {(() => {
+                          const people = (room.employee_ids || []).length;
+                          const hit = people ? latest(sameHotel(stayDraft.data.name || '', stayDraft.data.address || '').filter((e) => e.people === people)) : null;
+                          return hit && hit.price !== room.rate ? (
+                            <button type="button" className="col-span-2 sm:col-span-3 text-left text-xs text-blue-600 hover:underline"
+                              onClick={() => patchRoom(r, { rate: hit.price })}>Saved price for {people} {people === 1 ? 'person' : 'people'}: ₹{Math.round(hit.price).toLocaleString('en-IN')} per night. Click to use it</button>
+                          ) : null;
+                        })()}
+                        <Input label="Nights" value={room.nights ? String(room.nights) : ''} onChange={(e) => patchRoom(r, { nights: parseInt(e.target.value.replace(/\D/g, '')) || 0 })} placeholder="0" />
+                        <p className="col-span-2 sm:col-span-1 pb-2 text-sm text-slate-600">Room total: <strong className="text-slate-900">{rupees(Number(room.rate || 0) * Number(room.nights || 0))}</strong></p>
+                      </div>
+                      <div>
+                        <span className={lbl}>Who stays here?</span>
+                        {empPicker(room.employee_ids || [], (ids) => assignRoom(r, ids))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+              <CurrencyInput label="Final billed amount (₹)" value={stayDraft.data.final_amount ? String(stayDraft.data.final_amount) : ''} onChange={(raw) => patchStayDraft({ final_amount: raw ? parseFloat(raw) : 0 })} placeholder="From the invoice" />
+              <p className="pb-2 text-sm text-slate-600">Counted as spent: <strong className="text-slate-900">{rupees(stayAmount(stayDraft.data))}</strong></p>
+            </div>
+
+            <div className="space-y-2">
+              <span className={lbl}>Final invoices (optional, as many as you need)</span>
+              <div className="flex flex-wrap gap-1.5">{savedFiles(event.hotel_invoices, stayDraft.data.id, 'Invoice', true)}</div>
+              {stagePicker('hotel_invoice', 'Add invoices', stayDraft.staged, (l) => setStayDraft((d) => d && { ...d, staged: l }))}
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <ConfirmModal
+        isOpen={removeEntry !== null}
+        onClose={() => setRemoveEntry(null)}
+        onConfirm={handleRemoveEntry}
+        title={removeEntry?.kind === 'hotel' ? 'Delete this hotel?' : 'Delete this trip?'}
+        message={removeText}
+        confirmLabel={removeEntry?.kind === 'hotel' ? 'Delete hotel' : 'Delete trip'}
+        variant="danger"
+      />
+      <ConfirmModal
+        isOpen={invoiceToRemove !== null}
+        onClose={() => setInvoiceToRemove(null)}
+        onConfirm={handleRemoveInvoice}
+        title="Remove File"
+        message={`Remove "${invoiceToRemove?.file_name}"? The file will be deleted.`}
+        confirmLabel="Remove"
+        variant="danger"
+      />
       <ConfirmModal
         isOpen={confirmEnd}
         onClose={() => setConfirmEnd(false)}

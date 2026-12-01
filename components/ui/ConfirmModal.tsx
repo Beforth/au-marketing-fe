@@ -68,10 +68,10 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           <div className="shrink-0 w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center">
             <AlertTriangle size={20} className="text-rose-600" />
           </div>
-          <p className="text-sm text-slate-600 pt-1.5">{message}</p>
+          <p className="text-sm text-slate-600 pt-1.5 whitespace-pre-line">{message}</p>
         </div>
       ) : (
-        <p className="text-slate-600 text-sm">{message}</p>
+        <p className="text-slate-600 text-sm whitespace-pre-line">{message}</p>
       )}
     </Modal>
   );
