@@ -3126,7 +3126,7 @@ class MarketingAPIService {
 
   async uploadEventFile(
     eventId: number,
-    fileType: 'stall_design' | 'banner_design' | 'travel_ticket' | 'local_travel_proof' | 'space_invoice' | 'trip_ticket' | 'trip_invoice' | 'hotel_invoice' | 'machine_document',
+    fileType: 'stall_design' | 'banner_design' | 'travel_ticket' | 'local_travel_proof' | 'space_invoice' | 'trip_ticket' | 'trip_invoice' | 'hotel_invoice' | 'machine_document' | 'food_document' | 'supply_document' | 'other_document' | 'speaker_document',
     file: File,
     vendorId?: number,
     onProgress?: (percent: number) => void,
@@ -3919,6 +3919,11 @@ export interface BudgetPlan {
   travel_hotel?: number;
   local_travel?: number;
   machine_transport?: number;
+  food?: number;
+  supplies?: number;
+  other_expense?: number;
+  seminar_booking?: number; // seminars: flat planned amount for the venue and setup
+  speaker?: number;         // seminars: planned speaker expense
   hotel?: number;
   gifting?: number;
 }
@@ -3954,12 +3959,23 @@ export interface TravelTrip {
   amount: number;
 }
 
+/** One line of Food / Exhibition Supplies / Other Expense. Files point to `id`. */
+export interface CostEntry {
+  id?: number;
+  name?: string; // speakers only
+  note: string;
+  amount: number;
+}
+
 export interface MachineTransport {
   id?: number; // documents point to this
-  machine: string;
+  vehicle?: string;        // e.g. Truck
+  vehicle_number?: string; // e.g. MH12 AB 1234
+  machines?: string[];     // machines carried in this vehicle
+  machine?: string;        // legacy single-machine entries (before vehicles)
   from: string;
   to: string;
-  amount: number;
+  amount: number;          // per vehicle
 }
 
 export interface HotelRoom {
@@ -4002,7 +4018,7 @@ export interface TravelTicket {
   created_at: string;
 }
 
-export type EventType = 'exhibition' | 'roadshow';
+export type EventType = 'exhibition' | 'roadshow' | 'seminar';
 export type EventStatus = 'active' | 'ended';
 export type PaymentStatus = 'pending' | 'partial' | 'completed';
 export type BannerSource = 'stall_vendor' | 'own';
@@ -4066,6 +4082,14 @@ export interface ExhibitionEvent {
   travel_trips?: TravelTrip[];
   machine_transports?: MachineTransport[];
   machine_documents?: UploadedFileResponse[];
+  food_entries?: CostEntry[];
+  food_documents?: UploadedFileResponse[];
+  supply_entries?: CostEntry[];
+  supply_documents?: UploadedFileResponse[];
+  other_entries?: CostEntry[];
+  other_documents?: UploadedFileResponse[];
+  speaker_entries?: CostEntry[];
+  speaker_documents?: UploadedFileResponse[];
   hotel_stays?: HotelStay[];
   // Gifting
   gifting_entries: GiftingEntry[];
@@ -4154,6 +4178,10 @@ export interface EventUpdateInput {
   travel_trips?: TravelTrip[];
   hotel_stays?: HotelStay[];
   machine_transports?: MachineTransport[];
+  food_entries?: CostEntry[];
+  supply_entries?: CostEntry[];
+  other_entries?: CostEntry[];
+  speaker_entries?: CostEntry[];
   gifting_entries?: GiftingEntry[];
 }
 

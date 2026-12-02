@@ -9,6 +9,8 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   rightElement?: React.ReactNode;
   onClear?: () => void;
   error?: string;
+  /** Small grey help line under the box. */
+  hint?: string;
   variant?: 'slate' | 'white' | 'ghost';
   inputSize?: 'sm' | 'md' | 'lg';
   containerClassName?: string;
@@ -20,6 +22,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
   rightElement,
   onClear,
   error,
+  hint,
   variant = 'slate',
   inputSize = 'md',
   className,
@@ -44,6 +47,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
       {label && (
         <label className="text-xs font-semibold text-slate-800 ml-0.5">
           {label}
+          {props.required && <span className="text-red-500 ml-1">*</span>}
         </label>
       )}
       <div className="relative group/input flex items-center">
@@ -81,6 +85,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
           {rightElement}
         </div>
       </div>
+      {hint && !error && <p className="text-[11px] text-slate-400 ml-0.5">{hint}</p>}
       {error && (
         <p className="text-[11px] text-rose-500 font-medium ml-0.5 animate-in fade-in slide-in-from-top-1">
           {error}

@@ -1,18 +1,23 @@
 import { marketingAPI, type ExhibitionEvent, type BudgetPlan, type EventType, type HotelStay } from './marketing-api';
 
+export const EVENT_TYPE_LABEL: Record<EventType, string> = { exhibition: 'Exhibition', roadshow: 'Roadshow', seminar: 'Seminar' };
+
 /** Planned amount per category. Keys match the category labels below. */
 export function plannedCategories(type: EventType, p: BudgetPlan): { label: string; amount: number }[] {
   const n = (v?: number) => Number(v || 0);
   return [
-    { label: 'Space Booking', amount: n(p.space_area) * n(p.space_rate) },
+    type === 'seminar' ? { label: 'Seminar Booking', amount: n(p.seminar_booking) } : { label: 'Space Booking', amount: n(p.space_area) * n(p.space_rate) },
     ...(type === 'exhibition'
       ? [{ label: 'Stall Design', amount: n(p.stall) }, { label: 'Banner Design', amount: n(p.banner) }]
-      : [{ label: 'Table Booking', amount: n(p.table) }]),
+      : type === 'roadshow' ? [{ label: 'Table Booking', amount: n(p.table) }] : [{ label: 'Speaker Expense', amount: n(p.speaker) }]),
     { label: 'Travel', amount: n(p.travel_hotel) },
     { label: 'Local Travel', amount: n(p.local_travel) },
     ...(type === 'exhibition' ? [{ label: 'Machine Transportation', amount: n(p.machine_transport) }] : []),
     { label: 'Hotel & Accommodation', amount: n(p.hotel) },
     { label: 'Gifting', amount: n(p.gifting) },
+    { label: 'Food', amount: n(p.food) },
+    { label: 'Exhibition Supplies', amount: n(p.supplies) },
+    { label: 'Other Expense', amount: n(p.other_expense) },
   ];
 }
 
@@ -31,6 +36,10 @@ export function withEntryIds(ev: ExhibitionEvent): ExhibitionEvent {
     space_booking_installments: ids(ev.space_booking_installments),
     travel_trips: ids(ev.travel_trips),
     machine_transports: ids(ev.machine_transports),
+    food_entries: ids(ev.food_entries),
+    supply_entries: ids(ev.supply_entries),
+    other_entries: ids(ev.other_entries),
+    speaker_entries: ids(ev.speaker_entries),
     hotel_stays: ids(ev.hotel_stays?.length ? ev.hotel_stays : oldHotel).map((s) => ({ ...s, rooms: ids(s.rooms) })),
   };
 }
@@ -45,26 +54,37 @@ export const newEntryId = (list: { id?: number }[]) => Math.max(Math.floor(Date.
 
 /** Single source for event costs (planned vs actual) — used by the Analysis tab and the Excel/PDF report. */
 export function eventCostCategories(ev: ExhibitionEvent): { label: string; amount: number; planned: number }[] {
+  const sum = (list?: { amount: number }[]) => (list || []).reduce((s, e) => s + Number(e.amount || 0), 0);
   const stall = (ev.stall_vendors || []).find((v) => v.id === ev.stall_selected_vendor_id);
   const planned = plannedCategories(ev.type, ev.budget_plan || {});
   return [
-    { label: 'Space Booking', amount: Number(ev.space_booking_amount || 0) },
+    { label: ev.type === 'seminar' ? 'Seminar Booking' : 'Space Booking', amount: Number(ev.space_booking_amount || 0) },
     ...(ev.type === 'exhibition'
       ? [
           { label: 'Stall Design', amount: Number(stall?.amount || 0) },
           { label: 'Banner Design', amount: Number(ev.banner_cost || 0) },
         ]
-      : [{ label: 'Table Booking', amount: Number(ev.table_booking_total_cost || 0) }]),
+      : ev.type === 'roadshow' ? [{ label: 'Table Booking', amount: Number(ev.table_booking_total_cost || 0) }] : [{ label: 'Speaker Expense', amount: sum(ev.speaker_entries) }]),
     // travel_cost / hotel_cost hold amounts typed before trips and hotel stays existed
     { label: 'Travel', amount: Number(ev.travel_cost || 0) + (ev.travel_trips || []).reduce((s, t) => s + Number(t.amount || 0), 0) },
     { label: 'Local Travel', amount: (ev.local_travel_entries || []).reduce((s, e) => s + Number(e.amount || 0), 0) },
     ...(ev.type === 'exhibition' ? [{ label: 'Machine Transportation', amount: (ev.machine_transports || []).reduce((s, m) => s + Number(m.amount || 0), 0) }] : []),
     { label: 'Hotel & Accommodation', amount: Number(ev.hotel_cost || 0) + (ev.hotel_stays || []).reduce((s, h) => s + stayAmount(h), 0) },
     { label: 'Gifting', amount: (ev.gifting_entries || []).reduce((s, e) => s + Number(e.amount || 0) * Number(e.count || 0), 0) },
+    { label: 'Food', amount: sum(ev.food_entries) },
+    { label: 'Exhibition Supplies', amount: sum(ev.supply_entries) },
+    { label: 'Other Expense', amount: sum(ev.other_entries) },
   ].map((c, i) => ({ ...c, planned: planned[i].amount }));
 }
 
 export const eventTotalCost = (ev: ExhibitionEvent) => eventCostCategories(ev).reduce((s, c) => s + c.amount, 0);
+
+/** Same as differenceText without rupees: "12% over budget" / "8% under budget" / "On budget". */
+export function differencePercent(planned: number, actual: number): string {
+  if (!planned) return '';
+  const d = Math.round(((actual - planned) / planned) * 100);
+  return d === 0 ? 'On budget' : `${Math.abs(d)}% ${d > 0 ? 'over' : 'under'} budget`;
+}
 
 /** "₹500 over budget" / "₹500 under budget" / "On budget". */
 export function differenceText(planned: number, actual: number): string {
@@ -129,7 +149,7 @@ const colSum = (col: number, result: number): Formula => ({ formula: `SUM(${lett
 
 const eventMeta = (ev: ExhibitionEvent): [string, string][] => [
   ['Event', ev.name],
-  ['Type', ev.type === 'roadshow' ? 'Roadshow' : 'Exhibition'],
+  ['Type', EVENT_TYPE_LABEL[ev.type]],
   ['Location', ev.location],
   ['Dates', dates(ev)],
   ['Prepared on', today()],
@@ -367,7 +387,7 @@ export function eventReportDoc(ev: ExhibitionEvent, employeeName: (id: number) =
     });
   }
 
-  const title = `${ev.type === 'roadshow' ? 'Roadshow' : 'Exhibition'} Cost Report`;
+  const title = `${EVENT_TYPE_LABEL[ev.type]} Cost Report`;
   return {
     title,
     audit: { report: 'report', event_ids: [ev.id] },

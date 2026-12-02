@@ -17,45 +17,64 @@ import { Combobox } from '../components/ui/Combobox';
 import { EventAnalysis } from '../components/events/EventAnalysis';
 import { SegmentToggle } from '../components/ui/SegmentToggle';
 import { PageLayout } from '../components/layout/PageLayout';
-import { eventCostCategories, withEntryIds, newEntryId, stayAmount, stayRoomsTotal, planTotal, differenceText, eventReportDoc, downloadExcel, printPdf } from '../lib/event-costs';
+import { useCanSeeEventAmounts } from '../hooks/useCanSeeEventAmounts';
+import { EVENT_TYPE_LABEL, differencePercent, eventCostCategories, withEntryIds, newEntryId, stayAmount, stayRoomsTotal, planTotal, differenceText, eventReportDoc, downloadExcel, printPdf } from '../lib/event-costs';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
 import {
   marketingAPI, ExhibitionEvent, Installment, StallVendor,
-  BannerSource, EventType, EventUpdateInput, BudgetPlan, TravelTrip, TravelMode, HotelStay, MachineTransport, PriceSuggestion,
+  BannerSource, EventType, EventUpdateInput, BudgetPlan, TravelTrip, TravelMode, HotelStay, MachineTransport, CostEntry, PriceSuggestion,
 } from '../lib/marketing-api';
 
-const TABS_EXHIBITION = [
-  { key: 'overview', label: 'Overview' },
-  { key: 'employees', label: 'Employees' },
-  { key: 'space_booking', label: 'Space Booking' },
-  { key: 'stall_design', label: 'Stall Design' },
-  { key: 'banner_design', label: 'Banner Design' },
-  { key: 'travel', label: 'Travel & Local Travel' },
-  { key: 'machine_transport', label: 'Machine Transportation' },
-  { key: 'hotel', label: 'Hotel & Accommodation' },
-  { key: 'gifting', label: 'Gifting' },
-  { key: 'analysis', label: 'Analysis' },
+const TAB_LABELS: Record<TabKey, string> = {
+  overview: 'Overview', employees: 'Employees', space_booking: 'Space Booking', stall_design: 'Stall Design', banner_design: 'Banner Design',
+  table_booking: 'Table Booking', travel: 'Travel', machine_transport: 'Machine Transport', hotel: 'Hotel', gifting: 'Gifting',
+  food: 'Food', supplies: 'Exhibition Supplies', other_expense: 'Other Expense', seminar_booking: 'Seminar Booking', speaker: 'Speaker Expense', analysis: 'Analysis',
+};
+
+/** Two rows: these groups across the top, and the tabs of the open group under them. A group with one tab has no second row. */
+type TabGroup = { key: string; label: string; tabs: TabKey[] };
+const TAB_GROUPS_EXHIBITION: TabGroup[] = [
+  { key: 'overview', label: 'Overview', tabs: ['overview'] },
+  { key: 'booking', label: 'Booking & Design', tabs: ['space_booking', 'stall_design', 'banner_design'] },
+  { key: 'people', label: 'People', tabs: ['employees', 'travel', 'hotel'] },
+  { key: 'costs', label: 'Costs', tabs: ['machine_transport', 'food', 'supplies', 'other_expense', 'gifting'] },
+  { key: 'analysis', label: 'Analysis', tabs: ['analysis'] },
+];
+const TAB_GROUPS_ROADSHOW: TabGroup[] = [
+  { key: 'overview', label: 'Overview', tabs: ['overview'] },
+  { key: 'booking', label: 'Booking', tabs: ['space_booking', 'table_booking'] },
+  { key: 'people', label: 'People', tabs: ['employees', 'travel', 'hotel'] },
+  { key: 'costs', label: 'Costs', tabs: ['food', 'supplies', 'other_expense', 'gifting'] },
+  { key: 'analysis', label: 'Analysis', tabs: ['analysis'] },
 ];
 
-const TABS_ROADSHOW = [
-  { key: 'overview', label: 'Overview' },
-  { key: 'employees', label: 'Employees' },
-  { key: 'space_booking', label: 'Space Booking' },
-  { key: 'table_booking', label: 'Table Booking' },
-  { key: 'travel', label: 'Travel & Local Travel' },
-  { key: 'hotel', label: 'Hotel & Accommodation' },
-  { key: 'gifting', label: 'Gifting' },
-  { key: 'analysis', label: 'Analysis' },
+const TAB_GROUPS_SEMINAR: TabGroup[] = [
+  { key: 'overview', label: 'Overview', tabs: ['overview'] },
+  { key: 'booking', label: 'Seminar', tabs: ['seminar_booking', 'speaker'] },
+  { key: 'people', label: 'People', tabs: ['employees', 'travel', 'hotel'] },
+  { key: 'costs', label: 'Costs', tabs: ['food', 'supplies', 'other_expense', 'gifting'] },
+  { key: 'analysis', label: 'Analysis', tabs: ['analysis'] },
 ];
+const GROUPS_BY_TYPE = { exhibition: TAB_GROUPS_EXHIBITION, roadshow: TAB_GROUPS_ROADSHOW, seminar: TAB_GROUPS_SEMINAR } as const;
+
+/** Food, Exhibition Supplies and Other Expense: each is a list of {note, amount} with optional files. */
+const COST_KINDS = {
+  food: { label: 'Food', entries: 'food_entries', docs: 'food_documents', file: 'food_document', notePlaceholder: 'e.g. Lunch for the team' },
+  supply: { label: 'Exhibition Supplies', entries: 'supply_entries', docs: 'supply_documents', file: 'supply_document', notePlaceholder: 'e.g. Brochure stands' },
+  other: { label: 'Other Expense', entries: 'other_entries', docs: 'other_documents', file: 'other_document', notePlaceholder: 'e.g. Parking' },
+  speaker: { label: 'Speaker Expense', entries: 'speaker_entries', docs: 'speaker_documents', file: 'speaker_document', notePlaceholder: 'e.g. Keynote, travel included' },
+} as const;
+type CostKind = keyof typeof COST_KINDS;
+const COST_TAB: Record<string, CostKind> = { food: 'food', supplies: 'supply', other_expense: 'other', speaker: 'speaker' };
 
 const BANNER_SOURCE_OPTIONS: { value: BannerSource; label: string }[] = [
   { value: 'stall_vendor', label: 'From Stall Vendor' },
   { value: 'own', label: 'Own Design' },
 ];
 
-type TabKey = 'overview' | 'employees' | 'space_booking' | 'stall_design' | 'banner_design' | 'table_booking' | 'travel' | 'machine_transport' | 'hotel' | 'gifting' | 'analysis';
+type TabKey = 'overview' | 'employees' | 'space_booking' | 'stall_design' | 'banner_design' | 'table_booking' | 'travel' | 'machine_transport' | 'hotel' | 'gifting' | 'food' | 'supplies' | 'other_expense' | 'seminar_booking' | 'speaker' | 'analysis';
 
 const EDITABLE_KEYS = [
   'space_booking_vendor', 'space_booking_area', 'space_booking_rate', 'space_booking_amount', 'space_booking_installments',
@@ -66,7 +85,7 @@ const EDITABLE_KEYS = [
 ] as const;
 
 /** Files that belong to one entry (payment, trip, hotel): list name on the event. */
-const ENTRY_FILE_LISTS = { space_invoice: 'space_invoices', trip_ticket: 'trip_tickets', trip_invoice: 'trip_invoices', hotel_invoice: 'hotel_invoices', machine_document: 'machine_documents' } as const;
+const ENTRY_FILE_LISTS = { space_invoice: 'space_invoices', trip_ticket: 'trip_tickets', trip_invoice: 'trip_invoices', hotel_invoice: 'hotel_invoices', machine_document: 'machine_documents', speaker_document: 'speaker_documents', food_document: 'food_documents', supply_document: 'supply_documents', other_document: 'other_documents' } as const;
 type EntryFileType = keyof typeof ENTRY_FILE_LISTS;
 type StagedFile = { file: File; type: EntryFileType }; // picked in the popup, uploaded after the entry is saved
 const TRAVEL_MODES: { value: TravelMode; label: string }[] = [
@@ -109,6 +128,7 @@ export const EventDetailPage: React.FC = () => {
   const { showToast } = useApp();
   const canView = useAppSelector(selectHasPermission('marketing.view_events'));
   const canEdit = useAppSelector(selectHasPermission('marketing.edit_events'));
+  const showMoney = useCanSeeEventAmounts();
   // Saved hotel and gift prices (Events > Price Book), offered while filling a hotel or gift so nobody types them twice
   const [priceBook, setPriceBook] = useState<PriceSuggestion[]>([]);
   useEffect(() => {
@@ -119,7 +139,10 @@ export const EventDetailPage: React.FC = () => {
   // the open tab lives in the address (?tab=hotel), so a refresh or a shared link stays on it
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab') === 'local_travel' ? 'travel' : searchParams.get('tab'); // old link
-  const activeTab: TabKey = (event?.type === 'roadshow' ? TABS_ROADSHOW : TABS_EXHIBITION).some((t) => t.key === tabParam) ? (tabParam as TabKey) : 'overview';
+  const groups = (GROUPS_BY_TYPE[event?.type ?? 'exhibition'])
+    .map((g) => ({ ...g, tabs: g.tabs.filter((t) => showMoney || t !== 'analysis') })) // Analysis needs the amounts permission
+    .filter((g) => g.tabs.length > 0);
+  const activeTab: TabKey = groups.some((g) => g.tabs.includes(tabParam as TabKey)) ? (tabParam as TabKey) : 'overview';
   const setActiveTab = (key: TabKey) => setSearchParams((prev) => {
     const next = new URLSearchParams(prev);
     if (key === 'overview') next.delete('tab'); else next.set('tab', key);
@@ -134,7 +157,8 @@ export const EventDetailPage: React.FC = () => {
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [tripDraft, setTripDraft] = useState<{ index: number | null; data: TravelTrip; staged: StagedFile[] } | null>(null);
   const [stayDraft, setStayDraft] = useState<{ index: number | null; data: HotelStay; staged: StagedFile[] } | null>(null);
-  const [removeEntry, setRemoveEntry] = useState<{ kind: 'trip' | 'hotel' | 'machine'; index: number } | null>(null);
+  const [removeEntry, setRemoveEntry] = useState<{ kind: 'trip' | 'hotel' | 'machine' | CostKind; index: number } | null>(null);
+  const [costDraft, setCostDraft] = useState<{ kind: CostKind; index: number | null; data: CostEntry; staged: StagedFile[] } | null>(null);
   const [machineDraft, setMachineDraft] = useState<{ index: number | null; data: MachineTransport; staged: StagedFile[] } | null>(null);
   const [invoiceToRemove, setInvoiceToRemove] = useState<{ id: number; file_name: string } | null>(null);
   const [vendorModalOpen, setVendorModalOpen] = useState(false);
@@ -360,7 +384,7 @@ export const EventDetailPage: React.FC = () => {
     try {
       await marketingAPI.deleteEventFile(event.id, fileId);
       const keep = <T extends { id: number }>(list?: T[]) => (list || []).filter((f) => f.id !== fileId);
-      setEvent((prev) => prev && { ...prev, space_invoices: keep(prev.space_invoices), trip_tickets: keep(prev.trip_tickets), trip_invoices: keep(prev.trip_invoices), hotel_invoices: keep(prev.hotel_invoices), machine_documents: keep(prev.machine_documents) });
+      setEvent((prev) => prev && { ...prev, space_invoices: keep(prev.space_invoices), trip_tickets: keep(prev.trip_tickets), trip_invoices: keep(prev.trip_invoices), hotel_invoices: keep(prev.hotel_invoices), machine_documents: keep(prev.machine_documents), food_documents: keep(prev.food_documents), supply_documents: keep(prev.supply_documents), other_documents: keep(prev.other_documents), speaker_documents: keep(prev.speaker_documents) });
       showToast('File removed', 'success');
     } catch (error: any) {
       showToast(error.message || 'Failed to remove file', 'error');
@@ -424,7 +448,6 @@ export const EventDetailPage: React.FC = () => {
       ))}
     </div>
   );
-  const tabs = event?.type === 'roadshow' ? TABS_ROADSHOW : TABS_EXHIBITION;
 
   if (loading || !event) {
     return (
@@ -456,7 +479,7 @@ export const EventDetailPage: React.FC = () => {
           </div>
           <div>
             <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Type</p>
-            <Badge variant={event.type === 'exhibition' ? 'success' : 'default'} className="mt-1">{event.type === 'exhibition' ? 'Exhibition' : 'Roadshow'}</Badge>
+            <Badge variant={event.type === 'exhibition' ? 'success' : 'default'} className="mt-1">{EVENT_TYPE_LABEL[event.type]}</Badge>
           </div>
           <div>
             <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Status</p>
@@ -479,8 +502,8 @@ export const EventDetailPage: React.FC = () => {
     <div className="space-y-4">
       <Card>
         <div className="grid grid-cols-2 gap-4">
-          <Input label={event.type === 'roadshow' ? 'Roadshow Name' : 'Exhibition Name'} value={event.name} disabled />
-          <CurrencyInput label="Amount Finalized (₹)" value={event.space_booking_amount ? String(event.space_booking_amount) : ''} onChange={(raw) =>
+          <Input label={`${EVENT_TYPE_LABEL[event.type]} Name`} value={event.name} disabled />
+          <CurrencyInput label={`${event.type === 'seminar' ? 'Seminar' : 'Space'} booking cost (₹)`} hint="Total finalised with the venue" value={event.space_booking_amount ? String(event.space_booking_amount) : ''} onChange={(raw) =>
           // area and price belong to the Budget Plan; clearing them stops the server recalculating this amount
           setEvent({ ...event, space_booking_amount: Number(raw || 0), space_booking_area: 0, space_booking_rate: 0 })
         } disabled={isEnded || !canEdit} placeholder="0" />
@@ -650,7 +673,7 @@ export const EventDetailPage: React.FC = () => {
                 </div>
 
                 <div className="mb-3 max-w-xs">
-                  <label className="block text-xs font-medium text-slate-600 mb-1">Amount spent (₹)</label>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">Vendor cost (₹) <span className="font-normal text-slate-400">· what this vendor charged</span></label>
                   <CurrencyInput
                     value={vendor.amount ? String(vendor.amount) : ''}
                     onChange={(raw) => setEvent({
@@ -714,7 +737,7 @@ export const EventDetailPage: React.FC = () => {
     <div className="space-y-4">
       <Card>
         <div className="mb-4 max-w-xs">
-          <label className="block text-sm font-medium text-slate-700 mb-2">Banner cost (₹)</label>
+          <label className="block text-sm font-medium text-slate-700 mb-2">Banner cost (₹) <span className="font-normal text-slate-400">· what you paid for the banner</span></label>
           <CurrencyInput
             value={event.banner_cost ? String(event.banner_cost) : ''}
             onChange={(raw) => setEvent({ ...event, banner_cost: Number(raw || 0) })}
@@ -765,7 +788,7 @@ export const EventDetailPage: React.FC = () => {
       <Card>
         <div className="grid grid-cols-2 gap-4">
           <Input label="Venue" value={event.table_booking_venue || ''} onChange={(e) => setEvent({ ...event, table_booking_venue: e.target.value })} disabled={isEnded || !canEdit} placeholder="Venue name..." />
-          <CurrencyInput label="Amount spent (₹)" value={event.table_booking_total_cost ? String(event.table_booking_total_cost) : ''} onChange={(raw) => {
+          <CurrencyInput label="Table cost (₹)" hint="Total spent on tables" value={event.table_booking_total_cost ? String(event.table_booking_total_cost) : ''} onChange={(raw) => {
             const spent = Number(raw || 0); // ponytail: stored as 1 table x amount, the server multiplies them
             setEvent({ ...event, table_booking_count: spent ? 1 : 0, table_booking_cost_per_table: spent, table_booking_total_cost: spent });
           }} disabled={isEnded || !canEdit} placeholder="0" />
@@ -849,16 +872,66 @@ export const EventDetailPage: React.FC = () => {
   };
 
   // ---- machine transportation
+  const machinesOf = (m: MachineTransport) => m.machines ?? (m.machine ? [m.machine] : []);
   const patchMachine = (patch: Partial<MachineTransport>) => setMachineDraft((d) => d && { ...d, data: { ...d.data, ...patch } });
   const saveMachine = async () => {
     if (!machineDraft) return;
     const { index, data, staged } = machineDraft;
     const id = data.id ?? newEntryId(machines);
-    const entry = { ...data, id };
+    const { machine: _legacy, ...rest } = data;
+    const entry = { ...rest, machines: (data.machines || []).map((x) => x.trim()).filter(Boolean), id };
     const list = index === null ? [...machines, entry] : machines.map((m, k) => (k === index ? entry : m));
     if (!(await updateField({ machine_transports: list }))) return;
     setMachineDraft(null);
     for (const f of staged) await handleFileUpload(f.type, f.file, undefined, id);
+  };
+
+  // ---- food / exhibition supplies / other expense (same shape, one popup)
+  const patchCost = (patch: Partial<CostEntry>) => setCostDraft((d) => d && { ...d, data: { ...d.data, ...patch } });
+  const saveCost = async () => {
+    if (!costDraft) return;
+    const { kind, index, data, staged } = costDraft;
+    const c = COST_KINDS[kind];
+    const list = event[c.entries] || [];
+    const id = data.id ?? newEntryId(list);
+    const entry = { ...data, id };
+    const next = index === null ? [...list, entry] : list.map((e, k) => (k === index ? entry : e));
+    if (!(await updateField({ [c.entries]: next } as EventUpdateInput))) return;
+    setCostDraft(null);
+    for (const f of staged) await handleFileUpload(f.type, f.file, undefined, id);
+  };
+  const costEntriesTab = (kind: CostKind) => {
+    const c = COST_KINDS[kind];
+    const list = event[c.entries] || [];
+    return (
+      <Card>
+        <div className="flex items-center justify-between mb-3">
+          <h3 className="font-bold text-slate-900">{c.label}</h3>
+          {editable && (
+            <Button size="sm" variant="outline" leftIcon={<Plus size={12} />} onClick={() => setCostDraft({ kind, index: null, data: { note: '', amount: 0 }, staged: [] })}>
+              Add Entry
+            </Button>
+          )}
+        </div>
+        {list.length === 0 ? <p className="text-sm text-slate-400">No entries added yet.</p> : (
+          <div className="space-y-2">
+            {list.map((e, i) => (
+              <div key={e.id ?? i} className="flex items-start justify-between gap-3 p-3 bg-white rounded-lg border border-slate-200">
+                <div className="min-w-0 space-y-1">
+                  <p className="text-sm font-semibold text-slate-900">{kind === 'speaker' ? (e.name || 'Unnamed speaker') : (e.note || 'No note')}{kind === 'speaker' && e.note && <span className="font-normal text-slate-600"> · {e.note}</span>}</p>
+                  <div className="flex flex-wrap gap-1.5">{savedFiles(event[c.docs], e.id, 'File')}</div>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <strong className="text-sm text-slate-900 tabular-nums">{rupees(Number(e.amount || 0))}</strong>
+                  {rowButtons(() => setCostDraft({ kind, index: i, data: { ...e }, staged: [] }), () => setRemoveEntry({ kind, index: i }), c.label)}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        {uploadIndicator}
+      </Card>
+    );
   };
 
   // ---- hotels
@@ -880,7 +953,12 @@ export const EventDetailPage: React.FC = () => {
   };
 
   /** Files that belong to the trip / hotel being deleted. */
-  const entryFiles = (kind: 'trip' | 'hotel' | 'machine', index: number) => {
+  const entryFiles = (kind: 'trip' | 'hotel' | 'machine' | CostKind, index: number) => {
+    if (kind in COST_KINDS) {
+      const c = COST_KINDS[kind as CostKind];
+      const id = (event[c.entries] || [])[index]?.id;
+      return (event[c.docs] || []).filter((f) => f.entry_index === id);
+    }
     const id = (kind === 'trip' ? trips[index] : kind === 'machine' ? machines[index] : stays[index])?.id;
     const lists = kind === 'trip' ? [event.trip_tickets, event.trip_invoices] : kind === 'machine' ? [event.machine_documents] : [event.hotel_invoices];
     return lists.flatMap((l) => (l || []).filter((f) => f.entry_index === id));
@@ -889,7 +967,9 @@ export const EventDetailPage: React.FC = () => {
     if (!removeEntry) return '';
     const { kind, index } = removeEntry;
     const n = entryFiles(kind, index).length;
-    const what = kind === 'machine'
+    const what = kind in COST_KINDS
+      ? (() => { const e = (event[COST_KINDS[kind as CostKind].entries] || [])[index]; return [(kind === 'speaker' ? e?.name : e?.note) || 'No entry', rupees(Number(e?.amount || 0))].join(' · '); })()
+      : kind === 'machine'
       ? (() => { const m = machines[index]; return [m?.machine || 'Unnamed machine', m?.from || m?.to ? `${m?.from || '?'} → ${m?.to || '?'}` : '', rupees(Number(m?.amount || 0))].filter(Boolean).join(' · '); })()
       : kind === 'trip'
       ? (() => { const t = trips[index]; return [TRAVEL_MODES.find((m) => m.value === t?.mode)?.label || 'Trip', t?.from || t?.to ? `${t?.from || '?'} → ${t?.to || '?'}` : '', shortDate(t?.date || ''), rupees(Number(t?.amount || 0))].filter(Boolean).join(' · '); })()
@@ -902,12 +982,14 @@ export const EventDetailPage: React.FC = () => {
     const { kind, index } = removeEntry;
     const files = entryFiles(kind, index);
     setRemoveEntry(null);
-    const saved = await updateField(kind === 'trip' ? { travel_trips: trips.filter((_, k) => k !== index) } : kind === 'machine' ? { machine_transports: machines.filter((_, k) => k !== index) } : { hotel_stays: stays.filter((_, k) => k !== index) });
+    const saved = await updateField(kind in COST_KINDS
+      ? ({ [COST_KINDS[kind as CostKind].entries]: (event[COST_KINDS[kind as CostKind].entries] || []).filter((_, k) => k !== index) } as EventUpdateInput)
+      : kind === 'trip' ? { travel_trips: trips.filter((_, k) => k !== index) } : kind === 'machine' ? { machine_transports: machines.filter((_, k) => k !== index) } : { hotel_stays: stays.filter((_, k) => k !== index) });
     if (!saved) return;
     for (const f of files) { try { await marketingAPI.deleteEventFile(event.id, f.id); } catch { showToast(`Could not delete ${f.file_name}`, 'error'); } }
     const gone = new Set(files.map((f) => f.id));
     const keep = <T extends { id: number }>(l?: T[]) => (l || []).filter((f) => !gone.has(f.id));
-    setEvent((prev) => prev && { ...prev, trip_tickets: keep(prev.trip_tickets), trip_invoices: keep(prev.trip_invoices), hotel_invoices: keep(prev.hotel_invoices), machine_documents: keep(prev.machine_documents) });
+    setEvent((prev) => prev && { ...prev, trip_tickets: keep(prev.trip_tickets), trip_invoices: keep(prev.trip_invoices), hotel_invoices: keep(prev.hotel_invoices), machine_documents: keep(prev.machine_documents), food_documents: keep(prev.food_documents), supply_documents: keep(prev.supply_documents), other_documents: keep(prev.other_documents), speaker_documents: keep(prev.speaker_documents) });
   };
 
   const unsaved = Object.keys(pendingChanges(savedRef.current, event)).length > 0;
@@ -924,25 +1006,28 @@ export const EventDetailPage: React.FC = () => {
         <h3 className="font-bold text-slate-900">Machine Transportation</h3>
         {editable && (
           <Button size="sm" variant="outline" leftIcon={<Plus size={12} />}
-            onClick={() => setMachineDraft({ index: null, data: { machine: '', from: '', to: '', amount: 0 }, staged: [] })}>
-            Add Machine
+            onClick={() => setMachineDraft({ index: null, data: { vehicle: '', vehicle_number: '', machines: [''], from: '', to: '', amount: 0 }, staged: [] })}>
+            Add Vehicle
           </Button>
         )}
       </div>
-      {machines.length === 0 ? <p className="text-sm text-slate-400">No machines added yet.</p> : (
+      {machines.length === 0 ? <p className="text-sm text-slate-400">No vehicles added yet.</p> : (
         <div className="space-y-2">
           {machines.map((m, i) => (
             <div key={m.id ?? i} className="flex items-start justify-between gap-3 p-3 bg-white rounded-lg border border-slate-200">
               <div className="min-w-0 space-y-1">
                 <p className="text-sm font-semibold text-slate-900">
-                  {m.machine || 'Unnamed machine'}
+                  {[m.vehicle, m.vehicle_number].filter(Boolean).join(' · ') || 'Vehicle'}
                   {(m.from || m.to) && <span className="font-normal text-slate-700"> · {m.from || '?'} → {m.to || '?'}</span>}
                 </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {machinesOf(m).map((x, k) => <span key={k} className="px-2 py-0.5 text-xs rounded-full bg-slate-100 text-slate-700">{x}</span>)}
+                </div>
                 <div className="flex flex-wrap gap-1.5">{savedFiles(event.machine_documents, m.id, 'File')}</div>
               </div>
               <div className="flex items-center gap-3 shrink-0">
                 <strong className="text-sm text-slate-900 tabular-nums">{rupees(Number(m.amount || 0))}</strong>
-                {rowButtons(() => setMachineDraft({ index: i, data: { ...m }, staged: [] }), () => setRemoveEntry({ kind: 'machine', index: i }), 'machine')}
+                {rowButtons(() => setMachineDraft({ index: i, data: { ...m, machines: machinesOf(m) }, staged: [] }), () => setRemoveEntry({ kind: 'machine', index: i }), 'machine')}
               </div>
             </div>
           ))}
@@ -955,7 +1040,7 @@ export const EventDetailPage: React.FC = () => {
   const travelTab = (
     <Card>
       <h3 className="font-bold text-slate-900 mb-4">Travel</h3>
-      <div className="max-w-sm">
+      {event.type === 'exhibition' && <div className="max-w-sm">
         <Input label="Days Before Exhibition (for production team)" type="text" value={event.travel_days_before ? String(event.travel_days_before) : ''} onChange={(e) => setEvent({ ...event, travel_days_before: parseInt(e.target.value.replace(/\D/g, '')) || 0 })} disabled={!editable} placeholder="e.g., 2" />
         {event.travel_days_before > 0 && event.start_date && (
           <p className="text-xs text-slate-500 mt-1">
@@ -970,7 +1055,7 @@ export const EventDetailPage: React.FC = () => {
             {' '}(departure day).
           </p>
         )}
-      </div>
+      </div>}
 
       <div className="mt-5 flex items-center justify-between mb-3">
         <label className="text-sm font-semibold text-slate-700">Trips</label>
@@ -1012,7 +1097,7 @@ export const EventDetailPage: React.FC = () => {
           <p className="text-xs font-semibold text-amber-800">Added before trips existed</p>
           {(Number(event.travel_cost) > 0 || Number(savedRef.current?.travel_cost) > 0) && (
             <div className="max-w-xs">
-              <CurrencyInput label="Earlier travel (and hotel) amount (₹)" value={event.travel_cost ? String(event.travel_cost) : ''} onChange={(raw) => setEvent({ ...event, travel_cost: raw ? parseFloat(raw) : 0 })} disabled={!editable} />
+              <CurrencyInput label="Old travel cost (₹)" hint="Typed before trips existed. Add new trips in the list below" value={event.travel_cost ? String(event.travel_cost) : ''} onChange={(raw) => setEvent({ ...event, travel_cost: raw ? parseFloat(raw) : 0 })} disabled={!editable} />
               <p className="text-[11px] text-slate-500 mt-1">Counted under Travel. Enter your trips above, then clear this and Save to avoid counting twice.</p>
             </div>
           )}
@@ -1073,7 +1158,7 @@ export const EventDetailPage: React.FC = () => {
 
       {(Number(event.hotel_cost) > 0 || Number(savedRef.current?.hotel_cost) > 0) && (
         <div className="mt-5 p-3 rounded-lg border border-amber-200 bg-amber-50/60 max-w-xs">
-          <CurrencyInput label="Earlier hotel amount (₹)" value={event.hotel_cost ? String(event.hotel_cost) : ''} onChange={(raw) => setEvent({ ...event, hotel_cost: raw ? parseFloat(raw) : 0 })} disabled={!editable} />
+          <CurrencyInput label="Old hotel cost (₹)" hint="Typed before hotels existed. Add new hotels in the list below" value={event.hotel_cost ? String(event.hotel_cost) : ''} onChange={(raw) => setEvent({ ...event, hotel_cost: raw ? parseFloat(raw) : 0 })} disabled={!editable} />
           <p className="text-[11px] text-slate-500 mt-1">Added before hotel stays existed. Clear it, then Save, once you enter the hotel above.</p>
         </div>
       )}
@@ -1387,14 +1472,14 @@ export const EventDetailPage: React.FC = () => {
   const analysisTab = (
     <div className="space-y-4">
       <Card>
-        <div className="flex justify-end gap-2 mb-4">
+        {showMoney && <div className="flex justify-end gap-2 mb-4">
           <Button size="sm" variant="outline" onClick={() => downloadExcel(eventReportDoc(event, (empId) => employeeCacheRef.current.get(empId) || `Employee #${empId}`)).catch(() => showToast('Could not create the Excel file', 'error'))} leftIcon={<FileDown size={14} />}>
             Excel report
           </Button>
           <Button size="sm" variant="outline" onClick={() => { if (!printPdf(eventReportDoc(event, (empId) => employeeCacheRef.current.get(empId) || `Employee #${empId}`))) showToast('Allow pop-ups to create the PDF', 'error'); }} leftIcon={<FileText size={14} />}>
             PDF report
           </Button>
-        </div>
+        </div>}
 
         <EventAnalysis event={event} attribution={attribution} isEnded={isEnded} />
 
@@ -1404,8 +1489,8 @@ export const EventDetailPage: React.FC = () => {
             <thead>
               <tr className="bg-slate-50">
                 <th className="text-left px-4 py-3 font-semibold text-slate-600">Category</th>
-                {hasPlan && <th className="text-right px-4 py-3 font-semibold text-slate-600">Planned</th>}
-                <th className="text-right px-4 py-3 font-semibold text-slate-600">{hasPlan ? 'Actual' : 'Spent'}</th>
+                {showMoney && hasPlan && <th className="text-right px-4 py-3 font-semibold text-slate-600">Planned</th>}
+                {showMoney && <th className="text-right px-4 py-3 font-semibold text-slate-600">{hasPlan ? 'Actual' : 'Spent'}</th>}
                 <th className="text-right px-4 py-3 font-semibold text-slate-600">{hasPlan ? 'Difference' : hasPlannedBudget ? '% of Budget' : '% of Total'}</th>
               </tr>
             </thead>
@@ -1413,10 +1498,10 @@ export const EventDetailPage: React.FC = () => {
               {expenseCategories.map((cat) => (
                 <tr key={cat.label}>
                   <td className="px-4 py-3 text-slate-700">{cat.label}</td>
-                  {hasPlan && <td className="px-4 py-3 text-right text-slate-600">₹{cat.planned.toLocaleString('en-IN')}</td>}
-                  <td className="px-4 py-3 text-right font-medium text-slate-900">₹{cat.amount.toLocaleString('en-IN')}</td>
+                  {showMoney && hasPlan && <td className="px-4 py-3 text-right text-slate-600">₹{cat.planned.toLocaleString('en-IN')}</td>}
+                  {showMoney && <td className="px-4 py-3 text-right font-medium text-slate-900">₹{cat.amount.toLocaleString('en-IN')}</td>}
                   <td className={`px-4 py-3 text-right ${hasPlan && cat.amount > cat.planned ? 'text-rose-600 font-semibold' : 'text-slate-600'}`}>
-                    {hasPlan ? differenceText(cat.planned, cat.amount) : percentOf(cat.amount)}
+                    {hasPlan ? (showMoney ? differenceText : differencePercent)(cat.planned, cat.amount) : percentOf(cat.amount)}
                   </td>
                 </tr>
               ))}
@@ -1424,10 +1509,10 @@ export const EventDetailPage: React.FC = () => {
             <tfoot className="bg-slate-50 font-semibold">
               <tr>
                 <td className="px-4 py-3 text-slate-800">Total</td>
-                {hasPlan && <td className="px-4 py-3 text-right text-slate-900">₹{Number(event.budget).toLocaleString('en-IN')}</td>}
-                <td className="px-4 py-3 text-right text-slate-900">₹{totalSpent.toLocaleString('en-IN')}</td>
+                {showMoney && hasPlan && <td className="px-4 py-3 text-right text-slate-900">₹{Number(event.budget).toLocaleString('en-IN')}</td>}
+                {showMoney && <td className="px-4 py-3 text-right text-slate-900">₹{totalSpent.toLocaleString('en-IN')}</td>}
                 <td className="px-4 py-3 text-right text-slate-600">
-                  {hasPlan ? differenceText(Number(event.budget), totalSpent) : percentOf(totalSpent)}
+                  {hasPlan ? (showMoney ? differenceText : differencePercent)(Number(event.budget), totalSpent) : percentOf(totalSpent)}
                 </td>
               </tr>
             </tfoot>
@@ -1561,14 +1646,20 @@ export const EventDetailPage: React.FC = () => {
 
   const costTab: Partial<Record<TabKey, string>> = {
     space_booking: 'Space Booking', stall_design: 'Stall Design', banner_design: 'Banner Design', table_booking: 'Table Booking',
-    travel: 'Travel', machine_transport: 'Machine Transportation', hotel: 'Hotel & Accommodation', gifting: 'Gifting',
+    travel: 'Travel', machine_transport: 'Machine Transportation', hotel: 'Hotel & Accommodation', gifting: 'Gifting', seminar_booking: 'Seminar Booking', speaker: 'Speaker Expense',
+    food: 'Food', supplies: 'Exhibition Supplies', other_expense: 'Other Expense',
   };
   const tabCost = eventCostCategories(event).find((c) => c.label === costTab[activeTab]);
   const plan = event.budget_plan;
   const planDetail = activeTab === 'space_booking' && plan?.space_area && plan?.space_rate
     ? `${plan.space_area} sq m × ₹${Number(plan.space_rate).toLocaleString('en-IN')}`
     : activeTab === 'travel' && plan?.people ? `${plan.people} ${plan.people === 1 ? 'person' : 'people'}` : '';
-  const budgetStrip = tabCost && (
+  const budgetStrip = tabCost && (!showMoney ? (tabCost.planned > 0 ? (
+    <div className="mb-4 rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-3 text-sm text-slate-600">
+      <strong className={tabCost.amount > tabCost.planned ? 'text-red-600' : 'text-slate-900'}>{Math.round((tabCost.amount / tabCost.planned) * 100)}% of budget used</strong>
+      {tabCost.amount > 0 && <span> · {differencePercent(tabCost.planned, tabCost.amount)}</span>}
+    </div>
+  ) : null) : (
     <div className="mb-4 flex flex-wrap items-center gap-x-8 gap-y-1 rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-3 text-sm text-slate-600">
       <span>Budget: <strong className="text-slate-900">{tabCost.planned ? `₹${tabCost.planned.toLocaleString('en-IN')}` : 'Not set'}</strong>{planDetail && ` (${planDetail})`}</span>
       <span>Spent: <strong className="text-slate-900">₹{tabCost.amount.toLocaleString('en-IN')}</strong></span>
@@ -1576,7 +1667,7 @@ export const EventDetailPage: React.FC = () => {
         <strong className={tabCost.amount > tabCost.planned ? 'text-red-600' : 'text-emerald-700'}>{differenceText(tabCost.planned, tabCost.amount)}</strong>
       )}
     </div>
-  );
+  ));
 
   const renderTab = () => {
     switch (activeTab) {
@@ -1590,6 +1681,8 @@ export const EventDetailPage: React.FC = () => {
       case 'machine_transport': return machineTab;
       case 'hotel': return hotelTab;
       case 'gifting': return giftingTab;
+      case 'seminar_booking': return spaceBookingTab;
+      case 'food': case 'supplies': case 'other_expense': case 'speaker': return costEntriesTab(COST_TAB[activeTab]);
       case 'analysis': return analysisTab;
       default: return overviewTab;
     }
@@ -1622,22 +1715,30 @@ export const EventDetailPage: React.FC = () => {
       }
     >
       <div className="space-y-4">
-        <div className="flex items-center gap-2 border-b border-slate-200 pb-2 overflow-x-auto">
-          {tabs.map((tab) => (
-            <button
-              key={tab.key}
-              onClick={() => switchTab(tab.key as TabKey)}
-              className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors whitespace-nowrap ${
-                activeTab === tab.key
-                  ? 'bg-blue-50 text-blue-700 font-semibold'
-                  : 'text-slate-500 hover:text-slate-800 hover:bg-slate-50'
-              }`}
-            >
-              {tab.label}
-            </button>
+        <nav className="flex items-end overflow-x-auto border-b border-slate-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Event sections">
+          {groups.map((g, gi) => (
+            <div key={g.key} className={`shrink-0 flex flex-col ${gi > 0 ? 'ml-3 pl-3 border-l border-slate-200' : ''}`}>
+              <span className="px-3 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 h-4">{g.tabs.length > 1 ? g.label : ''}</span>
+              <div className="flex">
+                {g.tabs.map((t) => {
+                  const open = activeTab === t;
+                  return (
+                    <button
+                      key={t}
+                      onClick={() => switchTab(t)}
+                      aria-current={open ? 'page' : undefined}
+                      className={`px-3 py-2.5 text-sm whitespace-nowrap cursor-pointer transition-colors border-b-2 -mb-px ${
+                        open ? 'border-blue-600 text-blue-700 font-semibold' : 'border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'
+                      }`}
+                    >
+                      {TAB_LABELS[t]}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           ))}
-        </div>
-
+        </nav>
         {budgetStrip}
         {renderTab()}
       </div>
@@ -1668,8 +1769,9 @@ export const EventDetailPage: React.FC = () => {
         }
       >
         <div>
-          <label className="block text-sm font-medium text-slate-700 mb-2">Vendor Name</label>
           <Input
+            label="Vendor Name"
+            required
             type="text"
             value={newVendorName}
             onChange={(e) => setNewVendorName(e.target.value)}
@@ -1700,7 +1802,7 @@ export const EventDetailPage: React.FC = () => {
               <Input label="From (optional)" value={tripDraft.data.from || ''} onChange={(e) => patchTrip({ from: e.target.value })} placeholder="e.g. Nashik" />
               <Input label="To (optional)" value={tripDraft.data.to || ''} onChange={(e) => patchTrip({ to: e.target.value })} placeholder="e.g. Pune" />
               <DatePicker label="Date" required value={tripDraft.data.date || ''} onChange={(v) => patchTrip({ date: v || '' })} placeholder="Select date" />
-              <CurrencyInput label="Amount (₹)" required value={tripDraft.data.amount ? String(tripDraft.data.amount) : ''} onChange={(raw) => patchTrip({ amount: raw ? parseFloat(raw) : 0 })} placeholder="0" />
+              <CurrencyInput label="Ticket cost (₹)" hint="Total for this trip" required value={tripDraft.data.amount ? String(tripDraft.data.amount) : ''} onChange={(raw) => patchTrip({ amount: raw ? parseFloat(raw) : 0 })} placeholder="0" />
             </div>
             <div>
               <span className={lbl}>Who is travelling?</span>
@@ -1720,24 +1822,62 @@ export const EventDetailPage: React.FC = () => {
       </Modal>
 
       <Modal
+        isOpen={costDraft !== null}
+        onClose={() => setCostDraft(null)}
+        title={costDraft ? `${costDraft.index === null ? 'Add' : 'Edit'} ${COST_KINDS[costDraft.kind].label}` : ''}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setCostDraft(null)}>Cancel</Button>
+            <Button onClick={saveCost} disabled={saving || !(costDraft?.kind === 'speaker' ? costDraft.data.name?.trim() : costDraft?.data.note?.trim()) || !Number(costDraft?.data.amount)} leftIcon={<Save size={14} />}>{saving ? 'Saving...' : 'Save'}</Button>
+          </>
+        }
+      >
+        {costDraft && (
+          <div className="space-y-4">
+            {costDraft.kind === 'speaker' && <Input label="Speaker name" required value={costDraft.data.name || ''} onChange={(e) => patchCost({ name: e.target.value })} placeholder="e.g. Dr. Rao" />}
+            <Input label={costDraft.kind === 'speaker' ? 'Note (optional)' : 'Note'} required={costDraft.kind !== 'speaker'} value={costDraft.data.note || ''} onChange={(e) => patchCost({ note: e.target.value })} placeholder={COST_KINDS[costDraft.kind].notePlaceholder} />
+            <CurrencyInput label={costDraft.kind === 'speaker' ? "Speaker fee (₹)" : "Amount (₹)"} required value={costDraft.data.amount ? String(costDraft.data.amount) : ''} onChange={(raw) => patchCost({ amount: Number(raw) || 0 })} />
+            <div className="space-y-2">
+              <span className={lbl}>Bills and files (optional, as many as you need)</span>
+              <div className="flex flex-wrap gap-1.5">{savedFiles(event[COST_KINDS[costDraft.kind].docs], costDraft.data.id, 'File', true)}</div>
+              {stagePicker(COST_KINDS[costDraft.kind].file, 'Add files', costDraft.staged, (l) => setCostDraft((d) => d && { ...d, staged: l }))}
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <Modal
         isOpen={machineDraft !== null}
         onClose={() => setMachineDraft(null)}
-        title={machineDraft?.index === null ? 'Add Machine' : 'Edit Machine'}
+        title={machineDraft?.index === null ? 'Add Vehicle' : 'Edit Vehicle'}
         footer={
           <>
             <Button variant="outline" onClick={() => setMachineDraft(null)}>Cancel</Button>
-            <Button onClick={saveMachine} disabled={saving || !machineDraft?.data.machine?.trim() || !Number(machineDraft?.data.amount)} leftIcon={<Save size={14} />}>{saving ? 'Saving...' : 'Save'}</Button>
+            <Button onClick={saveMachine} disabled={saving || !machineDraft?.data.vehicle_number?.trim() || !(machineDraft?.data.machines || []).some((x) => x.trim()) || !Number(machineDraft?.data.amount)} leftIcon={<Save size={14} />}>{saving ? 'Saving...' : 'Save'}</Button>
           </>
         }
       >
         {machineDraft && (
           <div className="space-y-4">
-            <Input label="Machine" required value={machineDraft.data.machine || ''} onChange={(e) => patchMachine({ machine: e.target.value })} placeholder="e.g. CNC Lathe XL-200" />
+            <div className="grid grid-cols-2 gap-4">
+              <Input label="Vehicle" value={machineDraft.data.vehicle || ''} onChange={(e) => patchMachine({ vehicle: e.target.value })} placeholder="e.g. Truck" />
+              <Input label="Vehicle Number" required value={machineDraft.data.vehicle_number || ''} onChange={(e) => patchMachine({ vehicle_number: e.target.value })} placeholder="e.g. MH12 AB 1234" />
+            </div>
+            <div className="space-y-2">
+              <span className={lbl}>Machines in this vehicle</span>
+              {(machineDraft.data.machines || []).map((x, k) => (
+                <div key={k} className="flex items-center gap-2">
+                  <div className="flex-1"><Input value={x} onChange={(e) => patchMachine({ machines: (machineDraft.data.machines || []).map((y, n) => (n === k ? e.target.value : y)) })} placeholder="e.g. CNC Lathe XL-200" /></div>
+                  <button type="button" onClick={() => patchMachine({ machines: (machineDraft.data.machines || []).filter((_, n) => n !== k) })} className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md" aria-label="Remove machine"><Trash2 size={14} /></button>
+                </div>
+              ))}
+              <Button size="sm" variant="outline" leftIcon={<Plus size={12} />} onClick={() => patchMachine({ machines: [...(machineDraft.data.machines || []), ''] })}>Add machine</Button>
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <Input label="From (optional)" value={machineDraft.data.from || ''} onChange={(e) => patchMachine({ from: e.target.value })} placeholder="e.g. Nashik" />
               <Input label="To (optional)" value={machineDraft.data.to || ''} onChange={(e) => patchMachine({ to: e.target.value })} placeholder="e.g. Pune" />
             </div>
-            <CurrencyInput label="Amount (₹)" required value={machineDraft.data.amount ? String(machineDraft.data.amount) : ''} onChange={(raw) => patchMachine({ amount: Number(raw) || 0 })} />
+            <CurrencyInput label="Transport cost (₹)" hint="Total for this vehicle" required value={machineDraft.data.amount ? String(machineDraft.data.amount) : ''} onChange={(raw) => patchMachine({ amount: Number(raw) || 0 })} />
             <div className="space-y-2">
               <span className={lbl}>Files (optional, as many as you need)</span>
               <div className="flex flex-wrap gap-1.5">{savedFiles(event.machine_documents, machineDraft.data.id, 'File', true)}</div>
@@ -1800,7 +1940,7 @@ export const EventDetailPage: React.FC = () => {
                               onClick={() => patchRoom(r, { rate: hit.price })}>Saved price for {people} {people === 1 ? 'person' : 'people'}: ₹{Math.round(hit.price).toLocaleString('en-IN')} per night. Click to use it</button>
                           ) : null;
                         })()}
-                        <Input label="Nights" value={room.nights ? String(room.nights) : ''} onChange={(e) => patchRoom(r, { nights: parseInt(e.target.value.replace(/\D/g, '')) || 0 })} placeholder="0" />
+                        <Input label="Number of nights" value={room.nights ? String(room.nights) : ''} onChange={(e) => patchRoom(r, { nights: parseInt(e.target.value.replace(/\D/g, '')) || 0 })} placeholder="0" />
                         <p className="col-span-2 sm:col-span-1 pb-2 text-sm text-slate-600">Room total: <strong className="text-slate-900">{rupees(Number(room.rate || 0) * Number(room.nights || 0))}</strong></p>
                       </div>
                       <div>
@@ -1814,7 +1954,7 @@ export const EventDetailPage: React.FC = () => {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-              <CurrencyInput label="Final billed amount (₹)" value={stayDraft.data.final_amount ? String(stayDraft.data.final_amount) : ''} onChange={(raw) => patchStayDraft({ final_amount: raw ? parseFloat(raw) : 0 })} placeholder="From the invoice" />
+              <CurrencyInput label="Final bill (₹)" hint="Leave empty to use rooms × nights" value={stayDraft.data.final_amount ? String(stayDraft.data.final_amount) : ''} onChange={(raw) => patchStayDraft({ final_amount: raw ? parseFloat(raw) : 0 })} placeholder="From the invoice" />
               <p className="pb-2 text-sm text-slate-600">Counted as spent: <strong className="text-slate-900">{rupees(stayAmount(stayDraft.data))}</strong></p>
             </div>
 
@@ -1831,9 +1971,9 @@ export const EventDetailPage: React.FC = () => {
         isOpen={removeEntry !== null}
         onClose={() => setRemoveEntry(null)}
         onConfirm={handleRemoveEntry}
-        title={removeEntry?.kind === 'hotel' ? 'Delete this hotel?' : removeEntry?.kind === 'machine' ? 'Delete this machine?' : 'Delete this trip?'}
+        title={removeEntry?.kind === 'hotel' ? 'Delete this hotel?' : removeEntry?.kind === 'machine' ? 'Delete this vehicle?' : removeEntry && removeEntry.kind in COST_KINDS ? 'Delete this entry?' : 'Delete this trip?'}
         message={removeText}
-        confirmLabel={removeEntry?.kind === 'hotel' ? 'Delete hotel' : removeEntry?.kind === 'machine' ? 'Delete machine' : 'Delete trip'}
+        confirmLabel={removeEntry?.kind === 'hotel' ? 'Delete hotel' : removeEntry?.kind === 'machine' ? 'Delete vehicle' : removeEntry && removeEntry.kind in COST_KINDS ? 'Delete entry' : 'Delete trip'}
         variant="danger"
       />
       <ConfirmModal

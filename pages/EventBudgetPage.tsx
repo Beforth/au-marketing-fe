@@ -132,10 +132,14 @@ export const EventBudgetPage: React.FC = () => {
             <span className="text-right">Budget</span>
           </div>
           <div className="divide-y divide-slate-100">
-            {row('Space Booking', 'Area × price per sq m',
-              input('space_area', 'Area in square metres', 'Area (sq m)', true),
-              input('space_rate', 'Price per square metre in rupees', '₹ per sq m'), true)}
-            {event.type === 'exhibition' ? (
+            {event.type === 'seminar'
+              ? fixed('seminar_booking', 'Seminar Booking', 'Venue and setup')
+              : row('Space Booking', 'Area × price per sq m',
+                input('space_area', 'Area in square metres', 'Area (sq m)', true),
+                input('space_rate', 'Price per square metre in rupees', '₹ per sq m'), true)}
+            {event.type === 'seminar' ? (
+              fixed('speaker', 'Speaker Expense', 'Fees and honorarium')
+            ) : event.type === 'exhibition' ? (
               <>
                 {fixed('stall', 'Stall Design', 'Design and build')}
                 {fixed('banner', 'Banner Design', 'Design and printing')}
@@ -150,6 +154,9 @@ export const EventBudgetPage: React.FC = () => {
             {event.type === 'exhibition' && fixed('machine_transport', 'Machine Transportation', 'Moving machines to the venue')}
             {fixed('hotel', 'Hotel & Accommodation', 'Rooms and stay')}
             {fixed('gifting', 'Gifting', 'Giveaways and gifts')}
+            {fixed('food', 'Food', 'Meals and refreshments')}
+            {fixed('supplies', 'Exhibition Supplies', 'Items needed at the stall')}
+            {fixed('other_expense', 'Other Expense', 'Anything else')}
           </div>
         </div>
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { fyOf, eventBudget } from '../lib/event-costs';
+import { fyOf, eventBudget, EVENT_TYPE_LABEL } from '../lib/event-costs';
 import { useRestorableState, useScrollMemory } from '../hooks/useListMemory';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Edit, Trash2, Eye, CalendarCheck, Search, FileText, BookOpen } from 'lucide-react';
@@ -14,6 +14,7 @@ import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { SegmentToggle } from '../components/ui/SegmentToggle';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
+import { useCanSeeEventAmounts } from '../hooks/useCanSeeEventAmounts';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
 import { marketingAPI, ExhibitionEvent, EventType, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '../lib/marketing-api';
@@ -21,6 +22,7 @@ import { marketingAPI, ExhibitionEvent, EventType, DEFAULT_PAGE_SIZE, PAGE_SIZE_
 const TYPE_OPTIONS = [
   { value: 'exhibition' as EventType, label: 'Exhibition' },
   { value: 'roadshow' as EventType, label: 'Roadshow' },
+  { value: 'seminar' as EventType, label: 'Seminar' },
 ];
 
 export const EventsListPage: React.FC = () => {
@@ -30,6 +32,7 @@ export const EventsListPage: React.FC = () => {
   const canCreate = useAppSelector(selectHasPermission('marketing.create_events'));
   const canEdit = useAppSelector(selectHasPermission('marketing.edit_events'));
   const canDelete = useAppSelector(selectHasPermission('marketing.delete_events'));
+  const showMoney = useCanSeeEventAmounts();
   const canViewPrices = useAppSelector(selectHasPermission('marketing.view_price_book'));
 
   const [eventType, setEventType] = useRestorableState<EventType>('events:eventType', 'exhibition');
@@ -110,7 +113,7 @@ export const EventsListPage: React.FC = () => {
   const selectable = eventType === 'exhibition';
   const toggle = (id: number) => setSelected((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
 
-  const columns: Column<ExhibitionEvent>[] = [
+  const allColumns: Column<ExhibitionEvent>[] = [
     ...(selectable
       ? [{
           key: 'select',
@@ -136,7 +139,7 @@ export const EventsListPage: React.FC = () => {
       label: 'Type',
       render: (row) => (
         <Badge variant={row.type === 'exhibition' ? 'success' : 'default'}>
-          {row.type === 'exhibition' ? 'Exhibition' : 'Roadshow'}
+          {EVENT_TYPE_LABEL[row.type]}
         </Badge>
       ),
     },
@@ -166,15 +169,15 @@ export const EventsListPage: React.FC = () => {
     },
     {
       key: 'budget',
-      label: 'Budget',
-      render: (row) => eventBudget(row)
-        ? `₹${eventBudget(row)!.toLocaleString('en-IN')}`
-        : <span className="text-sm text-slate-400">Not set</span>,
+      label: showMoney ? 'Budget' : 'Budget used',
+      render: (row) => !eventBudget(row)
+        ? <span className="text-sm text-slate-400">Not set</span>
+        : showMoney ? `₹${eventBudget(row)!.toLocaleString('en-IN')}` : `${Math.round(((row.total_spent || 0) / eventBudget(row)!) * 100)}%`,
     },
     {
       key: 'total_spent',
       label: 'Spent',
-      render: (row) => `₹${(row.total_spent || 0).toLocaleString('en-IN')}`,
+      render: (row) => (showMoney ? `₹${(row.total_spent || 0).toLocaleString('en-IN')}` : '—'),
     },
     {
       key: 'actions',
@@ -199,7 +202,7 @@ export const EventsListPage: React.FC = () => {
                 variant="ghost"
                 size="xs"
                 className="w-8 h-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-transparent transition-colors"
-                onClick={(e) => { e.stopPropagation(); navigate(`/events/${row.id}/edit`); }}
+                onClick={(e) => { e.stopPropagation(); navigate(`/events/${row.id}`); }}
               >
                 <Edit size={16} strokeWidth={2} />
               </Button>
@@ -233,6 +236,7 @@ export const EventsListPage: React.FC = () => {
       ),
     },
   ];
+  const columns = allColumns.filter((c) => showMoney || c.key !== 'total_spent'); // no rupee column without the amounts permission
 
   if (!canView) {
     return (
@@ -250,7 +254,7 @@ export const EventsListPage: React.FC = () => {
   return (
     <PageLayout
       title="Events"
-      description="Manage marketing events and roadshows."
+      description="Manage exhibitions, roadshows and seminars."
       breadcrumbs={[{ label: 'Events' }]}
       actions={
         <div className="flex items-center gap-2">
@@ -360,7 +364,7 @@ export const EventsListPage: React.FC = () => {
         confirmLabel="End Event"
         variant="danger"
       />
-    <EventDrawer event={viewEvent} onClose={() => setViewEvent(null)} onOpen={(id) => navigate(`/events/${id}`)} onEdit={canEdit ? (id) => navigate(`/events/${id}/edit`) : undefined} />
+    <EventDrawer event={viewEvent} onClose={() => setViewEvent(null)} onOpen={(id) => navigate(`/events/${id}`)} />
     </PageLayout>
   );
 };

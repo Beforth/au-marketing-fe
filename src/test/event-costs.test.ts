@@ -21,6 +21,27 @@ describe('event costs', () => {
     expect(cats.find((c) => c.label === 'Hotel & Accommodation')).toMatchObject({ amount: 20, planned: 0 });
     expect(differenceText(100, 150)).toBe('₹50 over budget');
   });
+  it('food, exhibition supplies and other expense are counted and planned, for both event types', () => {
+    const ev = { ...base, food_entries: [{ amount: 30 }, { amount: 20 }], supply_entries: [{ amount: 7 }], other_entries: [{ amount: 3 }], budget_plan: { food: 100, supplies: 50, other_expense: 10 } };
+    const cats = eventCostCategories(ev);
+    expect(cats.find((c) => c.label === 'Food')).toMatchObject({ amount: 50, planned: 100 });
+    expect(cats.find((c) => c.label === 'Exhibition Supplies')).toMatchObject({ amount: 7, planned: 50 });
+    expect(cats.find((c) => c.label === 'Other Expense')).toMatchObject({ amount: 3, planned: 10 });
+    expect(eventTotalCost(ev)).toBe(196 + 60);
+    expect(eventTotalCost({ ...ev, type: 'roadshow' })).toBe(7141 + 60);
+    expect(planTotal('roadshow', { food: 100, supplies: 50, other_expense: 10 })).toBe(160);
+  });
+  it('seminar: seminar booking + speaker expense instead of space, stall, banner, table, machines', () => {
+    const ev: any = { type: 'seminar', space_booking_amount: 500, speaker_entries: [{ amount: 200 }, { amount: 100 }], food_entries: [{ amount: 50 }], budget_plan: { seminar_booking: 600, speaker: 400, space_area: 99, space_rate: 99 } };
+    const cats = eventCostCategories(ev);
+    const labels = cats.map((c) => c.label);
+    expect(labels).toContain('Seminar Booking');
+    expect(labels).toContain('Speaker Expense');
+    for (const gone of ['Space Booking', 'Stall Design', 'Banner Design', 'Table Booking', 'Machine Transportation']) expect(labels).not.toContain(gone);
+    expect(cats.find((c) => c.label === 'Seminar Booking')).toMatchObject({ amount: 500, planned: 600 });
+    expect(cats.find((c) => c.label === 'Speaker Expense')).toMatchObject({ amount: 300, planned: 400 });
+    expect(planTotal('seminar', ev.budget_plan)).toBe(1000); // area x rate is ignored for a seminar
+  });
 });
 
 const grid = async (doc: any) => {
@@ -104,7 +125,7 @@ describe('yearly exhibition budget', () => {
   });
   it('totals planned budgets only, never actual spend, and notes what is missing', () => {
     expect(doc.title).toBe('Exhibition Budget: FY 2026-27');
-    expect(cellValue(doc.tables[0].total![14])).toBe(448110);
+    expect(cellValue(doc.tables[0].total![17])).toBe(448110);
     expect(doc.notes[0]).toContain('Expo 3');
     expect(doc.notes[1]).toContain('Expo 2');
     expect(doc.tables[1].rows.map((r) => [r[0], cellValue(r[1])])).toEqual([['Q3', 447110], ['Q4', 1000]]);
@@ -115,11 +136,11 @@ describe('yearly exhibition budget', () => {
     let header = 0;
     ws.eachRow((r: any, n: number) => { if (!header && r.getCell(1).value === 'No.') header = n; });
     const first = header + 1, last = header + 3;
-    expect((ws.getCell(first, 15).value as any).formula).toBe(`SUM(G${first}:N${first})`);
-    expect((ws.getCell(last + 1, 15).value as any).formula).toBe(`SUM(O${first}:O${last})`);
-    expect(ws.getCell(first + 1, 15).value).toBe('Not set');
+    expect((ws.getCell(first, 18).value as any).formula).toBe(`SUM(G${first}:Q${first})`);
+    expect((ws.getCell(last + 1, 18).value as any).formula).toBe(`SUM(R${first}:R${last})`);
+    expect(ws.getCell(first + 1, 18).value).toBe('Not set');
     const quarter = last + 5; // blank row, title, header, first quarter
-    expect((ws.getCell(quarter, 4).value as any).formula).toBe(`SUMIF($B$${first}:$B$${last},C${quarter},$O$${first}:$O$${last})`);
+    expect((ws.getCell(quarter, 4).value as any).formula).toBe(`SUMIF($B$${first}:$B$${last},C${quarter},$R$${first}:$R$${last})`);
     expect(ws.getCell(quarter, 3).value).toBe('Q3');
     expect(ws.pageSetup.printTitlesRow).toBe(`${header}:${header}`);
   });

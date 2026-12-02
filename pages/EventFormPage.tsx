@@ -200,6 +200,7 @@ export const EventFormPage: React.FC = () => {
                 options={[
                   { value: 'exhibition', label: 'Exhibition' },
                   { value: 'roadshow', label: 'Roadshow' },
+                  { value: 'seminar', label: 'Seminar' },
                 ]}
                 value={eventType}
                 onChange={setEventType}

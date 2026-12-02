@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { ExternalLink, Edit } from 'lucide-react';
 import { DetailDrawer, DrawerField } from '../ui/DetailDrawer';
 import { marketingAPI, ExhibitionEvent } from '../../lib/marketing-api';
-import { eventBudget, eventCostCategories, differenceText } from '../../lib/event-costs';
+import { useCanSeeEventAmounts } from '../../hooks/useCanSeeEventAmounts';
+import { EVENT_TYPE_LABEL, eventBudget, eventCostCategories, differenceText, differencePercent } from '../../lib/event-costs';
 
 const rupees = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
 const day = (d?: string | null) => (d ? new Date(d).toLocaleDateString('en-IN') : '');
@@ -19,16 +20,17 @@ export const EventDrawer: React.FC<{ event: ExhibitionEvent | null; onClose: () 
     return () => { live = false; };
   }, [event?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const showMoney = useCanSeeEventAmounts();
   const cats = event ? eventCostCategories(event) : [];
   const spent = cats.reduce((s, c) => s + c.amount, 0);
   const budget = event ? eventBudget(event) : 0;
   const fields: DrawerField[] = event ? [
-    { label: 'Type', section: 'Overview', value: event.type === 'roadshow' ? 'Roadshow' : 'Exhibition' },
+    { label: 'Type', section: 'Overview', value: EVENT_TYPE_LABEL[event.type] },
     { label: 'Location', section: 'Overview', value: event.location },
     { label: 'Dates', section: 'Overview', value: [day(event.start_date), day(event.end_date)].filter(Boolean).join(' – ') },
-    { label: 'Budget', section: 'Money', value: budget ? rupees(budget) : '' },
-    { label: 'Spent', section: 'Money', value: spent ? rupees(spent) : '' },
-    { label: 'Against budget', section: 'Money', value: budget && spent ? differenceText(budget, spent) : '' },
+    { label: 'Budget', section: 'Money', value: showMoney && budget ? rupees(budget) : '' },
+    { label: 'Spent', section: 'Money', value: showMoney && spent ? rupees(spent) : '' },
+    { label: 'Against budget', section: 'Money', value: budget && spent ? (showMoney ? differenceText : differencePercent)(budget, spent) : '' },
     { label: 'People', section: 'Team', value: ids.map((id) => names[String(id)] || `Employee #${id}`).join(', ') },
   ] : [];
 
@@ -37,7 +39,7 @@ export const EventDrawer: React.FC<{ event: ExhibitionEvent | null; onClose: () 
       open={!!event}
       onClose={onClose}
       title={event?.name || ''}
-      subtitle={event?.type === 'roadshow' ? 'Roadshow' : 'Exhibition'}
+      subtitle={event ? EVENT_TYPE_LABEL[event.type] : ''}
       status={event ? { label: event.status === 'ended' ? 'Ended' : 'Active', tone: event.status === 'ended' ? 'slate' : 'green' } : undefined}
       fields={fields}
       footer={event && (
@@ -47,7 +49,7 @@ export const EventDrawer: React.FC<{ event: ExhibitionEvent | null; onClose: () 
         </>
       )}
     >
-      {cats.some((c) => c.amount > 0) && (
+      {showMoney && cats.some((c) => c.amount > 0) && (
         <section>
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Cost by item</h3>
           <dl className="rounded-xl border border-slate-200 divide-y divide-slate-100">

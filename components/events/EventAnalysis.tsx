@@ -8,7 +8,8 @@ import type { ExhibitionEvent, EventLeadAttribution, BudgetPlan } from '../../li
 import { eventCostCategories, planTotal, stayAmount } from '../../lib/event-costs';
 import { KpiStrip } from '../ui/charts/KpiStrip';
 import { PieChart } from '../ui/charts/PieChart';
-import { BulletChart } from '../ui/charts/BulletChart';
+import { BudgetBars } from '../ui/charts/BudgetBars';
+import { useCanSeeEventAmounts } from '../../hooks/useCanSeeEventAmounts';
 import { BarList } from '../ui/charts/BarList';
 import { FunnelChart } from '../ui/charts/FunnelChart';
 import { ProgressRing } from '../ui/charts/ProgressRing';
@@ -25,6 +26,7 @@ const Panel: React.FC<{ title: string; note?: string; children: React.ReactNode 
 );
 
 export const EventAnalysis: React.FC<{ event: ExhibitionEvent; attribution: EventLeadAttribution | null; isEnded: boolean }> = ({ event, attribution, isEnded }) => {
+  const showMoney = useCanSeeEventAmounts();
   const cats = eventCostCategories(event);
   const spent = cats.reduce((s, c) => s + c.amount, 0);
   const budget = Number(event.budget) || 0;
@@ -46,9 +48,11 @@ export const EventAnalysis: React.FC<{ event: ExhibitionEvent; attribution: Even
   const hotels = (event.hotel_stays || []).map((h) => ({ label: h.name || 'Hotel', value: stayAmount(h), bar: 'bg-cyan-500/20' })).filter((d) => d.value > 0).sort((a, b) => b.value - a.value);
 
   const roi = attribution && attribution.leads_count > 0 ? attribution : null;
-  const planned = cats.filter((c) => c.planned > 0).map((c) => ({ label: c.label, value: c.amount, target: c.planned }));
+  const planned = cats.filter((c) => c.planned > 0).map((c) => ({ label: c.label, spent: c.amount, budget: c.planned }));
 
-  const kpis = [
+  const kpis = !showMoney ? (budget > 0 ? [
+    { label: 'Budget used', value: `${Math.round(used)}%`, hint: used > 100 ? `${Math.round(used - 100)}% over budget` : `${Math.round(100 - used)}% left`, tone: used > 100 ? 'text-rose-600' : 'text-emerald-600' },
+  ] : []) : [
     budget > 0 ? { label: 'Budget', value: rupees(budget) } : { label: isEnded ? 'Final cost' : 'Cost so far', value: rupees(spent) },
     ...(budget > 0 ? [
       { label: 'Spent', value: rupees(spent), hint: `${Math.round(used)}% of budget` },
@@ -59,7 +63,7 @@ export const EventAnalysis: React.FC<{ event: ExhibitionEvent; attribution: Even
 
   return (
     <div className="mb-6 space-y-4">
-      <KpiStrip items={kpis} />
+      {kpis.length > 0 && <KpiStrip items={kpis} />}
 
       {spent === 0 ? (
         <p className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-sm text-slate-400">Charts appear once amounts are entered.</p>
@@ -70,23 +74,25 @@ export const EventAnalysis: React.FC<{ event: ExhibitionEvent; attribution: Even
               <div className="flex items-center gap-5">
                 <ProgressRing value={used} size={112} stroke={11} className={ringTone} aria-label="Budget used" />
                 <p className="text-sm text-slate-600">
-                  <strong className="text-slate-900">{rupees(spent)}</strong> spent of <strong className="text-slate-900">{rupees(budget)}</strong>
+                  {showMoney
+                    ? <><strong className="text-slate-900">{rupees(spent)}</strong> spent of <strong className="text-slate-900">{rupees(budget)}</strong></>
+                    : <><strong className="text-slate-900">{Math.round(used)}%</strong> of the budget is used</>}
                 </p>
               </div>
             </Panel>
           )}
 
           <Panel title="Where the money went" note="Spent, by cost item">
-            <PieChart size={180} format={rupees} data={cats.map((c, i) => ({ label: c.label, value: c.amount, color: SLICES[i % SLICES.length] })).filter((d) => d.value > 0)} />
+            <PieChart size={180} format={showMoney ? rupees : (n) => `${Math.round((n / (spent || 1)) * 100)}%`} data={cats.map((c, i) => ({ label: c.label, value: c.amount, color: SLICES[i % SLICES.length] })).filter((d) => d.value > 0)} />
           </Panel>
 
           {hasPlan && planned.length > 0 && (
-            <Panel title="Budget vs spent" note="The line is the budget. A red bar went over it">
-              <BulletChart rows={planned} overIsBad format={rupees} />
+            <Panel title="Budget vs spent" note="Blue is fine, amber is close, red went over">
+              <BudgetBars items={planned} showMoney={showMoney} format={rupees} />
             </Panel>
           )}
 
-          {payTotal > 0 && (
+          {showMoney && payTotal > 0 && (
             <Panel title="Space booking payments" note={`Finalised ${rupees(finalised)}`}>
               <div className="flex h-4 overflow-hidden rounded-full bg-slate-100" role="img" aria-label={`Paid ${rupees(paid)}, pending ${rupees(pending)}, not scheduled ${rupees(unscheduled)}`}>
                 <div className="bg-emerald-500" style={{ width: `${(paid / payTotal) * 100}%` }} />
@@ -103,8 +109,8 @@ export const EventAnalysis: React.FC<{ event: ExhibitionEvent; attribution: Even
             </Panel>
           )}
 
-          {byMode.length > 0 && <Panel title="Travel by type" note="Flight, train and bus spend"><BarList items={byMode} format={rupees} /></Panel>}
-          {hotels.length > 0 && <Panel title="Hotels" note="Counted spend per hotel"><BarList items={hotels} format={rupees} /></Panel>}
+          {showMoney && byMode.length > 0 && <Panel title="Travel by type" note="Flight, train and bus spend"><BarList items={byMode} format={rupees} /></Panel>}
+          {showMoney && hotels.length > 0 && <Panel title="Hotels" note="Counted spend per hotel"><BarList items={hotels} format={rupees} /></Panel>}
         </div>
       )}
 
@@ -117,13 +123,13 @@ export const EventAnalysis: React.FC<{ event: ExhibitionEvent; attribution: Even
               { label: 'Won', value: roi.won_count },
             ]} />
           </Panel>
-          <Panel title="Return on spend" note={spent > 0 ? `Won value is ${(roi.won_value / spent).toFixed(1)}x what was spent` : 'Enter costs to see the return'}>
+          {showMoney && <Panel title="Return on spend" note={spent > 0 ? `Won value is ${(roi.won_value / spent).toFixed(1)}x what was spent` : 'Enter costs to see the return'}>
             <BarList format={rupees} items={[
               { label: 'Spent', value: spent, bar: 'bg-slate-400/25' },
               { label: 'Open pipeline', value: roi.pipeline_value, bar: 'bg-blue-600/15' },
               { label: 'Won', value: roi.won_value, bar: 'bg-emerald-500/20' },
             ]} />
-          </Panel>
+          </Panel>}
         </div>
       )}
     </div>
