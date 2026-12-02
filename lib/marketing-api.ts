@@ -1645,6 +1645,11 @@ class MarketingAPIService {
   }
 
   // Domains
+  /** Domains the person may create an event in (all active domains, minus Export ones they can't use). */
+  async getEventDomainOptions(): Promise<{ id: number; name: string }[]> {
+    return apiClient.get<{ id: number; name: string }[]>('/api/events/domain-options');
+  }
+
   async getDomains(params?: {
     page?: number;
     page_size?: number;

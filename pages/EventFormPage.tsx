@@ -26,13 +26,6 @@ export const EventFormPage: React.FC = () => {
   const canCreate = useAppSelector(selectHasPermission('marketing.create_events'));
   const canEdit = useAppSelector(selectHasPermission('marketing.edit_events'));
   const showMoney = useCanSeeEventAmounts();
-  const canCreateExport = useAppSelector(selectHasPermission('marketing.create_export_events'));
-  // Export events: only the Export domain head (or someone given the export permission). The server checks this too.
-  const canUseDomain = (d: { is_export?: boolean; head_employee_id?: number }) => {
-    if (!d.is_export || canCreateExport) return true;
-    const scope = getStoredMarketingScope();
-    return scope?.role === 'super_admin' || (!!d.head_employee_id && (d.head_employee_id === scope?.employee_id || d.head_employee_id === scope?.user_id));
-  };
 
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -72,8 +65,8 @@ export const EventFormPage: React.FC = () => {
   // Pre-fetch domains so the dropdown opens instantly
   useEffect(() => {
     if (isEdit) return;
-    marketingAPI.getDomains({ page: 1, page_size: 100, is_active: true })
-      .then(res => setDomainOptions(res.items.filter(canUseDomain).map(d => ({ value: d.id, label: d.name }))))
+    marketingAPI.getEventDomainOptions()
+      .then(list => setDomainOptions(list.map(d => ({ value: d.id, label: d.name }))))
       .catch(() => {});
   }, [isEdit]);
 
@@ -235,16 +228,10 @@ export const EventFormPage: React.FC = () => {
                 label=""
                 initialOptions={domainOptions}
                 loadOptions={async (search) => {
-                  const res = await marketingAPI.getDomains({
-                    page: 1,
-                    page_size: 100,
-                    search: search || undefined,
-                    is_active: true,
-                  });
-                  return res.items.filter(canUseDomain).map((d) => ({
-                    value: d.id,
-                    label: d.name,
-                  }));
+                  const q = (search || '').trim().toLowerCase();
+                  return (await marketingAPI.getEventDomainOptions())
+                    .filter((d) => !q || d.name.toLowerCase().includes(q))
+                    .map((d) => ({ value: d.id, label: d.name }));
                 }}
                 value={domainId}
                 onChange={(val) => setDomainId(val ? Number(val) : undefined)}

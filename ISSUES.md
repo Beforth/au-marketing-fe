@@ -37,6 +37,13 @@
 
 ## Events & Exhibitions
 
+### 2026-12-02 — Someone in no domain could not create an event (Domain dropdown was empty)
+- **Reported:** a person with the create-event permission but no domain should still be able to create an event.
+- **Cause:** the New Event form filled its Domain dropdown from the Domains list, which shows only the person's own domain or region (and needs the view-domain permission). With no domain, the list was empty and the required field could not be filled.
+- **Fix:** a new list for the form, `/api/events/domain-options`, returns every active domain the person may create in. Export domains appear only for the Export head, a super user or someone with the Create Export Events permission.
+- **Edge cases:** on the Edit form the domain name still comes from the Domains list, so a person without the view-domain permission may see "Loading domain..." there.
+- **Old records:** none affected.
+
 ### 2026-11-30 — Event employees showed as "Employee #94" instead of their name
 - **Reported:** adding an employee to an event shows a number, not the name.
 - **Cause:** only the ID is saved. The page looked names up from one request for 500 active employees, which the backend cut to 100. The edit page did not look up saved names at all.

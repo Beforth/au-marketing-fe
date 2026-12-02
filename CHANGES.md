@@ -1162,6 +1162,11 @@ New module covering everything after the sale — maintenance contracts, service
 
 ## Events & Exhibitions
 
+### Rev 30 — 2026-12-02 (v1.5.5) — [Issue]
+- **New Event form: Domain dropdown no longer limited to the person's own domain / region.** Someone in no domain (or without the view-domain permission) got an empty list and could not create an event. New endpoint `GET /api/events/domain-options` (needs `marketing.create_events`) returns every active domain the person may create in; Export domains appear only for the Export head, a super user or a holder of `marketing.create_export_events`. The form uses it instead of the Domains list.
+- Edit form still reads the domain name from the Domains list, so a person without view-domain permission sees "Loading domain..." there (not changed).
+- Files: `au-marketing-api/app/routers/events.py`, `lib/marketing-api.ts`, `pages/EventFormPage.tsx`
+
 ### Rev 29 — 2026-12-02 (v1.5.5) — [Revision]
 - **Who sees which events changed.** Domestic events: everyone with `marketing.view_events` sees all of them (the old domain / region / "only events you're on" limits no longer apply to events). Export-domain events: only a super user, that domain's head, or the person who created the event can see them — hidden everywhere (list, open by link, files, lead attribution, exhibition picker, report log, Price Book links). A person with `marketing.create_export_events` sees only the export events they created.
 - Removed the now-unused `apply_event_scope` / `can_access_event` helpers from `scope.py`; `ROLE_SCOPING_RULES.md` section 4 rewritten.
