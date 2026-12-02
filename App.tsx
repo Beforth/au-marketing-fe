@@ -307,7 +307,7 @@ const AppMain: React.FC = () => {
               <Route path="events" element={<EventsListPage />} />
               <Route path="events/new" element={<EventFormPage />} />
               <Route path="events/price-book" element={<ProtectedRoute requiredPermission="marketing.view_price_book"><EventPriceBookPage /></ProtectedRoute>} />
-              <Route path="events/budget-report" element={<EventBudgetReportPage />} />
+              <Route path="events/budget-report" element={<ProtectedRoute requiredPermission="marketing.create_event_budget_report"><EventBudgetReportPage /></ProtectedRoute>} />
               <Route path="events/:id" element={<EventDetailPage />} />
               <Route path="events/:id/edit" element={<EventFormPage />} />
               <Route path="events/:id/budget" element={<EventBudgetPage />} />

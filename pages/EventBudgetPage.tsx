@@ -24,6 +24,7 @@ export const EventBudgetPage: React.FC = () => {
   const [values, setValues] = useState<Partial<Record<Field, string>>>({});
   const [saving, setSaving] = useState(false);
   const showMoney = useCanSeeEventAmounts();
+  const isAdmin = useAppSelector(selectHasPermission('marketing.admin')); // true for super users too
 
   useEffect(() => {
     if (!canEdit) {
@@ -58,6 +59,8 @@ export const EventBudgetPage: React.FC = () => {
   const amounts: Record<string, number> = Object.fromEntries(categories.map((c) => [c.label, c.amount]));
   const money = (v: number) => (showMoney ? `₹${v.toLocaleString('en-IN')}` : '');
   const total = planTotal(event.type, plan);
+  // once a budget has been saved only an admin may change it; everyone else just looks
+  const locked = !isAdmin && planTotal(event.type, event.budget_plan || {}) > 0;
   const toEvent = () => navigate(`/events/${event.id}`);
 
   const save = async (e: React.FormEvent) => {
@@ -80,7 +83,7 @@ export const EventBudgetPage: React.FC = () => {
     <div>
       {/* column headings are hidden on phones, so show the unit there */}
       <span className="sm:hidden block text-[11px] text-slate-500 mb-1">{unit}</span>
-      <CurrencyInput aria-label={label} allowDecimal={decimal} placeholder={unit} className="text-right tabular-nums"
+      <CurrencyInput aria-label={label} allowDecimal={decimal} disabled={locked} placeholder={unit} className="text-right tabular-nums"
         value={values[key] || ''} onChange={(v) => setValues((prev) => ({ ...prev, [key]: v }))} />
     </div>
   );
@@ -180,10 +183,19 @@ export const EventBudgetPage: React.FC = () => {
             <p className="text-sm text-slate-500 border-t border-slate-100 pt-4">Enter amounts to see the breakdown.</p>
           )}
           <div className="space-y-2 border-t border-slate-100 pt-4">
-            <Button type="submit" disabled={saving} className="w-full">{saving ? 'Saving...' : 'Save budget'}</Button>
-            <Button type="button" variant="outline" onClick={toEvent} disabled={saving} className="w-full">Skip for now</Button>
+            {locked ? (
+              <>
+                <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Budget is locked. Ask an admin to change it.</p>
+                <Button type="button" variant="outline" onClick={toEvent} className="w-full">Back to event</Button>
+              </>
+            ) : (
+              <>
+                <Button type="submit" disabled={saving} className="w-full">{saving ? 'Saving...' : 'Save budget'}</Button>
+                <Button type="button" variant="outline" onClick={toEvent} disabled={saving} className="w-full">Skip for now</Button>
+              </>
+            )}
           </div>
-          <p className="text-xs text-slate-500">All fields are optional. Add actual costs later in the event tabs.</p>
+          {!locked && <p className="text-xs text-slate-500">All fields are optional. Add actual costs later in the event tabs.</p>}
         </aside>
       </form>
     </PageLayout>

@@ -81,7 +81,7 @@ const EDITABLE_KEYS = [
   'space_booking_vendor', 'space_booking_area', 'space_booking_rate', 'space_booking_amount', 'space_booking_installments',
   'stall_vendors', 'stall_selected_vendor_id', 'stall_po_created', 'banner_design_source', 'banner_cost',
   'table_booking_venue', 'table_booking_count', 'table_booking_cost_per_table',
-  'travel_days_before', 'travel_employee_ids', 'travel_cost', 'hotel_name', 'hotel_employee_ids', 'hotel_cost',
+  'travel_employee_ids', 'travel_cost', 'hotel_name', 'hotel_employee_ids', 'hotel_cost',
   'local_travel_entries', 'gifting_entries', 'travel_trips', 'hotel_stays',
 ] as const;
 
@@ -707,15 +707,7 @@ export const EventDetailPage: React.FC = () => {
 
         {event.stall_selected_vendor_id && (
           <div className="mt-4 p-4 bg-emerald-50 rounded-xl border border-emerald-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-semibold text-emerald-800">Selected Vendor: {event.stall_vendors.find(v => v.id === event.stall_selected_vendor_id)?.name}</p>
-                <p className="text-xs text-emerald-600 mt-1">PO Status: {event.stall_po_created ? 'PO Created' : 'PO Not Created'}</p>
-              </div>
-              {canEdit && !isEnded && !event.stall_po_created && (
-                <Button size="sm" onClick={() => updateField({ stall_vendors: event.stall_vendors, stall_po_created: true })}>Create PO</Button>
-              )}
-            </div>
+            <p className="text-sm font-semibold text-emerald-800">Selected Vendor: {event.stall_vendors.find(v => v.id === event.stall_selected_vendor_id)?.name}</p>
           </div>
         )}
 
@@ -1018,22 +1010,6 @@ export const EventDetailPage: React.FC = () => {
   const travelTab = (
     <Card>
       <h3 className="font-bold text-slate-900 mb-4">Travel</h3>
-      {event.type === 'exhibition' && <div className="max-w-sm">
-        <Input label="Days Before Exhibition (for production team)" type="text" value={event.travel_days_before ? String(event.travel_days_before) : ''} onChange={(e) => setEvent({ ...event, travel_days_before: parseInt(e.target.value.replace(/\D/g, '')) || 0 })} disabled={!editable} placeholder="e.g., 2" />
-        {event.travel_days_before > 0 && event.start_date && (
-          <p className="text-xs text-slate-500 mt-1">
-            Team will be notified immediately, and again on{' '}
-            <span className="font-semibold text-slate-700">
-              {(() => {
-                const d = new Date(event.start_date);
-                d.setDate(d.getDate() - event.travel_days_before);
-                return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
-              })()}
-            </span>
-            {' '}(departure day).
-          </p>
-        )}
-      </div>}
 
       <div className="mt-5 flex items-center justify-between mb-3">
         <label className="text-sm font-semibold text-slate-700">Trips</label>

@@ -34,6 +34,7 @@ export const EventsListPage: React.FC = () => {
   const canDelete = useAppSelector(selectHasPermission('marketing.delete_events'));
   const showMoney = useCanSeeEventAmounts();
   const canViewPrices = useAppSelector(selectHasPermission('marketing.view_price_book'));
+  const canMakeBudgetReport = useAppSelector(selectHasPermission('marketing.create_event_budget_report'));
 
   const [eventType, setEventType] = useRestorableState<EventType>('events:eventType', 'exhibition');
   const [allEvents, setAllEvents] = useState<ExhibitionEvent[]>([]);
@@ -299,7 +300,7 @@ export const EventsListPage: React.FC = () => {
           </div>
         </div>
 
-        {filtered.length > 0 && (
+        {canMakeBudgetReport && filtered.length > 0 && (
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-2">
             <p className="text-sm text-slate-700" aria-live="polite">
               {selected.length ? `${selected.length} selected` : `Tick ${EVENT_TYPE_LABEL[eventType].toLowerCase()}s to create one combined budget`}

@@ -34,6 +34,14 @@ Format: `[Date] — Category: Description`
 #### Events — Who can see amounts
 - New permission to see rupee amounts. Without it you see percentages above or below budget, and the Analysis tab, Overall Budget, budget totals and reports amounts are hidden.
 
+#### Events — Budget lock, admin alerts and combined report
+- Once an event's budget has been saved it is **locked**: only a super user or a marketing admin can change it. Everyone else can still see the amounts they entered, but not edit them. The Total shows only for people who can see amounts.
+- Super users and marketing admins are **notified** when a budget is added to an event.
+- The combined budget report (tick events, then Create Budget) now needs its own permission, **Create Event Budget Report**.
+- The "Create PO" box on Stall Design is removed.
+- Anyone who can create or edit events can now pick employees from HRMS on an event, without needing extra permissions.
+- The production-team travel alert and its "Days Before Exhibition" field are removed.
+
 #### Events — Export and domestic events
 - Events in an **Export domain** can only be created and managed by that domain's head, by a super user, or by someone given the new **Create Export Events** permission. A person with that permission sees only the export events they created.
 - Export events are hidden from everyone else: the list, links, files, reports and dropdowns. Domestic events are visible to everyone who can view events.
