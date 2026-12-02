@@ -5,6 +5,46 @@ Format: `[Date] — Category: Description`
 
 ---
 
+## [2026-12-02] — Seminars, Roadshow & Seminar budgets, Food / Supplies / Other costs, amounts permission and Export events (v1.5.5)
+
+### 🖥️ Frontend
+
+#### Events — Seminars
+- You can now create a **Seminar** as a third event type, next to Exhibitions and Roadshows.
+- A seminar has **Venue Booking**, **Lecturer Expense**, Stall and Banner Design, Travel, Hotel, Gifting, Food, **Seminar Supplies** and Other Expense. Each lecturer is added with a name, fee, note and files.
+
+#### Events — Roadshows
+- Roadshows now have the same tabs as exhibitions, with **Table Booking**, Machine Transportation, **Roadshow Supplies** and the Stall and Banner Design tabs. The budget has no square metres: Table Booking is one amount.
+
+#### Events — New cost tabs
+- New **Food**, **Supplies** and **Other Expense** tabs. Add each entry in a popup with a note, an amount and any number of bills or files.
+- Every **Food** entry needs a **date**, chosen from a date picker and shown in the list.
+- The Budget Plan has a line for each of these, and they count in totals, Analysis charts, Excel and PDF reports and the yearly budget.
+- **Machine Transportation** now records each vehicle with its number and, inside it, as many machines as you need.
+
+#### Events — Budget and Overall Budget
+- **Overall Budget** now adds up from the Budget Plan and cannot be typed over. Change it in the Budget Plan; the event form has a button that takes you there.
+- The combined budget can now be created for roadshows and seminars too, not only exhibitions.
+- The budget lines on every tab are shown together at the top, so budget and spent amounts are easy to tell apart.
+
+#### Events — Easier screens
+- New tab layout with groups (Overview, Booking & Design, People, Costs, Analysis) and a thin scroll bar. Required fields in forms are marked with a star.
+- New budget bars on the Analysis tab, and simpler wording on cost fields (for example "How much did the banner cost").
+
+#### Events — Who can see amounts
+- New permission to see rupee amounts. Without it you see percentages above or below budget, and the Analysis tab, Overall Budget, budget totals and reports amounts are hidden.
+
+#### Events — Export and domestic events
+- Events in an **Export domain** can only be created and managed by that domain's head, by a super user, or by someone given the new **Create Export Events** permission. A person with that permission sees only the export events they created.
+- Export events are hidden from everyone else: the list, links, files, reports and dropdowns. Domestic events are visible to everyone who can view events.
+
+### ⚙️ Backend
+- Seminar event type, Food / Supplies / Other / Lecturer costs and their files.
+- Totals follow the event type and match what the screen shows.
+- Export-domain rules and the new event visibility rules are enforced on the server.
+
+---
+
 ## [2026-12-01] — Travel, Local Travel & Hotel, Price Book, new Analysis charts and quick-view panels (v1.5.4)
 
 ### 🖥️ Frontend

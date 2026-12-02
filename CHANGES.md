@@ -205,7 +205,7 @@ New module covering everything after the sale — maintenance contracts, service
 - **DB changes** (need `alembic revision --autogenerate` + `alembic upgrade head`, not yet run — check the generated file): new table `service_contract_part_aliases`; `service_work_order_materials` gets `unit`, `unit_note`, `visit_id` (FK, set null on visit delete); `service_visits.material_reminder_stage`; `service_work_orders.visit_id` becomes **nullable**; new partial unique index `uq_service_wo_one_per_contract` on `service_work_orders(contract_id) WHERE visit_id IS NULL`.
 - Files: `au-marketing-api/app/models.py`, `au-marketing-api/app/schemas.py`, `au-marketing-api/app/scheduler.py`, `au-marketing-api/app/routers/service_work_orders.py`, `au-marketing-api/app/routers/service_plans.py`, `lib/marketing-api.ts`, `App.tsx`, `pages/ServiceWorkOrderPage.tsx`, `pages/ServiceWorkOrdersPage.tsx`, `pages/ServiceContractPlanPage.tsx`, `pages/ServiceVisitsPage.tsx`, `pages/ServiceComplaintDetailPage.tsx`, `pages/ServiceStorePage.tsx`
 
-### Rev 18 — 2026-12-02 (v1.5.4) — [Revision]
+### Rev 18 — 2026-12-02 (v1.5.5) — [Revision]
 - Event page tabs tidied: shorter names (Travel, Machine Transport, Hotel), underline-style tabs with a hidden scrollbar (the row still scrolls sideways). No money on the tabs. Content of each tab unchanged.
 - Files: `pages/EventDetailPage.tsx`
 
@@ -780,7 +780,7 @@ New module covering everything after the sale — maintenance contracts, service
 - Backend: new `GET /api/leads-by-region/` (`include_leads=false` for the widget) in `app/routers/leads_by_region.py`, rules in `app/region_report.py` (tests `tests/test_region_report.py`). No DB changes.
 - Files: `components/dashboard/LeadsByRegionCard.tsx`, `pages/LeadsByRegionPage.tsx`, `pages/dashboards/{SuperAdmin,DomainHead,RegionHead}Dashboard.tsx`, `pages/ReportsPage.tsx`, `App.tsx`, `lib/marketing-api.ts`, `lib/period-ranges.ts`, `lib/region-report.ts`, tests `src/test/{period-ranges,region-report}.test.ts`, `src/test/leads-by-region-ui.test.tsx`; backend `au-marketing-api/app/region_report.py`, `au-marketing-api/app/routers/leads_by_region.py`, `au-marketing-api/app/main.py`
 
-### Rev 24 — 2026-12-02 (v1.5.4) — [Revision]
+### Rev 24 — 2026-12-02 (v1.5.5) — [Revision]
 - Plainer wording on amount boxes in the event page: short names with a small grey hint where it helps, e.g. "Banner cost (₹) · what you paid for the banner", "Transport cost (₹)", "Ticket cost (₹)", "Speaker fee (₹)", "Final bill (₹)", "Number of nights". The old "Earlier travel / hotel amount" boxes are now "Old travel cost / Old hotel cost". Shared `Input` can now show a small hint line. Words only.
 - Files: `pages/EventDetailPage.tsx`, `components/ui/Input.tsx`
 
@@ -1162,70 +1162,70 @@ New module covering everything after the sale — maintenance contracts, service
 
 ## Events & Exhibitions
 
-### Rev 29 — 2026-12-02 (v1.5.4) — [Revision]
+### Rev 29 — 2026-12-02 (v1.5.5) — [Revision]
 - **Who sees which events changed.** Domestic events: everyone with `marketing.view_events` sees all of them (the old domain / region / "only events you're on" limits no longer apply to events). Export-domain events: only a super user, that domain's head, or the person who created the event can see them — hidden everywhere (list, open by link, files, lead attribution, exhibition picker, report log, Price Book links). A person with `marketing.create_export_events` sees only the export events they created.
 - Removed the now-unused `apply_event_scope` / `can_access_event` helpers from `scope.py`; `ROLE_SCOPING_RULES.md` section 4 rewritten.
 - Files: `au-marketing-api/app/scope.py`, `au-marketing-api/app/routers/events.py`, `exhibitions.py`, `price_book.py`, `au-marketing-api/tests/test_event_visibility.py`, `ROLE_SCOPING_RULES.md`
 
-### Rev 28 — 2026-12-02 (v1.5.4) — [Revision]
+### Rev 28 — 2026-12-02 (v1.5.5) — [Revision]
 - **Roadshow and seminar now copy the exhibition's tabs.** Booking & Design holds Space / **Table** (roadshow) / **Venue** (seminar) Booking plus Stall Design and Banner Design for every type. Roadshow gains Machine Transportation and "Roadshow Supplies"; seminar has "Seminar Supplies" and "Lecturer Expense" (was Speaker Expense). The separate roadshow table-booking tab and the seminar-booking tab are gone; roadshow budget has no sq m (flat Table Booking amount). Old roadshow table costs still count until a booking amount is entered.
 - **Food entries need a date** (date picker, shown in the list).
 - **Without `marketing.view_event_amounts` (or `marketing.admin`)**: no Analysis tab, no Overall Budget on the event form, no Total budget panel / per-row amounts on the Budget Plan page.
 - **Export vs domestic rule.** Events in an Export domain can only be created / edited / deleted by that domain's head, a super user, someone holding the new permission `marketing.create_export_events`, or (edit only) the person who created that event. Server returns 403 otherwise; the Domain picker on the new-event form hides export domains the user can't use. Needs Settings → Domains: Export domain flagged as export with a head set.
 - Files: `pages/EventDetailPage.tsx`, `pages/EventBudgetPage.tsx`, `pages/EventFormPage.tsx`, `lib/event-costs.ts`, `lib/marketing-api.ts`, `src/test/event-costs.test.ts`, `au-marketing-api/app/routers/events.py`
 
-### Rev 27 — 2026-12-02 (v1.5.4) — [Revision]
+### Rev 27 — 2026-12-02 (v1.5.5) — [Revision]
 - **Combined budget for roadshows and seminars**, not just exhibitions: tick them on the Events list (the tick boxes and "Create Budget" bar now show for all three types) and get a "Roadshow Budget" or "Seminar Budget" sheet (Excel / PDF) with that type's own columns. One type at a time; the link carries `type=`. Exhibitions are unchanged.
 - The single-event Excel / PDF cost report now has detail sheets for **Machine Transportation** (vehicle, number, machines, route), **Food**, **Exhibition Supplies**, **Other Expense** and **Speaker Expense**, for every event type. The Analysis tab already used the same component for all three types.
 - Files: `pages/EventsListPage.tsx`, `pages/EventBudgetReportPage.tsx`, `lib/event-costs.ts`, `src/test/event-costs.test.ts`
 
-### Rev 26 — 2026-12-02 (v1.5.4) — [Revision]
+### Rev 26 — 2026-12-02 (v1.5.5) — [Revision]
 - Edit Event: **Overall Budget can no longer be typed**. It shows the total that adds up from the Budget Plan (or "Not set"), with a "Change in Budget Plan" button. The budget only changes from the Budget Plan page, so the Overall Budget and the plan lines can never disagree. The Edit form no longer sends a budget when saving.
 - Files: `pages/EventFormPage.tsx`
 
-### Rev 25 — 2026-12-02 (v1.5.4) — [Revision]
+### Rev 25 — 2026-12-02 (v1.5.5) — [Revision]
 - Server totals now follow the same per-type rule as the screen: Stall, Banner and Machine Transportation count only for exhibitions, Table only for roadshows, Speaker only for seminars (both the saved budget and the saved total spent). Nothing changes for normal events; it only matters if a line that doesn't belong to an event's type ever holds a number, so the screen and the saved totals can never disagree.
 - Files: `au-marketing-api/app/routers/events.py`
 
-### Rev 24 — 2026-12-02 (v1.5.4) — [Revision]
+### Rev 24 — 2026-12-02 (v1.5.5) — [Revision]
 - Plainer wording on amount boxes in the event page: e.g. "Banner cost (₹)" is now "How much did the banner cost? (₹)"; also space/seminar booking, vendor, tables, trip, vehicle, hotel (per night, final bill, nights), food / supplies / other, speaker fee and the earlier travel / hotel amounts. Words only, nothing else changed.
 - Files: `pages/EventDetailPage.tsx`
 
-### Rev 23 — 2026-12-02 (v1.5.4) — [Revision]
+### Rev 23 — 2026-12-02 (v1.5.5) — [Revision]
 - Travel tab: "Days Before Exhibition (for production team)" now shows only for exhibitions, not roadshows or seminars (only exhibitions have a production team). Existing saved values and notifications are untouched.
 - Files: `pages/EventDetailPage.tsx`
 
-### Rev 22 — 2026-12-02 (v1.5.4) — [Revision]
+### Rev 22 — 2026-12-02 (v1.5.5) — [Revision]
 - New event type **Seminar** (Add Event form, Events list filter, Budget Plan). A seminar has **Seminar Booking** (amount finalised + payment entries, same screen as Space Booking) and **Speaker Expense** (a list of speakers: name, fee, optional note, optional bills), plus Employees, Travel, Hotel, Gifting, Food, Exhibition Supplies and Other Expense. No stall, banner, table or machine lines. Budget Plan has a flat Seminar Booking amount and a Speaker Expense amount (no area × rate). Counted in totals, Analysis, reports and the audit log.
 - Tabs for a seminar: Overview | Seminar (Seminar Booking, Speaker Expense) | People | Costs | Analysis.
 - New enum value `seminar`, column `speaker_entries`, file type `speaker_document`: run `alembic revision --autogenerate` + `alembic upgrade head` after deploying the backend.
 - Files: `pages/EventDetailPage.tsx`, `pages/EventBudgetPage.tsx`, `pages/EventFormPage.tsx`, `pages/EventsListPage.tsx`, `components/events/EventDrawer.tsx`, `lib/event-costs.ts`, `lib/marketing-api.ts`, `src/test/event-costs.test.ts`, `au-marketing-api/app/models.py`, `schemas.py`, `routers/events.py`
 
-### Rev 21 — 2026-12-02 (v1.5.4) — [Revision]
+### Rev 21 — 2026-12-02 (v1.5.5) — [Revision]
 - Three new cost lines for **exhibitions and roadshows**: **Food**, **Exhibition Supplies** and **Other Expense**. Each has a planned amount in the Budget Plan and its own tab on the event page where you add entries (note, amount, optional bills/files) with Edit and Delete. Counted in spent totals, budget vs spent, Analysis, reports, the audit log, and the yearly exhibition budget (3 more columns).
 - Event page tabs are now **one row with every tab visible**, grouped by a small heading and a divider (Booking & Design | People | Costs; Overview and Analysis stand alone). One click opens a tab; the open tab has a blue underline. Roadshows: Booking is Space + Table Booking, no Machine Transport. Analysis still needs `marketing.view_event_amounts`.
 - Delete popup for a vehicle now says "vehicle".
 - New columns `food_entries`, `supply_entries`, `other_entries` and file types `food_document`, `supply_document`, `other_document`: run `alembic revision --autogenerate` + `alembic upgrade head` after deploying the backend.
 - Files: `pages/EventDetailPage.tsx`, `pages/EventBudgetPage.tsx`, `lib/event-costs.ts`, `lib/marketing-api.ts`, `src/test/event-costs.test.ts`, `au-marketing-api/app/models.py`, `schemas.py`, `routers/events.py`
 
-### Rev 20 — 2026-12-02 (v1.5.4) — [Revision]
+### Rev 20 — 2026-12-02 (v1.5.5) — [Revision]
 - New permission **`marketing.view_event_amounts`** (create it in HRMS and give it to the right people; `marketing.admin` and super admin always have it). Without it, the whole **Analysis tab is hidden** (a link straight to it opens Overview), and rupee amounts are hidden on the per-tab budget strip, the cost table, the quick-view drawer and the Events list (Budget shows "% used", Spent column is dropped), and the Excel / PDF report buttons are hidden. They see only percentages and "x% over / under budget". Amounts typed into the Machine, Hotel, Travel and Gifting tabs stay visible. This hides the display only; the amounts are still inside the data the server sends.
 - Analysis "Budget vs spent" now uses befui's **budget-bars** (copied, colours swapped): blue under budget, amber from 80%, plain red once over, a pill ("2% used", "Close", "53% over") and, with the amounts permission, spent / left or over under each bar. No vertical lines.
 - Files: `components/ui/charts/BudgetBars.tsx`, `components/ui/number-ticker.tsx`, `hooks/useCanSeeEventAmounts.ts`, `components/events/EventAnalysis.tsx`, `components/events/EventDrawer.tsx`, `pages/EventDetailPage.tsx`, `pages/EventsListPage.tsx`, `lib/event-costs.ts`
 
-### Rev 19 — 2026-12-02 (v1.5.4) — [Revision]
+### Rev 19 — 2026-12-02 (v1.5.5) — [Revision]
 - Required fields now show a red star everywhere a text or amount box is marked required (shared Input, so Hotel name, Vehicle number, Amount, etc.). Add Vendor popup got its star too.
 - Files: `components/ui/Input.tsx`, `pages/EventDetailPage.tsx`
 
-### Rev 18 — 2026-12-02 (v1.5.4) — [Revision]
+### Rev 18 — 2026-12-02 (v1.5.5) — [Revision]
 - Event page: the 10 tabs across the top became a menu down the left side, with the amount spent shown beside each cost section (Machine Transportation, Hotel, Travel etc.). On small screens the menu goes back to a scrolling row. Content and behaviour of each section unchanged.
 - Files: `pages/EventDetailPage.tsx`
 
-### Rev 17 — 2026-12-02 (v1.5.4) — [Revision]
+### Rev 17 — 2026-12-02 (v1.5.5) — [Revision]
 - Events list: the pencil icon now opens the event page with all its tabs (same place where machines, travel, hotels etc. are edited), not the short details-only form. The details form is still reachable from the "Edit" button inside the event page. Quick-view drawer lost its duplicate Edit button (it still has "Open").
 - Files: `pages/EventsListPage.tsx`
 
-### Rev 16 — 2026-12-02 (v1.5.4) — [Revision]
+### Rev 16 — 2026-12-02 (v1.5.5) — [Revision]
 - Machine Transportation now works by **vehicle**: add a vehicle (type + number, From / To, amount, files) and list any number of machines inside it. Add as many vehicles as needed. Amount is per vehicle. Old one-machine entries show as a vehicle with one machine and still save fine. No database change.
 - Files: `pages/EventDetailPage.tsx`, `lib/marketing-api.ts`, `au-marketing-api/app/routers/events.py`
 
