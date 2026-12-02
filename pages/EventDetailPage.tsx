@@ -162,6 +162,7 @@ export const EventDetailPage: React.FC = () => {
   const [costDraft, setCostDraft] = useState<{ kind: CostKind; index: number | null; data: CostEntry; staged: StagedFile[] } | null>(null);
   const [machineDraft, setMachineDraft] = useState<{ index: number | null; data: MachineTransport; staged: StagedFile[] } | null>(null);
   const [invoiceToRemove, setInvoiceToRemove] = useState<{ id: number; file_name: string } | null>(null);
+  const [rowToDelete, setRowToDelete] = useState<{ title: string; message: string; run: () => void } | null>(null);
   const [vendorModalOpen, setVendorModalOpen] = useState(false);
   const [newVendorName, setNewVendorName] = useState('');
   const [editingTravelIdx, setEditingTravelIdx] = useState<number | null>(null);
@@ -607,7 +608,7 @@ export const EventDetailPage: React.FC = () => {
                   {canEdit && !isEnded && (
                     <button onClick={() => {
                       if ((event.space_invoices || []).some((f) => f.entry_index === entry.id)) { showToast('Remove this entry\'s invoices first', 'error'); return; }
-                      setEvent({ ...event, space_booking_installments: event.space_booking_installments.filter((_, i) => i !== idx) });
+                      setRowToDelete({ title: 'Delete this payment?', message: 'This payment will be removed. This cannot be undone once you save.', run: () => setEvent({ ...event, space_booking_installments: event.space_booking_installments.filter((_, i) => i !== idx) }) });
                     }} className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md">
                       <Trash2 size={14} />
                     </button>
@@ -660,13 +661,13 @@ export const EventDetailPage: React.FC = () => {
                       </Button>
                     )}
                     {canEdit && !isEnded && (
-                      <button onClick={() => {
+                      <button onClick={() => setRowToDelete({ title: 'Delete this vendor?', message: `"${vendor.name}" and its design files will be removed. This cannot be undone once you save.`, run: () => {
                         setEvent({
                           ...event,
                           stall_vendors: event.stall_vendors.filter(v => v.id !== vendor.id),
                           stall_design_files: event.stall_design_files.filter(f => f.vendor_id !== vendor.id),
                         });
-                      }} className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md">
+                      } })} className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md">
                         <Trash2 size={14} />
                       </button>
                     )}
@@ -1274,10 +1275,10 @@ export const EventDetailPage: React.FC = () => {
                       }} className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md" title="Edit">
                         <Edit size={14} />
                       </button>
-                      <button onClick={() => {
+                      <button onClick={() => setRowToDelete({ title: 'Delete this local travel entry?', message: 'This entry will be removed. This cannot be undone once you save.', run: () => {
                         setEvent({ ...event, local_travel_entries: entries.filter((_, i) => i !== idx) });
                         if (editingTravelIdx === idx) setEditingTravelIdx(null);
-                      }} className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md" title="Delete">
+                      } })} className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md" title="Delete">
                         <Trash2 size={14} />
                       </button>
                     </div>
@@ -1384,10 +1385,10 @@ export const EventDetailPage: React.FC = () => {
                       <button onClick={() => setEditingGiftIdx(idx)} className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md" title="Edit">
                         <Edit size={14} />
                       </button>
-                      <button onClick={() => {
+                      <button onClick={() => setRowToDelete({ title: 'Delete this gift?', message: 'This gift will be removed. This cannot be undone once you save.', run: () => {
                         setEvent({ ...event, gifting_entries: giftEntries.filter((_, i) => i !== idx) });
                         if (editingGiftIdx === idx) setEditingGiftIdx(null);
-                      }} className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md" title="Delete">
+                      } })} className="p-1.5 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-md" title="Delete">
                         <Trash2 size={14} />
                       </button>
                     </div>
@@ -1927,6 +1928,15 @@ export const EventDetailPage: React.FC = () => {
         title={removeEntry?.kind === 'hotel' ? 'Delete this hotel?' : removeEntry?.kind === 'machine' ? 'Delete this vehicle?' : removeEntry && removeEntry.kind in COST_KINDS ? 'Delete this entry?' : 'Delete this trip?'}
         message={removeText}
         confirmLabel={removeEntry?.kind === 'hotel' ? 'Delete hotel' : removeEntry?.kind === 'machine' ? 'Delete vehicle' : removeEntry && removeEntry.kind in COST_KINDS ? 'Delete entry' : 'Delete trip'}
+        variant="danger"
+      />
+      <ConfirmModal
+        isOpen={rowToDelete !== null}
+        onClose={() => setRowToDelete(null)}
+        onConfirm={() => { rowToDelete?.run(); setRowToDelete(null); }}
+        title={rowToDelete?.title || ''}
+        message={rowToDelete?.message || ''}
+        confirmLabel="Delete"
         variant="danger"
       />
       <ConfirmModal

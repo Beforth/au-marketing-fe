@@ -41,6 +41,7 @@ Format: `[Date] — Category: Description`
 - The "Create PO" box on Stall Design is removed.
 - Anyone who can create or edit events can now pick employees from HRMS on an event, without needing extra permissions.
 - The production-team travel alert and its "Days Before Exhibition" field are removed.
+- Deleting a payment, vendor, local travel entry or gift on an event now asks for confirmation first.
 
 #### Events — Export and domestic events
 - Events in an **Export domain** can only be created and managed by that domain's head, by a super user, or by someone given the new **Create Export Events** permission. A person with that permission sees only the export events they created.
