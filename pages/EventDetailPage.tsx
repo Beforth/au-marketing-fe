@@ -18,7 +18,7 @@ import { EventAnalysis } from '../components/events/EventAnalysis';
 import { SegmentToggle } from '../components/ui/SegmentToggle';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useCanSeeEventAmounts } from '../hooks/useCanSeeEventAmounts';
-import { EVENT_TYPE_LABEL, differencePercent, eventCostCategories, withEntryIds, newEntryId, stayAmount, stayRoomsTotal, planTotal, differenceText, eventReportDoc, downloadExcel, printPdf } from '../lib/event-costs';
+import { EVENT_TYPE_LABEL, bookingLabel, suppliesLabel, LECTURER_LABEL, differencePercent, eventCostCategories, withEntryIds, newEntryId, stayAmount, stayRoomsTotal, planTotal, differenceText, eventReportDoc, downloadExcel, printPdf } from '../lib/event-costs';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
@@ -29,9 +29,11 @@ import {
 
 const TAB_LABELS: Record<TabKey, string> = {
   overview: 'Overview', employees: 'Employees', space_booking: 'Space Booking', stall_design: 'Stall Design', banner_design: 'Banner Design',
-  table_booking: 'Table Booking', travel: 'Travel', machine_transport: 'Machine Transport', hotel: 'Hotel', gifting: 'Gifting',
-  food: 'Food', supplies: 'Exhibition Supplies', other_expense: 'Other Expense', seminar_booking: 'Seminar Booking', speaker: 'Speaker Expense', analysis: 'Analysis',
+  travel: 'Travel', machine_transport: 'Machine Transport', hotel: 'Hotel', gifting: 'Gifting',
+  food: 'Food', supplies: 'Exhibition Supplies', other_expense: 'Other Expense', speaker: LECTURER_LABEL, analysis: 'Analysis',
 };
+/** The booking and supplies tabs are named after the type: Space / Table / Venue Booking, Exhibition / Roadshow / Seminar Supplies. */
+const tabLabel = (key: TabKey, type: EventType) => (key === 'space_booking' ? bookingLabel(type) : key === 'supplies' ? suppliesLabel(type) : TAB_LABELS[key]);
 
 /** Two rows: these groups across the top, and the tabs of the open group under them. A group with one tab has no second row. */
 type TabGroup = { key: string; label: string; tabs: TabKey[] };
@@ -44,17 +46,16 @@ const TAB_GROUPS_EXHIBITION: TabGroup[] = [
 ];
 const TAB_GROUPS_ROADSHOW: TabGroup[] = [
   { key: 'overview', label: 'Overview', tabs: ['overview'] },
-  { key: 'booking', label: 'Booking', tabs: ['space_booking', 'table_booking'] },
+  { key: 'booking', label: 'Booking & Design', tabs: ['space_booking', 'stall_design', 'banner_design'] },
   { key: 'people', label: 'People', tabs: ['employees', 'travel', 'hotel'] },
-  { key: 'costs', label: 'Costs', tabs: ['food', 'supplies', 'other_expense', 'gifting'] },
+  { key: 'costs', label: 'Costs', tabs: ['machine_transport', 'food', 'supplies', 'other_expense', 'gifting'] },
   { key: 'analysis', label: 'Analysis', tabs: ['analysis'] },
 ];
-
 const TAB_GROUPS_SEMINAR: TabGroup[] = [
   { key: 'overview', label: 'Overview', tabs: ['overview'] },
-  { key: 'booking', label: 'Seminar', tabs: ['seminar_booking', 'speaker'] },
+  { key: 'booking', label: 'Booking & Design', tabs: ['space_booking', 'stall_design', 'banner_design'] },
   { key: 'people', label: 'People', tabs: ['employees', 'travel', 'hotel'] },
-  { key: 'costs', label: 'Costs', tabs: ['food', 'supplies', 'other_expense', 'gifting'] },
+  { key: 'costs', label: 'Costs', tabs: ['food', 'supplies', 'other_expense', 'gifting', 'speaker'] },
   { key: 'analysis', label: 'Analysis', tabs: ['analysis'] },
 ];
 const GROUPS_BY_TYPE = { exhibition: TAB_GROUPS_EXHIBITION, roadshow: TAB_GROUPS_ROADSHOW, seminar: TAB_GROUPS_SEMINAR } as const;
@@ -62,9 +63,9 @@ const GROUPS_BY_TYPE = { exhibition: TAB_GROUPS_EXHIBITION, roadshow: TAB_GROUPS
 /** Food, Exhibition Supplies and Other Expense: each is a list of {note, amount} with optional files. */
 const COST_KINDS = {
   food: { label: 'Food', entries: 'food_entries', docs: 'food_documents', file: 'food_document', notePlaceholder: 'e.g. Lunch for the team' },
-  supply: { label: 'Exhibition Supplies', entries: 'supply_entries', docs: 'supply_documents', file: 'supply_document', notePlaceholder: 'e.g. Brochure stands' },
+  supply: { label: 'Supplies', entries: 'supply_entries', docs: 'supply_documents', file: 'supply_document', notePlaceholder: 'e.g. Brochure stands' },
   other: { label: 'Other Expense', entries: 'other_entries', docs: 'other_documents', file: 'other_document', notePlaceholder: 'e.g. Parking' },
-  speaker: { label: 'Speaker Expense', entries: 'speaker_entries', docs: 'speaker_documents', file: 'speaker_document', notePlaceholder: 'e.g. Keynote, travel included' },
+  speaker: { label: 'Lecturer Expense', entries: 'speaker_entries', docs: 'speaker_documents', file: 'speaker_document', notePlaceholder: 'e.g. Keynote on automation' },
 } as const;
 type CostKind = keyof typeof COST_KINDS;
 const COST_TAB: Record<string, CostKind> = { food: 'food', supplies: 'supply', other_expense: 'other', speaker: 'speaker' };
@@ -74,7 +75,7 @@ const BANNER_SOURCE_OPTIONS: { value: BannerSource; label: string }[] = [
   { value: 'own', label: 'Own Design' },
 ];
 
-type TabKey = 'overview' | 'employees' | 'space_booking' | 'stall_design' | 'banner_design' | 'table_booking' | 'travel' | 'machine_transport' | 'hotel' | 'gifting' | 'food' | 'supplies' | 'other_expense' | 'seminar_booking' | 'speaker' | 'analysis';
+type TabKey = 'overview' | 'employees' | 'space_booking' | 'stall_design' | 'banner_design' | 'travel' | 'machine_transport' | 'hotel' | 'gifting' | 'food' | 'supplies' | 'other_expense' | 'speaker' | 'analysis';
 
 const EDITABLE_KEYS = [
   'space_booking_vendor', 'space_booking_area', 'space_booking_rate', 'space_booking_amount', 'space_booking_installments',
@@ -503,7 +504,7 @@ export const EventDetailPage: React.FC = () => {
       <Card>
         <div className="grid grid-cols-2 gap-4">
           <Input label={`${EVENT_TYPE_LABEL[event.type]} Name`} value={event.name} disabled />
-          <CurrencyInput label={`${event.type === 'seminar' ? 'Seminar' : 'Space'} booking cost (₹)`} hint="Total finalised with the venue" value={event.space_booking_amount ? String(event.space_booking_amount) : ''} onChange={(raw) =>
+          <CurrencyInput label={`${bookingLabel(event.type)} cost (₹)`} hint="Total finalised with the venue" value={(event.space_booking_amount || (event.type === 'roadshow' ? event.table_booking_total_cost : 0)) ? String(event.space_booking_amount || event.table_booking_total_cost) : ''} onChange={(raw) =>
           // area and price belong to the Budget Plan; clearing them stops the server recalculating this amount
           setEvent({ ...event, space_booking_amount: Number(raw || 0), space_booking_area: 0, space_booking_rate: 0 })
         } disabled={isEnded || !canEdit} placeholder="0" />
@@ -620,7 +621,7 @@ export const EventDetailPage: React.FC = () => {
         {canEdit && !isEnded && (
           <div className="flex justify-end pt-4 border-t border-slate-200 mt-4">
             <Button onClick={() => updateField({})} disabled={saving} leftIcon={<Save size={14} />}>
-              {saving ? 'Saving...' : 'Save Space Booking'}
+              {saving ? 'Saving...' : `Save ${bookingLabel(event.type)}`}
             </Button>
           </div>
         )}
@@ -628,7 +629,7 @@ export const EventDetailPage: React.FC = () => {
     </div>
   );
 
-  const stallDesignTab = event.type === 'exhibition' ? (
+  const stallDesignTab = (
     <div className="space-y-4">
       <Card>
         <div className="flex items-center justify-between mb-4">
@@ -731,9 +732,9 @@ export const EventDetailPage: React.FC = () => {
         )}
       </Card>
     </div>
-  ) : null;
+  );
 
-  const bannerDesignTab = event.type === 'exhibition' ? (
+  const bannerDesignTab = (
     <div className="space-y-4">
       <Card>
         <div className="mb-4 max-w-xs">
@@ -781,32 +782,8 @@ export const EventDetailPage: React.FC = () => {
         )}
       </Card>
     </div>
-  ) : null;
+  );
 
-  const tableBookingTab = event.type === 'roadshow' ? (
-    <div className="space-y-4">
-      <Card>
-        <div className="grid grid-cols-2 gap-4">
-          <Input label="Venue" value={event.table_booking_venue || ''} onChange={(e) => setEvent({ ...event, table_booking_venue: e.target.value })} disabled={isEnded || !canEdit} placeholder="Venue name..." />
-          <CurrencyInput label="Table cost (₹)" hint="Total spent on tables" value={event.table_booking_total_cost ? String(event.table_booking_total_cost) : ''} onChange={(raw) => {
-            const spent = Number(raw || 0); // ponytail: stored as 1 table x amount, the server multiplies them
-            setEvent({ ...event, table_booking_count: spent ? 1 : 0, table_booking_cost_per_table: spent, table_booking_total_cost: spent });
-          }} disabled={isEnded || !canEdit} placeholder="0" />
-        </div>
-        {canEdit && !isEnded && (
-          <div className="flex justify-end pt-4 border-t border-slate-200 mt-4">
-            <Button onClick={() => updateField({
-              table_booking_venue: event.table_booking_venue,
-              table_booking_count: event.table_booking_count,
-              table_booking_cost_per_table: event.table_booking_cost_per_table,
-            })} disabled={saving} leftIcon={<Save size={14} />}>
-              {saving ? 'Saving...' : 'Save Table Booking'}
-            </Button>
-          </div>
-        )}
-      </Card>
-    </div>
-  ) : null;
 
   const trips = event.travel_trips || [];
   const stays = event.hotel_stays || [];
@@ -900,13 +877,14 @@ export const EventDetailPage: React.FC = () => {
     setCostDraft(null);
     for (const f of staged) await handleFileUpload(f.type, f.file, undefined, id);
   };
+  const costLabel = (kind: CostKind) => (kind === 'supply' ? suppliesLabel(event.type) : COST_KINDS[kind].label);
   const costEntriesTab = (kind: CostKind) => {
     const c = COST_KINDS[kind];
     const list = event[c.entries] || [];
     return (
       <Card>
         <div className="flex items-center justify-between mb-3">
-          <h3 className="font-bold text-slate-900">{c.label}</h3>
+          <h3 className="font-bold text-slate-900">{costLabel(kind)}</h3>
           {editable && (
             <Button size="sm" variant="outline" leftIcon={<Plus size={12} />} onClick={() => setCostDraft({ kind, index: null, data: { note: '', amount: 0 }, staged: [] })}>
               Add Entry
@@ -918,7 +896,7 @@ export const EventDetailPage: React.FC = () => {
             {list.map((e, i) => (
               <div key={e.id ?? i} className="flex items-start justify-between gap-3 p-3 bg-white rounded-lg border border-slate-200">
                 <div className="min-w-0 space-y-1">
-                  <p className="text-sm font-semibold text-slate-900">{kind === 'speaker' ? (e.name || 'Unnamed speaker') : (e.note || 'No note')}{kind === 'speaker' && e.note && <span className="font-normal text-slate-600"> · {e.note}</span>}</p>
+                  <p className="text-sm font-semibold text-slate-900">{kind === 'speaker' ? (e.name || 'Unnamed speaker') : (e.note || 'No note')}{kind === 'food' && e.date && <span className="font-normal text-slate-600"> · {new Date(e.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>}{kind === 'speaker' && e.note && <span className="font-normal text-slate-600"> · {e.note}</span>}</p>
                   <div className="flex flex-wrap gap-1.5">{savedFiles(event[c.docs], e.id, 'File')}</div>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
@@ -1645,9 +1623,9 @@ export const EventDetailPage: React.FC = () => {
   );
 
   const costTab: Partial<Record<TabKey, string>> = {
-    space_booking: 'Space Booking', stall_design: 'Stall Design', banner_design: 'Banner Design', table_booking: 'Table Booking',
-    travel: 'Travel', machine_transport: 'Machine Transportation', hotel: 'Hotel & Accommodation', gifting: 'Gifting', seminar_booking: 'Seminar Booking', speaker: 'Speaker Expense',
-    food: 'Food', supplies: 'Exhibition Supplies', other_expense: 'Other Expense',
+    space_booking: bookingLabel(event.type), stall_design: 'Stall Design', banner_design: 'Banner Design',
+    travel: 'Travel', machine_transport: 'Machine Transportation', hotel: 'Hotel & Accommodation', gifting: 'Gifting', speaker: LECTURER_LABEL,
+    food: 'Food', supplies: suppliesLabel(event.type), other_expense: 'Other Expense',
   };
   const tabCost = eventCostCategories(event).find((c) => c.label === costTab[activeTab]);
   const plan = event.budget_plan;
@@ -1676,12 +1654,10 @@ export const EventDetailPage: React.FC = () => {
       case 'space_booking': return spaceBookingTab;
       case 'stall_design': return stallDesignTab;
       case 'banner_design': return bannerDesignTab;
-      case 'table_booking': return tableBookingTab;
       case 'travel': return <div className="space-y-6">{travelTab}{localTravelTab}</div>;
       case 'machine_transport': return machineTab;
       case 'hotel': return hotelTab;
       case 'gifting': return giftingTab;
-      case 'seminar_booking': return spaceBookingTab;
       case 'food': case 'supplies': case 'other_expense': case 'speaker': return costEntriesTab(COST_TAB[activeTab]);
       case 'analysis': return analysisTab;
       default: return overviewTab;
@@ -1731,7 +1707,7 @@ export const EventDetailPage: React.FC = () => {
                         open ? 'border-blue-600 text-blue-700 font-semibold' : 'border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300'
                       }`}
                     >
-                      {TAB_LABELS[t]}
+                      {tabLabel(t, event.type)}
                     </button>
                   );
                 })}
@@ -1824,17 +1800,18 @@ export const EventDetailPage: React.FC = () => {
       <Modal
         isOpen={costDraft !== null}
         onClose={() => setCostDraft(null)}
-        title={costDraft ? `${costDraft.index === null ? 'Add' : 'Edit'} ${COST_KINDS[costDraft.kind].label}` : ''}
+        title={costDraft ? `${costDraft.index === null ? 'Add' : 'Edit'} ${costLabel(costDraft.kind)}` : ''}
         footer={
           <>
             <Button variant="outline" onClick={() => setCostDraft(null)}>Cancel</Button>
-            <Button onClick={saveCost} disabled={saving || !(costDraft?.kind === 'speaker' ? costDraft.data.name?.trim() : costDraft?.data.note?.trim()) || !Number(costDraft?.data.amount)} leftIcon={<Save size={14} />}>{saving ? 'Saving...' : 'Save'}</Button>
+            <Button onClick={saveCost} disabled={saving || !(costDraft?.kind === 'speaker' ? costDraft.data.name?.trim() : costDraft?.data.note?.trim()) || !Number(costDraft?.data.amount) || (costDraft?.kind === 'food' && !costDraft.data.date)} leftIcon={<Save size={14} />}>{saving ? 'Saving...' : 'Save'}</Button>
           </>
         }
       >
         {costDraft && (
           <div className="space-y-4">
             {costDraft.kind === 'speaker' && <Input label="Speaker name" required value={costDraft.data.name || ''} onChange={(e) => patchCost({ name: e.target.value })} placeholder="e.g. Dr. Rao" />}
+            {costDraft.kind === 'food' && <DatePicker label="Date" required value={costDraft.data.date || ''} onChange={(v) => patchCost({ date: v || '' })} placeholder="Select date" />}
             <Input label={costDraft.kind === 'speaker' ? 'Note (optional)' : 'Note'} required={costDraft.kind !== 'speaker'} value={costDraft.data.note || ''} onChange={(e) => patchCost({ note: e.target.value })} placeholder={COST_KINDS[costDraft.kind].notePlaceholder} />
             <CurrencyInput label={costDraft.kind === 'speaker' ? "Speaker fee (₹)" : "Amount (₹)"} required value={costDraft.data.amount ? String(costDraft.data.amount) : ''} onChange={(raw) => patchCost({ amount: Number(raw) || 0 })} />
             <div className="space-y-2">

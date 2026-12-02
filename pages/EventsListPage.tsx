@@ -110,12 +110,10 @@ export const EventsListPage: React.FC = () => {
   const totalPages = Math.ceil(total / pageSize) || 1;
   const shownPage = Math.min(page, totalPages);
   const data = filtered.slice((shownPage - 1) * pageSize, shownPage * pageSize);
-  const selectable = eventType === 'exhibition';
   const toggle = (id: number) => setSelected((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
 
   const allColumns: Column<ExhibitionEvent>[] = [
-    ...(selectable
-      ? [{
+    {
           key: 'select',
           label: '',
           width: 40,
@@ -123,8 +121,7 @@ export const EventsListPage: React.FC = () => {
             <input type="checkbox" className="h-4 w-4 accent-blue-600 cursor-pointer align-middle" aria-label={`Select ${row.name}`}
               checked={selected.includes(row.id)} onChange={() => toggle(row.id)} onClick={(e) => e.stopPropagation()} />
           ),
-        }]
-      : []),
+        },
     {
       key: 'name',
       label: 'Name',
@@ -302,10 +299,10 @@ export const EventsListPage: React.FC = () => {
           </div>
         </div>
 
-        {selectable && filtered.length > 0 && (
+        {filtered.length > 0 && (
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-2">
             <p className="text-sm text-slate-700" aria-live="polite">
-              {selected.length ? `${selected.length} selected` : 'Tick exhibitions to create one combined budget'}
+              {selected.length ? `${selected.length} selected` : `Tick ${EVENT_TYPE_LABEL[eventType].toLowerCase()}s to create one combined budget`}
             </p>
             <Button variant="ghost" size="xs" onClick={() => setSelected(Array.from(new Set([...selected, ...filtered.map((e) => e.id)])))}>
               Select all ({filtered.length})
@@ -314,7 +311,7 @@ export const EventsListPage: React.FC = () => {
             <Button size="sm" className="ml-auto" leftIcon={<FileText size={14} />} disabled={!selected.length}
               onClick={() => {
                 marketingAPI.logEventExport({ report: 'combined', format: 'preview', event_ids: selected }).catch(() => {});
-                navigate(`/events/budget-report?ids=${selected.join(',')}`);
+                navigate(`/events/budget-report?type=${eventType}&ids=${selected.join(',')}`);
               }}>
               Create Budget
             </Button>

@@ -9,7 +9,8 @@ import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
 import { marketingAPI, ExhibitionEvent, BudgetPlan } from '../lib/marketing-api';
-import { plannedCategories, planTotal, budgetPlanDoc, downloadExcel, printPdf } from '../lib/event-costs';
+import { useCanSeeEventAmounts } from '../hooks/useCanSeeEventAmounts';
+import { bookingLabel, suppliesLabel, LECTURER_LABEL, plannedCategories, planTotal, budgetPlanDoc, downloadExcel, printPdf } from '../lib/event-costs';
 
 type Field = keyof BudgetPlan;
 
@@ -22,6 +23,7 @@ export const EventBudgetPage: React.FC = () => {
   const [event, setEvent] = useState<ExhibitionEvent | null>(null);
   const [values, setValues] = useState<Partial<Record<Field, string>>>({});
   const [saving, setSaving] = useState(false);
+  const showMoney = useCanSeeEventAmounts();
 
   useEffect(() => {
     if (!canEdit) {
@@ -54,7 +56,7 @@ export const EventBudgetPage: React.FC = () => {
   const plan: BudgetPlan = Object.fromEntries(Object.entries(values).map(([k, v]) => [k, Number(v || 0)]));
   const categories = plannedCategories(event.type, plan);
   const amounts: Record<string, number> = Object.fromEntries(categories.map((c) => [c.label, c.amount]));
-  const money = (v: number) => `₹${v.toLocaleString('en-IN')}`;
+  const money = (v: number) => (showMoney ? `₹${v.toLocaleString('en-IN')}` : '');
   const total = planTotal(event.type, plan);
   const toEvent = () => navigate(`/events/${event.id}`);
 
@@ -132,40 +134,35 @@ export const EventBudgetPage: React.FC = () => {
             <span className="text-right">Budget</span>
           </div>
           <div className="divide-y divide-slate-100">
-            {event.type === 'seminar'
-              ? fixed('seminar_booking', 'Seminar Booking', 'Venue and setup')
-              : row('Space Booking', 'Area × price per sq m',
+            {event.type === 'exhibition'
+              ? row('Space Booking', 'Area × price per sq m',
                 input('space_area', 'Area in square metres', 'Area (sq m)', true),
-                input('space_rate', 'Price per square metre in rupees', '₹ per sq m'), true)}
-            {event.type === 'seminar' ? (
-              fixed('speaker', 'Speaker Expense', 'Fees and honorarium')
-            ) : event.type === 'exhibition' ? (
-              <>
-                {fixed('stall', 'Stall Design', 'Design and build')}
-                {fixed('banner', 'Banner Design', 'Design and printing')}
-              </>
-            ) : (
-              fixed('table', 'Table Booking', 'All tables')
-            )}
+                input('space_rate', 'Price per square metre in rupees', '₹ per sq m'), true)
+              : event.type === 'roadshow'
+                ? fixed('table', bookingLabel('roadshow'), 'All tables')
+                : fixed('seminar_booking', bookingLabel('seminar'), 'Venue and setup')}
+            {fixed('stall', 'Stall Design', 'Design and build')}
+            {fixed('banner', 'Banner Design', 'Design and printing')}
             {row('Travel', 'People and total budget',
               input('people', 'Number of people', 'No. of people'),
               input('travel_hotel', 'Travel budget in rupees', 'Amount ₹'))}
             {fixed('local_travel', 'Local Travel', 'Cabs and transport')}
-            {event.type === 'exhibition' && fixed('machine_transport', 'Machine Transportation', 'Moving machines to the venue')}
+            {event.type !== 'seminar' && fixed('machine_transport', 'Machine Transportation', 'Moving machines to the venue')}
+            {event.type === 'seminar' && fixed('speaker', LECTURER_LABEL, 'Fees and honorarium')}
             {fixed('hotel', 'Hotel & Accommodation', 'Rooms and stay')}
             {fixed('gifting', 'Gifting', 'Giveaways and gifts')}
             {fixed('food', 'Food', 'Meals and refreshments')}
-            {fixed('supplies', 'Exhibition Supplies', 'Items needed at the stall')}
+            {fixed('supplies', suppliesLabel(event.type), 'Items needed at the event')}
             {fixed('other_expense', 'Other Expense', 'Anything else')}
           </div>
         </div>
 
         <aside className="bg-white border border-slate-200 rounded-2xl p-5 xl:sticky xl:top-4 space-y-4">
-          <div>
+          {showMoney && <div>
             <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Total budget</p>
             <p className="text-3xl font-bold text-blue-700 tabular-nums mt-1" aria-live="polite">{money(total)}</p>
-          </div>
-          {total > 0 ? (
+          </div>}
+          {!showMoney ? null : total > 0 ? (
             <ul className="space-y-3 border-t border-slate-100 pt-4">
               {categories.filter((c) => c.amount > 0).map((c) => (
                 <li key={c.label}>

@@ -7,13 +7,15 @@ import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
-import { marketingAPI, ExhibitionEvent } from '../lib/marketing-api';
-import { yearlyBudgetDoc, eventBudget, reportHtml, downloadExcel, printPdf } from '../lib/event-costs';
+import { marketingAPI, ExhibitionEvent, EventType } from '../lib/marketing-api';
+import { yearlyBudgetDoc, eventBudget, EVENT_TYPE_LABEL, reportHtml, downloadExcel, printPdf } from '../lib/event-costs';
 
-/** Preview of one combined budget for the exhibitions ticked on the Events list. Nothing is stored. */
+/** Preview of one combined budget for the exhibitions, roadshows or seminars ticked on the Events list (one type at a time). Nothing is stored. */
 export const EventBudgetReportPage: React.FC = () => {
   const [params] = useSearchParams();
   const ids = params.get('ids') || '';
+  const type: EventType = (['roadshow', 'seminar'] as const).find((t) => t === params.get('type')) ?? 'exhibition';
+  const label = EVENT_TYPE_LABEL[type];
   const { showToast } = useApp();
   const canView = useAppSelector(selectHasPermission('marketing.view_events'));
   const canEdit = useAppSelector(selectHasPermission('marketing.edit_events'));
@@ -22,34 +24,34 @@ export const EventBudgetReportPage: React.FC = () => {
   useEffect(() => {
     if (!canView) return;
     const wanted = new Set(ids.split(',').map(Number));
-    marketingAPI.getAllEvents({ type: 'exhibition' })
+    marketingAPI.getAllEvents({ type })
       .then((all) => setEvents(all.filter((e) => wanted.has(e.id))))
       .catch((error) => {
-        showToast(error.message || 'Failed to load exhibitions', 'error');
+        showToast(error.message || `Failed to load ${label.toLowerCase()}s`, 'error');
         setEvents([]);
       });
-  }, [ids, canView, showToast]);
+  }, [ids, type, label, canView, showToast]);
 
-  const crumbs = [{ label: 'Events', href: '/events' }, { label: 'Exhibition Budget' }];
+  const crumbs = [{ label: 'Events', href: '/events' }, { label: `${label} Budget` }];
 
   if (!canView || !events || !events.length) {
     return (
-      <PageLayout title="Exhibition Budget" breadcrumbs={crumbs}>
+      <PageLayout title={`${label} Budget`} breadcrumbs={crumbs}>
         <Card>
           <p className="text-center py-12 text-slate-600">
-            {!canView ? 'You do not have permission to view events.' : !events ? 'Preparing the budget...' : 'No exhibitions selected. Tick them on the Events page.'}
+            {!canView ? 'You do not have permission to view events.' : !events ? 'Preparing the budget...' : `No ${label.toLowerCase()}s selected. Tick them on the Events page.`}
           </p>
         </Card>
       </PageLayout>
     );
   }
 
-  const doc = yearlyBudgetDoc(events);
+  const doc = yearlyBudgetDoc(events, type);
   const missing = events.filter((e) => !eventBudget(e));
 
   return (
     <PageLayout
-      title="Exhibition Budget"
+      title={`${label} Budget`}
       description="Preview of the file you will share. Planned budgets only."
       breadcrumbs={crumbs}
       actions={

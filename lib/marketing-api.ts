@@ -3962,7 +3962,8 @@ export interface TravelTrip {
 /** One line of Food / Exhibition Supplies / Other Expense. Files point to `id`. */
 export interface CostEntry {
   id?: number;
-  name?: string; // speakers only
+  name?: string; // lecturers only
+  date?: string; // food only (YYYY-MM-DD)
   note: string;
   amount: number;
 }

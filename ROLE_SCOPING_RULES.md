@@ -193,17 +193,13 @@ Rules governing who can see and modify Exhibition/Roadshow events and visitors:
 
 ### 📅 Events Access boundaries:
 
-**View** (enforced server-side since 2026-08-30 in `apply_event_scope` / `can_access_event` in `app/scope.py`; events carry `domain_id` but no `region_id`):
-* **Super Admin**: sees all events.
-* **Domain Head / Domain Coordinator**: events whose `domain_id` is in their domain(s).
-* **Region Head / Supervisor / Region Coordinator**: events in the domain(s) their assigned region(s) belong to (a region's domain).
-* **Employee**: only events they are explicitly on — their id in `selected_employee_ids`, `travel_employee_ids`, or `hotel_employee_ids`, or events they created.
+**View** (rewritten 2026-12-02 — events no longer use the lead-style domain/region/employee scoping; enforced server-side in `apply_event_visibility` / `can_see_event` in `app/scope.py`):
+* **Domestic events** (domain not flagged `is_export`, or no domain): visible to everyone holding `marketing.view_events`.
+* **Export-domain events**: visible only to a super user (HRMS `is_superuser`), that Export domain's head, or the person who created the event. Everyone else gets nothing: not in the list, 404 on direct open / file download / lead attribution, hidden from the exhibition picker, reports log and the Price Book source links.
 
-Applied to `GET /api/events/`, `GET /api/events/{id}`, `GET /api/events/{id}/lead-attribution`, and the event file-download endpoint (out-of-scope → 404).
+Applied to `GET /api/events/`, `GET /api/events/{id}`, `GET /api/events/{id}/lead-attribution`, the event file-download endpoint, the report log, `GET /api/exhibitions/active` and Price Book source events.
 
-**Exhibition picker** (`GET /api/exhibitions/active`, used by the in-app card-capture modal and the external scanner app): scoped to the caller's **domain(s)** for *every* role including plain employees (not the strict "must be on the event" rule) — so the picker stays usable for staff working a booth who aren't formally added to the event record.
-
-**Create**: `marketing.create_events` permission alone — a holder can create an event in **any** domain (deliberate; event creation is not domain-restricted). Edit/delete still require `marketing.edit_events` / `marketing.delete_events`; in practice a non-super user can only reach an event they can already see (the detail fetch is scoped).
+**Create / edit / delete**: `marketing.create_events` / `edit_events` / `delete_events` as before. In an Export domain additionally: super user, the domain head, or (create) a holder of `marketing.create_export_events`, or (edit/delete) the event's creator.
 
 ### 👥 Visitor Allocation & Sharing Rules:
 * **Unique Links**: When linking a visitor to an existing contact, the contact's pre-existing assignment is preserved and displayed in the UI (*"Allocated to: [Employee Name]"*).

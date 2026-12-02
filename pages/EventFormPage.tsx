@@ -12,6 +12,8 @@ import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
 import { marketingAPI, ExhibitionEvent, EventType } from '../lib/marketing-api';
+import { eventBudget } from '../lib/event-costs';
+import { useCanSeeEventAmounts } from '../hooks/useCanSeeEventAmounts';
 import { getStoredMarketingScope } from '../lib/marketing-scope';
 
 export const EventFormPage: React.FC = () => {
@@ -23,6 +25,14 @@ export const EventFormPage: React.FC = () => {
 
   const canCreate = useAppSelector(selectHasPermission('marketing.create_events'));
   const canEdit = useAppSelector(selectHasPermission('marketing.edit_events'));
+  const showMoney = useCanSeeEventAmounts();
+  const canCreateExport = useAppSelector(selectHasPermission('marketing.create_export_events'));
+  // Export events: only the Export domain head (or someone given the export permission). The server checks this too.
+  const canUseDomain = (d: { is_export?: boolean; head_employee_id?: number }) => {
+    if (!d.is_export || canCreateExport) return true;
+    const scope = getStoredMarketingScope();
+    return scope?.role === 'super_admin' || (!!d.head_employee_id && (d.head_employee_id === scope?.employee_id || d.head_employee_id === scope?.user_id));
+  };
 
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -33,7 +43,6 @@ export const EventFormPage: React.FC = () => {
   const [startDate, setStartDate] = useState<string | undefined>();
   const [endDate, setEndDate] = useState<string | undefined>();
   const [budget, setBudget] = useState('');
-  const [hasPlannedBudget, setHasPlannedBudget] = useState(false);
   const [selectedEmployees, setSelectedEmployees] = useState<number[]>([]);
   const [domainId, setDomainId] = useState<number | undefined>(() => {
     const scope = getStoredMarketingScope();
@@ -64,7 +73,7 @@ export const EventFormPage: React.FC = () => {
   useEffect(() => {
     if (isEdit) return;
     marketingAPI.getDomains({ page: 1, page_size: 100, is_active: true })
-      .then(res => setDomainOptions(res.items.map(d => ({ value: d.id, label: d.name }))))
+      .then(res => setDomainOptions(res.items.filter(canUseDomain).map(d => ({ value: d.id, label: d.name }))))
       .catch(() => {});
   }, [isEdit]);
 
@@ -78,8 +87,7 @@ export const EventFormPage: React.FC = () => {
       setLocation(event.location);
       setStartDate(event.start_date);
       setEndDate(event.end_date);
-      setBudget(String(event.budget || ''));
-      setHasPlannedBudget(Number(event.budget) > 0);
+      setBudget(String(eventBudget(event) || '')); // read-only here: it adds up from the Budget Plan
       const empIds = event.selected_employee_ids || [];
       if (empIds.length > 0) {
         try {
@@ -119,7 +127,6 @@ export const EventFormPage: React.FC = () => {
           location,
           start_date: startDate,
           end_date: endDate,
-          ...(hasPlannedBudget ? { budget: budget ? parseFloat(budget.replace(/,/g, '')) : 0 } : {}),
           selected_employee_ids: selectedEmployees,
         });
         showToast('Event updated successfully', 'success');
@@ -234,7 +241,7 @@ export const EventFormPage: React.FC = () => {
                     search: search || undefined,
                     is_active: true,
                   });
-                  return res.items.map((d) => ({
+                  return res.items.filter(canUseDomain).map((d) => ({
                     value: d.id,
                     label: d.name,
                   }));
@@ -293,22 +300,22 @@ export const EventFormPage: React.FC = () => {
 
           {isEdit && (
           <div className="grid grid-cols-2 gap-4">
-            {hasPlannedBudget && (
-            <div>
+            {showMoney ? <div>
               <label className="block text-[11px] font-semibold uppercase tracking-widest text-slate-500 mb-2">
-                Overall Budget (₹)
+                Overall Budget
               </label>
               <Input
                 type="text"
-                value={budget ? Number(budget).toLocaleString('en-IN') : ''}
-                onChange={(e) => {
-                  const raw = e.target.value.replace(/[,\s]/g, '').replace(/\D/g, '');
-                  setBudget(raw);
-                }}
-                placeholder="e.g., 10,00,000"
+                value={Number(budget) > 0 ? `₹${Number(budget).toLocaleString('en-IN')}` : 'Not set'}
+                disabled
+                hint="Adds up from the Budget Plan, so it can only be changed there."
               />
-            </div>
-            )}
+              {canEdit && id && (
+                <Button type="button" size="sm" variant="outline" className="mt-2" onClick={() => navigate(`/events/${id}/budget`)}>
+                  Change in Budget Plan
+                </Button>
+              )}
+            </div> : <div />}
             <div>
               <label className="block text-[11px] font-semibold uppercase tracking-widest text-slate-500 mb-2">
                 Employees (travel, hotel)

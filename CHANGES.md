@@ -1162,6 +1162,27 @@ New module covering everything after the sale — maintenance contracts, service
 
 ## Events & Exhibitions
 
+### Rev 29 — 2026-12-02 (v1.5.4) — [Revision]
+- **Who sees which events changed.** Domestic events: everyone with `marketing.view_events` sees all of them (the old domain / region / "only events you're on" limits no longer apply to events). Export-domain events: only a super user, that domain's head, or the person who created the event can see them — hidden everywhere (list, open by link, files, lead attribution, exhibition picker, report log, Price Book links). A person with `marketing.create_export_events` sees only the export events they created.
+- Removed the now-unused `apply_event_scope` / `can_access_event` helpers from `scope.py`; `ROLE_SCOPING_RULES.md` section 4 rewritten.
+- Files: `au-marketing-api/app/scope.py`, `au-marketing-api/app/routers/events.py`, `exhibitions.py`, `price_book.py`, `au-marketing-api/tests/test_event_visibility.py`, `ROLE_SCOPING_RULES.md`
+
+### Rev 28 — 2026-12-02 (v1.5.4) — [Revision]
+- **Roadshow and seminar now copy the exhibition's tabs.** Booking & Design holds Space / **Table** (roadshow) / **Venue** (seminar) Booking plus Stall Design and Banner Design for every type. Roadshow gains Machine Transportation and "Roadshow Supplies"; seminar has "Seminar Supplies" and "Lecturer Expense" (was Speaker Expense). The separate roadshow table-booking tab and the seminar-booking tab are gone; roadshow budget has no sq m (flat Table Booking amount). Old roadshow table costs still count until a booking amount is entered.
+- **Food entries need a date** (date picker, shown in the list).
+- **Without `marketing.view_event_amounts` (or `marketing.admin`)**: no Analysis tab, no Overall Budget on the event form, no Total budget panel / per-row amounts on the Budget Plan page.
+- **Export vs domestic rule.** Events in an Export domain can only be created / edited / deleted by that domain's head, a super user, someone holding the new permission `marketing.create_export_events`, or (edit only) the person who created that event. Server returns 403 otherwise; the Domain picker on the new-event form hides export domains the user can't use. Needs Settings → Domains: Export domain flagged as export with a head set.
+- Files: `pages/EventDetailPage.tsx`, `pages/EventBudgetPage.tsx`, `pages/EventFormPage.tsx`, `lib/event-costs.ts`, `lib/marketing-api.ts`, `src/test/event-costs.test.ts`, `au-marketing-api/app/routers/events.py`
+
+### Rev 27 — 2026-12-02 (v1.5.4) — [Revision]
+- **Combined budget for roadshows and seminars**, not just exhibitions: tick them on the Events list (the tick boxes and "Create Budget" bar now show for all three types) and get a "Roadshow Budget" or "Seminar Budget" sheet (Excel / PDF) with that type's own columns. One type at a time; the link carries `type=`. Exhibitions are unchanged.
+- The single-event Excel / PDF cost report now has detail sheets for **Machine Transportation** (vehicle, number, machines, route), **Food**, **Exhibition Supplies**, **Other Expense** and **Speaker Expense**, for every event type. The Analysis tab already used the same component for all three types.
+- Files: `pages/EventsListPage.tsx`, `pages/EventBudgetReportPage.tsx`, `lib/event-costs.ts`, `src/test/event-costs.test.ts`
+
+### Rev 26 — 2026-12-02 (v1.5.4) — [Revision]
+- Edit Event: **Overall Budget can no longer be typed**. It shows the total that adds up from the Budget Plan (or "Not set"), with a "Change in Budget Plan" button. The budget only changes from the Budget Plan page, so the Overall Budget and the plan lines can never disagree. The Edit form no longer sends a budget when saving.
+- Files: `pages/EventFormPage.tsx`
+
 ### Rev 25 — 2026-12-02 (v1.5.4) — [Revision]
 - Server totals now follow the same per-type rule as the screen: Stall, Banner and Machine Transportation count only for exhibitions, Table only for roadshows, Speaker only for seminars (both the saved budget and the saved total spent). Nothing changes for normal events; it only matters if a line that doesn't belong to an event's type ever holds a number, so the screen and the saved totals can never disagree.
 - Files: `au-marketing-api/app/routers/events.py`

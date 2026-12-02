@@ -10,10 +10,14 @@ const plan = { space_area: 36, space_rate: 12000, stall: 100, banner: 10, table:
 
 describe('event costs', () => {
   it('counts only the selected stall vendor, plus banner', () => expect(eventTotalCost(base)).toBe(196));
-  it('roadshow uses table booking, not stall/banner', () => expect(eventTotalCost({ ...base, type: 'roadshow' })).toBe(7141));
+  it('roadshow counts like an exhibition (booking, stall, banner); an old table cost counts only until a booking amount is entered', () => {
+    expect(eventTotalCost({ ...base, type: 'roadshow' })).toBe(196);
+    expect(eventTotalCost({ ...base, type: 'roadshow', space_booking_amount: 0 })).toBe(196 - 100 + 7000);
+    expect(eventTotalCost({ ...base, space_booking_amount: 0 })).toBe(96); // an exhibition ignores the old table cost
+  });
   it('plan: area x rate; travel & hotel is a flat budget', () => {
     expect(planTotal('exhibition', plan)).toBe(447110);
-    expect(planTotal('roadshow', plan)).toBe(447500);
+    expect(planTotal('roadshow', plan)).toBe(15610); // flat table booking + stall + banner + travel; no sq m
   });
   it('pairs planned with actual; travel and hotel are separate', () => {
     const cats = eventCostCategories({ ...base, budget_plan: plan });
@@ -28,19 +32,20 @@ describe('event costs', () => {
     expect(cats.find((c) => c.label === 'Exhibition Supplies')).toMatchObject({ amount: 7, planned: 50 });
     expect(cats.find((c) => c.label === 'Other Expense')).toMatchObject({ amount: 3, planned: 10 });
     expect(eventTotalCost(ev)).toBe(196 + 60);
-    expect(eventTotalCost({ ...ev, type: 'roadshow' })).toBe(7141 + 60);
+    expect(eventTotalCost({ ...ev, type: 'roadshow' })).toBe(196 + 60);
     expect(planTotal('roadshow', { food: 100, supplies: 50, other_expense: 10 })).toBe(160);
   });
-  it('seminar: seminar booking + speaker expense instead of space, stall, banner, table, machines', () => {
-    const ev: any = { type: 'seminar', space_booking_amount: 500, speaker_entries: [{ amount: 200 }, { amount: 100 }], food_entries: [{ amount: 50 }], budget_plan: { seminar_booking: 600, speaker: 400, space_area: 99, space_rate: 99 } };
+  it('seminar: venue booking + lecturer expense, with stall and banner, no machines; labels follow the type', () => {
+    const ev: any = { type: 'seminar', space_booking_amount: 500, banner_cost: 20, speaker_entries: [{ amount: 200 }, { amount: 100 }], food_entries: [{ amount: 50 }], supply_entries: [{ amount: 4 }],
+      budget_plan: { seminar_booking: 600, speaker: 400, stall: 7, space_area: 99, space_rate: 99 } };
     const cats = eventCostCategories(ev);
     const labels = cats.map((c) => c.label);
-    expect(labels).toContain('Seminar Booking');
-    expect(labels).toContain('Speaker Expense');
-    for (const gone of ['Space Booking', 'Stall Design', 'Banner Design', 'Table Booking', 'Machine Transportation']) expect(labels).not.toContain(gone);
-    expect(cats.find((c) => c.label === 'Seminar Booking')).toMatchObject({ amount: 500, planned: 600 });
-    expect(cats.find((c) => c.label === 'Speaker Expense')).toMatchObject({ amount: 300, planned: 400 });
-    expect(planTotal('seminar', ev.budget_plan)).toBe(1000); // area x rate is ignored for a seminar
+    expect(labels).toEqual(expect.arrayContaining(['Venue Booking', 'Lecturer Expense', 'Stall Design', 'Banner Design', 'Seminar Supplies']));
+    for (const gone of ['Space Booking', 'Table Booking', 'Machine Transportation', 'Exhibition Supplies']) expect(labels).not.toContain(gone);
+    expect(cats.find((c) => c.label === 'Venue Booking')).toMatchObject({ amount: 500, planned: 600 });
+    expect(cats.find((c) => c.label === 'Lecturer Expense')).toMatchObject({ amount: 300, planned: 400 });
+    expect(planTotal('seminar', ev.budget_plan)).toBe(1007); // area x rate is ignored
+    expect(eventCostCategories({ ...ev, type: 'roadshow' }).map((c) => c.label)).toEqual(expect.arrayContaining(['Table Booking', 'Machine Transportation', 'Roadshow Supplies']));
   });
 });
 
@@ -84,6 +89,13 @@ describe('event cost report', () => {
   };
   const doc = eventReportDoc(ev, () => 'Asha');
 
+  it('report has detail sheets for vehicles, food, supplies, other and speakers', () => {
+    const withExtras: any = { ...ev, type: 'seminar', machine_transports: [{ vehicle: 'Truck', vehicle_number: 'MH12', machines: ['Lathe', 'Press'], from: 'A', to: 'B', amount: 5 }],
+      food_entries: [{ note: 'Lunch', date: '2026-12-01', amount: 3 }], supply_entries: [{ note: 'Stands', amount: 2 }], other_entries: [{ note: 'Parking', amount: 1 }], speaker_entries: [{ name: 'Dr Rao', amount: 9 }] };
+    const titles = eventReportDoc(withExtras).tables.map((t: any) => t.title);
+    expect(titles).toEqual(expect.arrayContaining(['Machine Transportation', 'Food', 'Seminar Supplies', 'Other Expense', 'Lecturer Expense']));
+    expect(eventReportDoc(withExtras).tables.find((t: any) => t.title === 'Machine Transportation')!.rows[0][2]).toBe('Lathe, Press');
+  });
   it('has a safe, readable file name and two graphs; no graph when nothing is spent', () => {
     expect(doc.fileName).toMatch(/^Exhibition Cost Report - Expo A B - 19 Nov 2026$/);
     expect(doc.graphs!.map((g) => g.series.length)).toEqual([2, 1, 3]);
@@ -143,6 +155,17 @@ describe('yearly exhibition budget', () => {
     expect((ws.getCell(quarter, 4).value as any).formula).toBe(`SUMIF($B$${first}:$B$${last},C${quarter},$R$${first}:$R$${last})`);
     expect(ws.getCell(quarter, 3).value).toBe('Q3');
     expect(ws.pageSetup.printTitlesRow).toBe(`${header}:${header}`);
+  });
+  it('roadshow and seminar get their own combined budget with their own columns', () => {
+    const rs = yearlyBudgetDoc([{ ...mk(7, '2026-11-01', { budget_plan: { table: 40, food: 10 } }), type: 'roadshow' }], 'roadshow');
+    expect(rs.title).toBe('Roadshow Budget: FY 2026-27');
+    expect(rs.tables[0].columns).toEqual(expect.arrayContaining(['Table Booking', 'Stall Design', 'Machine Transportation', 'Roadshow Supplies']));
+    expect(rs.tables[0].columns).not.toContain('Space Booking');
+    expect(cellValue(rs.tables[0].total![rs.tables[0].columns.length - 1])).toBe(50);
+    const sem = yearlyBudgetDoc([{ ...mk(8, '2026-11-01', { budget_plan: { seminar_booking: 600, speaker: 400 } }), type: 'seminar' }], 'seminar');
+    expect(sem.title).toBe('Seminar Budget: FY 2026-27');
+    expect(sem.tables[0].columns).toEqual(expect.arrayContaining(['Venue Booking', 'Lecturer Expense', 'Seminar Supplies']));
+    expect(cellValue(sem.tables[0].total![sem.tables[0].columns.length - 1])).toBe(1000);
   });
   it('PDF groups by quarter with subtotals and a sign-off', () => {
     const html = reportHtml(doc);
