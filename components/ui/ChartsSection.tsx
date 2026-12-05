@@ -44,7 +44,7 @@ const formatYAxisValue = (value: number) => {
   return String(value);
 };
 
-export const CustomTooltip = ({ active, payload, label }: any) => {
+export const CustomTooltip = ({ active, payload, label, format }: any) => {
   if (active && payload && payload.length) {
     return (
       <div className="bg-white border border-slate-200 p-3 rounded-lg shadow-lg shadow-slate-100/80">
@@ -61,7 +61,7 @@ export const CustomTooltip = ({ active, payload, label }: any) => {
                 <span className="text-[11px] text-slate-500 font-semibold whitespace-nowrap">{entry.name || entry.dataKey}</span>
               </div>
               <span className="text-xs font-bold text-slate-900">
-                {typeof entry.value === 'number' && entry.value < 1000 && entry.value % 1 !== 0 
+                {format && typeof entry.value === 'number' ? format(entry.value) : typeof entry.value === 'number' && entry.value < 1000 && entry.value % 1 !== 0 
                   ? entry.value.toFixed(2) 
                   : typeof entry.value === 'number' ? entry.value.toLocaleString() : entry.value}
               </span>

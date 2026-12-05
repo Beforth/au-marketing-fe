@@ -15,6 +15,7 @@ import { leadMatchesSearch } from '../lib/lead-search';
 import { Select } from '../components/ui/Select';
 import { DatePicker } from '../components/ui/DatePicker';
 import { FilterPopover } from '../components/ui/FilterPopover';
+import { MultiCombobox } from '../components/ui/MultiCombobox';
 import { SegmentToggle } from '../components/ui/SegmentToggle';
 import { Popover, PopoverTrigger, PopoverContent } from '../components/ui/popover';
 import { Search, UserPlus, Filter, Edit, Trash2, Eye, X, LayoutGrid, Settings2, Plus, Trophy, XCircle, Calendar, User, ChevronLeft, ChevronRight, Upload, Hash, Phone, Mail, Building2, SlidersHorizontal, EllipsisVertical } from 'lucide-react';
@@ -261,9 +262,18 @@ export const LeadsPage: React.FC = () => {
     }
   };
   const [selectedAssignedToIds, setSelectedAssignedToIds] = useRestorableState<number[]>('leads:selectedAssignedToIds', []);
+  const [selectedRegionIds, setSelectedRegionIds] = useRestorableState<number[]>('leads:selectedRegionIds', []);
   const [createdByMeOnly, setCreatedByMeOnly] = useRestorableState('leads:createdByMeOnly', false);
   const [includeWonLost, setIncludeWonLost] = useRestorableState('leads:includeWonLost', false);
   const [showEmployeeFilterPopover, setShowEmployeeFilterPopover] = useState(false);
+  const hasActiveFilters = selectedRegionIds.length > 0 || selectedAssignedToIds.length > 0 || createdByMeOnly || includeWonLost || dateRangePreset !== 'all';
+  const clearAllFilters = () => {
+    setSelectedRegionIds([]);
+    setSelectedAssignedToIds([]);
+    setCreatedByMeOnly(false);
+    setIncludeWonLost(false);
+    handlePresetChange('all');
+  };
   const filterButtonRef = React.useRef<HTMLDivElement>(null);
   const employeeFilterRef = React.useRef<HTMLDivElement>(null);
   const didDragRef = React.useRef(false);
@@ -319,7 +329,7 @@ export const LeadsPage: React.FC = () => {
     if (!canView) return;
     loadLeads();
   // Search is done on screen (lib/lead-search.ts) — the API ignores `search`, so typing doesn't refetch.
-  }, [canView, appliedDateFrom, appliedDateTo, selectedAssignedToIds, createdByMeOnly, includeWonLost]);
+  }, [canView, appliedDateFrom, appliedDateTo, selectedAssignedToIds, selectedRegionIds, createdByMeOnly, includeWonLost]);
 
   useEffect(() => {
     if (includeWonLost) return;
@@ -341,6 +351,8 @@ export const LeadsPage: React.FC = () => {
         date_from: isHeadOrAdmin && appliedDateFrom ? appliedDateFrom : undefined,
         date_to: isHeadOrAdmin && appliedDateTo ? appliedDateTo : undefined,
         assigned_to: selectedAssignedToIds.length > 0 ? selectedAssignedToIds : undefined,
+        // ignore saved region ids the person no longer has (button is hidden with <2 regions, so they could not clear them)
+        region_id: (reportScope?.regions?.length ?? 0) > 1 && selectedRegionIds.length > 0 ? selectedRegionIds : undefined,
         created_by_me: createdByMeOnly || undefined,
         include_won_lost: includeWonLost || undefined,
       });
@@ -1316,6 +1328,21 @@ export const LeadsPage: React.FC = () => {
             </>
           )}
 
+          {/* Region filter: only when the person has 2+ regions */}
+          {(reportScope?.regions?.length ?? 0) > 1 && (
+            <div className="w-44">
+              <MultiCombobox
+                aria-label="Region"
+                placeholder="All regions"
+                hideChips
+                className="h-8 min-h-8 py-0 text-xs"
+                options={(reportScope?.regions ?? []).map((r) => ({ value: String(r.id), label: r.name }))}
+                values={selectedRegionIds.map(String)}
+                onChange={(v) => setSelectedRegionIds(v.map(Number))}
+              />
+            </div>
+          )}
+
           {/* Employee avatars */}
           {((isScopeLoading && reportScope?.can_select_employee) || (reportScope && reportScope.employees.length > 0)) && (
             <div ref={employeeFilterRef} className="flex items-center gap-1.5 ml-1">
@@ -1350,6 +1377,12 @@ export const LeadsPage: React.FC = () => {
                 </>
               )}
             </div>
+          )}
+
+          {hasActiveFilters && (
+            <Button variant="ghost" size="xs" leftIcon={<X size={12} />} onClick={clearAllFilters}>
+              Clear filters
+            </Button>
           )}
         </div>
 

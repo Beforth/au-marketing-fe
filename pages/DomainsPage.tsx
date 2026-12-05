@@ -3,6 +3,7 @@
  * Manage marketing domains (Domestic, Export, etc.)
  * List view: table of domains/regions. Review view: hierarchy of domain heads → region heads → region employees with edit actions.
  */
+import { getBarGradient } from '../lib/bar-gradient';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
@@ -204,14 +205,6 @@ const getProgressMessage = (
   };
 };
 
-const getBarGradient = (pct: number): string => {
-  if (pct === 0) return "from-slate-300 to-slate-400";
-  if (pct < 25) return "from-sky-500 to-blue-600";
-  if (pct < 50) return "from-blue-600 via-blue-500 to-purple-600";
-  if (pct < 75) return "from-purple-600 via-fuchsia-500 to-rose-500";
-  if (pct < 100) return "from-rose-500 via-orange-500 to-amber-500";
-  return "from-emerald-500 via-teal-400 to-yellow-400 animate-pulse";
-};
 
 /** Gradient for a single quarter's bar segment: emerald at target, the app's original ≥100% gradient once past it, else the shared whole-bar gradient. */
 const getSegmentGradient = (achievedVal: number, targetVal: number, fallbackPct: number): string => {

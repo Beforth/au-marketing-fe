@@ -169,6 +169,12 @@
 
 ## Leads
 
+### 2026-12-05 — Leads had no region filter; people in several regions only saw one region in scope
+**What was reported:** the Leads page needs a region filter that follows the role rules.
+**Root cause:** the leads API had no region filter at all (the frontend's `region_id` was silently ignored), and `/reports/scope` only returned the first region of a person's assignments, so someone in Region A and B would only have been offered one.
+**Fix:** `get_leads` takes repeated `region_id` and applies it after the creator-chain scoping (it can only narrow, never widen, what the person sees). `/reports/scope` now adds every active region assignment of the current person. The Leads page shows a multi-select Region button when the person has 2+ regions; saved selections for regions the person no longer has are ignored.
+**Status:** fixed, not yet committed (frontend and the nested backend repo each need their own commit; backend needs a deploy, no migration).
+
 ### 2026-10-21 — "This Quarter" didn't match the Domains quarters
 **What was reported:** the quarter on the Leads page should follow the Domains page quarter.
 **Root cause:** targets and the Domains page use the financial year (Q1 = Apr–Jun … Q4 = Jan–Mar), but the "This Quarter" filters on Leads, Orders and My Team used plain calendar quarters (Jan–Mar = Q1), so in October the pages disagreed about what "this quarter" was. The dashboard's Quotations-by-quarter chart had the same calendar grouping.
@@ -217,6 +223,13 @@ This is what a lead created with a quote number but no file goes through: the ba
 ---
 
 ## Reports
+
+### 2026-12-05 — My Team: "You can only run reports for yourself or your team members"
+**What was reported:** opening some people on My Team gave that error.
+**Root cause:** two different lists of people. The My Team list (`/reports/scope`) was the role team **plus** everyone who owns a lead the user can see. The four report calls My Team makes (summary, target stats, expected orders, OD plans) only accepted the role team, so anyone listed only because of a lead was refused. The logged-in user's own id was also refused when it differed from their employee id (two id spaces, see CLAUDE.md).
+**Fix:** one shared list (`_get_team_view_employee_ids`) builds the page's list, and the same list (plus the caller's own user id and employee id) authorises all four calls. The role team helper used for lead assignment is untouched. Checked live as super admin: loading "All" (17 people, 68 report calls) gave no refusals; the log had shown refusals for employees 567 and 7 before.
+**Not changed (open):** a region coordinator or supervisor still gets the same list as a region head (can open the head's report), which differs from the Leads rule; My Team still makes one request per person per section.
+**Status:** fixed, not yet committed (backend repo only; needs a deploy, no migration).
 
 ### 2026-08-30 — Reports crash with 500 instead of "access denied"
 

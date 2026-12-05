@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CardShell } from './ListCard';
 import { formatINRShort } from '../../lib/region-report';
+import { getBarGradient } from '../../lib/bar-gradient';
 import type { DashboardMonthPoint } from '../../lib/marketing-api';
 
 interface TargetRingCardProps {
@@ -33,6 +34,15 @@ const PaceBar: React.FC<{ achieved: number; target: number; day: number; daysInM
   const needPerDay = daysLeft > 0 ? Math.max(target - achieved, 0) / daysLeft : 0;
   const avgPerDay = day > 0 ? achieved / day : 0;
   const [hover, setHover] = useState<'achieved' | 'expected' | 'target' | null>(null);
+  // The fill grows in from zero whenever the numbers change (first load, period switch).
+  const [grown, setGrown] = useState(false);
+  useEffect(() => {
+    setGrown(false);
+    const t = setTimeout(() => setGrown(true), 40);
+    return () => clearTimeout(t);
+  }, [achieved, target, projection]);
+  const donePct = target > 0 ? (achieved / target) * 100 : 0;
+  const fillGradient = getBarGradient(donePct);
   const tips = {
     achieved: { at: achieved, title: 'Achieved', body: formatINRShort(achieved) },
     expected: { at: expected, title: 'Should be here today', body: `${formatINRShort(expected)} · day ${day} of ${daysInMonth}` },
@@ -70,14 +80,19 @@ const PaceBar: React.FC<{ achieved: number; target: number; day: number; daysInM
           {past ? (gap > 0 ? `Missed by ${formatINRShort(target - achieved)}` : 'Target met') : gap > 0 ? `Behind pace by ${formatINRShort(gap)}` : 'Ahead of pace'}
         </span>
       </div>
-      <div className="relative mt-9 h-5 rounded-full bg-slate-100">
-        <span className="absolute inset-y-0 left-0 rounded-full bg-blue-600/20" style={{ width: pct(projection) }} />
-        <span
-          className="absolute inset-y-0 left-0 cursor-pointer rounded-full bg-blue-600"
-          style={{ width: pct(achieved) }}
-          onMouseEnter={() => setHover('achieved')}
-          onMouseLeave={() => setHover(null)}
-        />
+      <div className="relative mt-9 h-4 rounded-full border border-slate-200 bg-slate-100 shadow-inner">
+        {/* Same look as the Domains quarter bars: gradient fill that follows % of target, glass highlight, % inside */}
+        <div className="absolute inset-0 overflow-hidden rounded-full">
+          <span className="absolute inset-y-0 left-0 bg-slate-300/40" style={{ width: pct(projection) }} />
+          <span
+            className={`absolute inset-y-0 left-0 cursor-pointer bg-gradient-to-r shadow-md transition-[width] duration-1000 ease-out ${fillGradient}`}
+            style={{ width: grown ? pct(achieved) : '0%' }}
+            onMouseEnter={() => setHover('achieved')}
+            onMouseLeave={() => setHover(null)}
+          />
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[40%] bg-gradient-to-b from-white/20 via-white/5 to-transparent" />
+          <span className="pointer-events-none absolute inset-0 z-20 flex items-center justify-end pr-4 text-[9px] font-semibold text-white mix-blend-difference">{donePct.toFixed(1)}%</span>
+        </div>
         {!past && marker('expected', 'bg-amber-500')}
         {marker('target', 'bg-slate-900')}
         {hover && (
@@ -93,7 +108,7 @@ const PaceBar: React.FC<{ achieved: number; target: number; day: number; daysInM
         )}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
-        <span className="flex items-center gap-1"><span className="h-2 w-3 rounded-sm bg-blue-600" />Achieved</span>
+        <span className="flex items-center gap-1"><span className={`h-2 w-3 rounded-sm bg-gradient-to-r ${fillGradient}`} />Achieved</span>
         {!past && <span className="flex items-center gap-1"><span className="h-3 w-0.5 rounded-full bg-amber-500" />Where you should be today</span>}
         <span className="flex items-center gap-1"><span className="h-3 w-0.5 rounded-full bg-slate-900" />Target</span>
       </div>

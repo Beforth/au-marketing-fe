@@ -361,6 +361,12 @@ New module covering everything after the sale — maintenance contracts, service
 
 ## Leads Kanban
 
+### Rev 19 — 2026-12-05 (v1.5.6) — [Revision]
+- New **Region filter** on the Leads page (shared `MultiCombobox` dropdown next to "Only mine" — tick one or several regions, nothing ticked = "All regions"; new optional `hideChips` prop keeps it one line tall). Options come from `/reports/scope`, so each role only sees its own regions; hidden when the person has fewer than 2 regions. It only narrows what the creator-chain scoping already allows.
+- New **"Clear filters" button** on the Leads filter bar (shows only when a filter is active): resets region, assigned employees, Only mine, Won & Lost and the date range to All Time in one click. Hide Empty is left alone (display preference).
+- Backend `GET /api/leads/` now accepts repeated `region_id` (previously the frontend sent it but the backend ignored it). `/reports/scope` now lists **all** of the person's active region assignments (it used to keep only the first one).
+- Files: `pages/LeadsPage.tsx`, `components/ui/MultiCombobox.tsx`, `lib/marketing-api.ts`, `au-marketing-api/app/routers/leads.py`, `au-marketing-api/app/routers/reports.py`
+
 ### Rev 11 — 2026-10-23 (v1.5.0) — [Revision]
 - Cards in the Won and Lost columns now show "Won on <date> · closed value" / "Lost on <date>". Won uses the lead's closed date ("no date" if never set); the backend stores no lost date, so Lost shows the last-updated date.
 - Files: `pages/LeadsPage.tsx`
@@ -582,6 +588,22 @@ New module covering everything after the sale — maintenance contracts, service
 ---
 
 ## Dashboard, Reports & Performance Leaderboard
+
+### Rev 62 — 2026-12-05 (v1.5.6) — [Revision]
+Leads by Region rebuilt from the shared components: `SearchInput`, `DataTable` (dense, click a lead to open it) inside each region, real `Button`s for Expand/Collapse/Clear filters, a "% of won value" bar on every region row, a clear-filters button on the empty state. MIS and this page now share a changing-text loader (`CyclingLoader`) instead of a fixed "Loading…" line.
+Files: `pages/LeadsByRegionPage.tsx`, `components/ui/CyclingLoader.tsx`, `pages/ReportsPage.tsx`
+
+### Rev 63 — 2026-12-05 (v1.5.6) — [Revision]
+Dashboard Monthly Target bar now looks like the Domains quarter bars: bordered track, gradient fill that changes colour with % of target, glass highlight, % written inside, fill grows in on load / period change. The gradient moved to `lib/bar-gradient.ts` so both pages share one copy.
+Files: `components/dashboard/TargetRingCard.tsx`, `lib/bar-gradient.ts`, `pages/DomainsPage.tsx`
+
+### Rev 61 — 2026-12-05 (v1.5.6) — [Revision]
+MIS can now be read by quarter (financial-year quarters, Apr–Mar) as well as by month. A Month | Quarter switch sits next to the arrows; the arrows then step a whole quarter and every number (won, leads, activities, target, change vs the previous quarter) covers all three months. The team table gets a Region filter, and each person's Summary shows a small "last 3 months / quarters" won-value chart. Plan calendars (OD plan / expected order) are still filed month by month, so those are only shown in Month view.
+Files: `pages/ReportsPage.tsx`, `lib/marketing-api.ts`, `components/ui/ChartsSection.tsx`, `au-marketing-api/app/routers/reports.py` (`span` param on `/reports/mis` and `/reports/mis/team`)
+
+### Rev 60 — 2026-12-05 (v1.5.6) — [Issue]
+- My Team no longer throws "You can only run reports for yourself or your team members". The page's people list and the report checks now use the same list (`_get_team_view_employee_ids` / `_team_view_allowed_ids` in `reports.py`): role team + owners of leads the person can see; "yourself" works under both the user id and the employee id. Applied to `/reports/summary`, `/reports/expected-orders`, `/reports/od-plans` and `/dashboard/target-stats`. The shared `_get_reportable_employee_ids_and_role` is unchanged (lead assignment still depends on it).
+- Files: `au-marketing-api/app/routers/reports.py`, `au-marketing-api/app/routers/dashboard.py`
 
 ### Rev 59 — 2026-11-25 (v1.5.2) — [Revision]
 - MIS person panel now uses the shared `DetailDrawer` (same look and spring animation as the Database drawers). `DetailDrawer` gained `children`, `width` and `headerActions` so one component serves both. Esc-to-close and page scroll lock now apply to the MIS panel too.

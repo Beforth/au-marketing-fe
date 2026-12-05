@@ -5,6 +5,38 @@ Format: `[Date] — Category: Description`
 
 ---
 
+## [2026-12-05] — Leads region filter, MIS by quarter, Leads by Region redesign and Monthly Target bar (v1.5.6)
+
+### 🖥️ Frontend
+
+#### Leads — Region filter
+- The Leads page has a new **Region** filter. People who work in more than one region can pick one, several or all of their regions; everyone sees only the regions they are allowed to see.
+- A new **Clear filters** button resets the region, owner and other toggles in one click.
+
+#### My Team
+- Fixed the message "You can only run reports for yourself or your team members" that appeared for some people on My Team. The team list and the reports now use the same list of people.
+
+#### MIS
+- MIS can now be read **by quarter** (financial-year quarters, April to March) as well as by month. Switch with **Month | Quarter**; the arrows then move one quarter at a time, and every number covers all three months.
+- The team table has a **Region** filter, and the totals and "Needs attention" count follow it.
+- Each person's summary shows a small chart of **won value for the last 3 months** (or last 3 quarters).
+- The first-load screen now shows changing messages ("Gathering your team…", "Counting won leads…") instead of a fixed "Loading…".
+
+#### Leads by Region
+- The page uses the same search box, tables and buttons as the rest of the app. Click a lead in a region to open it.
+- Each region shows its **share of the total won value** as a bar.
+- An empty result now offers a **Clear filters** button, and "1 leads" now reads "1 lead".
+
+#### Dashboard — Monthly Target
+- The target progress bar now looks like the bars on the Domains page: the colour changes as you get closer to the target, it has a soft highlight, shows the percentage inside, and fills in smoothly when the card loads or you switch Month, Quarter or Year.
+
+### ⚙️ Backend (API)
+- Leads can be filtered by one or more regions.
+- MIS reports accept a quarter as well as a month.
+- My Team and the target card use the same list of people.
+
+---
+
 ## [2026-12-02] — Seminars, Roadshow & Seminar budgets, Food / Supplies / Other costs, amounts permission and Export events (v1.5.5)
 
 ### 🖥️ Frontend

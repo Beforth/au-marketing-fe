@@ -1169,7 +1169,7 @@ class MarketingAPIService {
     /** Only return leads with hot status */
     is_hot?: boolean;
     domain_id?: number;
-    region_id?: number;
+    region_id?: number[];
     search?: string;
     date_from?: string;
     date_to?: string;
@@ -1187,7 +1187,7 @@ class MarketingAPIService {
     if (params?.lost_only === true) queryParams.append('lost_only', 'true');
     if (params?.is_hot === true) queryParams.append('is_hot', 'true');
     if (params?.domain_id != null) queryParams.append('domain_id', params.domain_id.toString());
-    if (params?.region_id != null) queryParams.append('region_id', params.region_id.toString());
+    if (params?.region_id?.length) params.region_id.forEach((id) => queryParams.append('region_id', String(id)));
     if (params?.date_from) queryParams.append('date_from', params.date_from);
     if (params?.date_to) queryParams.append('date_to', params.date_to);
     if (params?.search) queryParams.append('search', params.search);
@@ -2656,15 +2656,16 @@ class MarketingAPIService {
   }
 
   /** MIS: one employee's month of work (defaults to you; employee_id must be in your report scope) */
-  async getMISForEmployee(year: number, month: number, employee_id?: number): Promise<MISEmployeeResponse> {
+  async getMISForEmployee(year: number, month: number, employee_id?: number, span = 1): Promise<MISEmployeeResponse> {
     const sp = new URLSearchParams({ year: String(year), month: String(month) });
     if (employee_id != null) sp.set('employee_id', String(employee_id));
+    if (span > 1) sp.set('span', String(span));
     return apiClient.get<MISEmployeeResponse>(`/api/reports/mis?${sp.toString()}`);
   }
 
   /** MIS team overview: one row per person in your scope (empty for people with no team) */
-  async getMISTeam(year: number, month: number): Promise<MISTeamResponse> {
-    return apiClient.get<MISTeamResponse>(`/api/reports/mis/team?year=${year}&month=${month}`);
+  async getMISTeam(year: number, month: number, span = 1): Promise<MISTeamResponse> {
+    return apiClient.get<MISTeamResponse>(`/api/reports/mis/team?year=${year}&month=${month}${span > 1 ? `&span=${span}` : ''}`);
   }
 
   /** OD plan reports: list (optional year/month/employee_id filter; employee_id respects report scope) */
@@ -3376,7 +3377,7 @@ export interface MISLeadItem {
   value: number | null; at: string | null; planned: boolean | null;
 }
 export interface MISEmployeeResponse {
-  employee_id: number; employee_name: string; year: number; month: number; summary: MISSummary;
+  employee_id: number; employee_name: string; year: number; month: number; span?: number; summary: MISSummary;
   won_leads: MISLeadItem[]; lost_leads: MISLeadItem[];
 }
 export type MISPlanStatus = 'on_time' | 'late' | 'not_filed' | 'pending';
@@ -3389,7 +3390,7 @@ export interface MISTeamRow {
   target: number; last_active: string | null;
   prev_leads_created: number; prev_activities: number; prev_won_count: number; prev_won_value: number; prev_lost_count: number;
 }
-export interface MISTeamResponse { year: number; month: number; rows: MISTeamRow[] }
+export interface MISTeamResponse { year: number; month: number; span?: number; rows: MISTeamRow[] }
 
 export interface ODPlanEntryCreate {
   plan_date: string;

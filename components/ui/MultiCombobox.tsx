@@ -21,6 +21,8 @@ interface MultiComboboxProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  /** Hide the removable chips under the box (for filter bars; the box itself still shows the names or a count). */
+  hideChips?: boolean;
   'aria-label'?: string;
 }
 
@@ -29,7 +31,7 @@ const trigger =
   'hover:border-slate-300 focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/20 ' +
   'data-[state=open]:border-blue-500 data-[state=open]:ring-2 data-[state=open]:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-50';
 
-export const MultiCombobox: React.FC<MultiComboboxProps> = ({ options, values, onChange, placeholder = 'Select one or more', disabled, className, 'aria-label': ariaLabel }) => {
+export const MultiCombobox: React.FC<MultiComboboxProps> = ({ options, values, onChange, placeholder = 'Select one or more', disabled, className, hideChips, 'aria-label': ariaLabel }) => {
   const [open, setOpen] = React.useState(false);
   const picked = options.filter((o) => values.includes(o.value));
   const all = options.length > 0 && picked.length === options.length;
@@ -68,7 +70,7 @@ export const MultiCombobox: React.FC<MultiComboboxProps> = ({ options, values, o
         </Command>
       </PopoverContent>
     </Popover>
-    {picked.length > 0 && (
+    {picked.length > 0 && !hideChips && (
       <div className="flex flex-wrap gap-1.5">
         {picked.map((o) => (
           <span key={o.value} className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">

@@ -1,12 +1,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronDown, ChevronRight, ChevronLeft, Download, Search, X } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ChevronDown, ChevronRight, ChevronLeft, Download, X } from 'lucide-react';
 import { PageLayout } from '../components/layout/PageLayout';
 import { Button } from '../components/ui/Button';
 import { Select } from '../components/ui/Select';
 import { DatePicker } from '../components/ui/DatePicker';
+import { SearchInput } from '../components/ui/SearchInput';
+import { DataTable, Column } from '../components/ui/DataTable';
+import { CyclingLoader } from '../components/ui/CyclingLoader';
 import {
-  marketingAPI, LeadsByRegionResponse, Domain, Region, LeadStatusOption, ReportScopeResponse,
+  marketingAPI, LeadsByRegionResponse, RegionLeadRow, Domain, Region, LeadStatusOption, ReportScopeResponse,
 } from '../lib/marketing-api';
 import { PERIOD_OPTIONS, PeriodKey, periodLabel, periodRange } from '../lib/period-ranges';
 import { formatINRShort, regionReportToCsv } from '../lib/region-report';
@@ -120,8 +123,15 @@ export const LeadsByRegionPage: React.FC = () => {
     ? `${customFrom || '…'} to ${customTo || '…'}`
     : periodLabel(period);
 
-  const th = 'px-3 py-2 text-right font-semibold';
-  const td = 'px-3 py-2 text-right tabular-nums';
+  const columns: Column<RegionLeadRow>[] = [
+    { key: 'name', label: 'Lead', render: (l) => (<><span className="font-semibold text-blue-700">{l.name}</span>{l.company && <span className="block text-[11px] text-slate-400">{l.company}</span>}</>) },
+    { key: 'status_label', label: 'Status', render: (l) => l.status_label || '—' },
+    { key: 'owner_name', label: 'Owner', render: (l) => l.owner_name || '—' },
+    { key: 'quotation_count', label: 'Quotes sent', align: 'right', render: (l) => l.quotation_count || '—' },
+    { key: 'quotation_value', label: 'Quote value', align: 'right', cellClassName: 'text-blue-700', render: (l) => (l.quotation_value ? formatINRShort(l.quotation_value) : '—') },
+    { key: 'won_value', label: 'Won value', align: 'right', cellClassName: 'text-emerald-700', render: (l) => (l.won ? formatINRShort(l.won_value) : '—') },
+  ];
+  const clearFilters = () => { setSearchText(''); setParam({ domain_id: undefined, region_id: undefined, status_id: undefined, owner: undefined, q: undefined }); };
 
   return (
     <PageLayout
@@ -187,15 +197,7 @@ export const LeadsByRegionPage: React.FC = () => {
           ) : <div className="hidden lg:block" />}
           <div className="flex flex-col gap-1">
             <label className="text-xs font-semibold text-slate-700 ml-0.5">Search</label>
-            <div className="relative">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                value={searchText}
-                onChange={(e) => setSearchText(e.target.value)}
-                placeholder="Name, company, lead / quote no."
-                className="w-full h-10 pl-8 pr-3 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500"
-              />
-            </div>
+            <SearchInput value={searchText} onChange={(e) => setSearchText(e.target.value)} onClear={() => setSearchText('')} placeholder="Search leads…" />
           </div>
         </div>
         {period === 'custom' && (
@@ -205,13 +207,7 @@ export const LeadsByRegionPage: React.FC = () => {
           </div>
         )}
         {hasFilters && (
-          <button
-            type="button"
-            onClick={() => { setSearchText(''); setParam({ domain_id: undefined, region_id: undefined, status_id: undefined, owner: undefined, q: undefined }); }}
-            className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-slate-800"
-          >
-            <X size={12} /> Clear filters
-          </button>
+          <Button variant="ghost" size="xs" leftIcon={<X size={12} />} onClick={clearFilters} className="mt-3">Clear filters</Button>
         )}
       </div>
 
@@ -234,23 +230,25 @@ export const LeadsByRegionPage: React.FC = () => {
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500">
-          <div className="inline-block animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600" /> Loading…
-        </div>
+        <CyclingLoader steps={['Finding your leads…', 'Grouping them by region…', 'Adding up quotes and wins…', 'Almost there…']} />
       ) : error ? (
         <div className="py-16 text-center text-sm text-rose-600">{error}</div>
       ) : !data || data.regions.length === 0 ? (
-        <div className="py-16 text-center text-sm text-slate-400">No leads match these filters in this period.</div>
+        <div className="py-16 text-center text-sm text-slate-400">
+          No leads match these filters in this period.
+          {hasFilters && <div className="mt-3"><Button variant="outline" size="sm" onClick={clearFilters}>Clear filters</Button></div>}
+        </div>
       ) : (
         <>
           <div className="flex justify-end gap-3 mb-2 text-xs font-semibold">
-            <button type="button" className="text-blue-600 hover:underline" onClick={() => setOpen(new Set(data.regions.map(r => String(r.region_id))))}>Expand all</button>
-            <button type="button" className="text-blue-600 hover:underline" onClick={() => setOpen(new Set())}>Collapse all</button>
+            <Button variant="ghost" size="xs" onClick={() => setOpen(new Set(data.regions.map(r => String(r.region_id))))}>Expand all</Button>
+            <Button variant="ghost" size="xs" onClick={() => setOpen(new Set())}>Collapse all</Button>
           </div>
           <div className="space-y-3">
             {data.regions.map((g) => {
               const key = String(g.region_id);
               const isOpen = open.has(key);
+              const wonShare = data.totals.won_value > 0 ? Math.round((g.won_value / data.totals.won_value) * 100) : 0;
               return (
                 <div key={key} className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
                   <button
@@ -265,39 +263,17 @@ export const LeadsByRegionPage: React.FC = () => {
                         {g.domain_name && <span className="ml-2 text-xs text-slate-400">{g.domain_name}</span>}
                       </span>
                     </span>
-                    <span className="text-xs text-slate-600"><b className="text-slate-900">{g.lead_count}</b> leads</span>
+                    <span className="text-xs text-slate-600"><b className="text-slate-900">{g.lead_count}</b> {g.lead_count === 1 ? 'lead' : 'leads'}</span>
                     <span className="text-xs text-slate-600"><b className="text-slate-900">{g.quotation_count}</b> quotes · <b className="text-blue-700">{formatINRShort(g.quotation_value)}</b></span>
                     <span className="text-xs text-slate-600"><b className="text-slate-900">{g.won_count}</b> won · <b className="text-emerald-700">{formatINRShort(g.won_value)}</b></span>
+                    <span className="basis-full pl-6" title="Share of all won value in this view">
+                      <span className="block h-1.5 rounded-full bg-slate-100 overflow-hidden"><span className="block h-full rounded-full bg-emerald-500" style={{ width: `${wonShare}%` }} /></span>
+                      <span className="text-[11px] text-slate-400">{wonShare}% of won value</span>
+                    </span>
                   </button>
                   {isOpen && (
-                    <div className="overflow-x-auto border-t border-slate-200">
-                      <table className="w-full text-xs">
-                        <thead>
-                          <tr className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
-                            <th className="px-3 py-2 text-left font-semibold">Lead</th>
-                            <th className="px-3 py-2 text-left font-semibold">Status</th>
-                            <th className="px-3 py-2 text-left font-semibold">Owner</th>
-                            <th className={th}>Quotes sent</th>
-                            <th className={th}>Quote value</th>
-                            <th className={th}>Won value</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {g.leads.map((l) => (
-                            <tr key={l.lead_id} className="hover:bg-slate-50/60">
-                              <td className="px-3 py-2">
-                                <Link to={`/leads/${l.lead_id}/edit`} className="font-semibold text-blue-700 hover:underline">{l.name}</Link>
-                                {l.company && <span className="block text-[11px] text-slate-400">{l.company}</span>}
-                              </td>
-                              <td className="px-3 py-2 text-slate-700">{l.status_label || '—'}</td>
-                              <td className="px-3 py-2 text-slate-700">{l.owner_name || '—'}</td>
-                              <td className={td}>{l.quotation_count || '—'}</td>
-                              <td className={`${td} text-blue-700`}>{l.quotation_value ? formatINRShort(l.quotation_value) : '—'}</td>
-                              <td className={`${td} text-emerald-700`}>{l.won ? formatINRShort(l.won_value) : '—'}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                    <div className="border-t border-slate-200">
+                      <DataTable<RegionLeadRow> columns={columns} data={g.leads} rowKey={(l) => l.lead_id} onRowClick={(l) => navigate(`/leads/${l.lead_id}/edit`)} dense />
                     </div>
                   )}
                 </div>

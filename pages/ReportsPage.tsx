@@ -3,6 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { DetailDrawer } from '../components/ui/DetailDrawer';
 import { Button } from '../components/ui/Button';
 import { Select } from '../components/ui/Select';
+import { CyclingLoader } from '../components/ui/CyclingLoader';
+import { SegmentToggle } from '../components/ui/SegmentToggle';
+import { MultiCombobox } from '../components/ui/MultiCombobox';
+import { CustomTooltip } from '../components/ui/ChartsSection';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
 import { PageLayout } from '../components/layout/PageLayout';
 import {
   marketingAPI,
@@ -51,6 +56,10 @@ const Spinner: React.FC<{ label: string }> = ({ label }) => (
     <div className="inline-block animate-spin rounded-full h-7 w-7 border-b-2 border-blue-600" />
     <p className="mt-3 text-slate-500 text-sm font-medium">{label}</p>
   </div>
+);
+
+const MisLoader: React.FC<{ span?: number }> = ({ span = 1 }) => (
+  <CyclingLoader steps={['Gathering your team…', 'Counting won leads…', 'Checking plans and targets…', `Comparing with the last ${span > 1 ? 'quarter' : 'month'}…`, 'Almost there…']} />
 );
 
 /** Plain page section: a heading, a thin rule above it, no box. */
@@ -283,6 +292,24 @@ const isPastMonth = (y: number, m: number) => { const n = new Date(); return y <
 const isCurrentMonth = (y: number, m: number) => { const n = new Date(); return y === n.getFullYear() && m === n.getMonth() + 1; };
 const isNextMonth = (y: number, m: number) => { const n = new Date(); const nx = new Date(n.getFullYear(), n.getMonth() + 1, 1); return y === nx.getFullYear() && m === nx.getMonth() + 1; };
 const nextOf = (y: number, m: number) => (m === 12 ? { y: y + 1, m: 1 } : { y, m: m + 1 });
+const addMonths = (y: number, m: number, n: number) => { const d = new Date(y, m - 1 + n, 1); return { y: d.getFullYear(), m: d.getMonth() + 1 }; };
+/** First month of the financial-year quarter (Apr–Jun, Jul–Sep, Oct–Dec, Jan–Mar) that contains this month. */
+const quarterStart = (y: number, m: number) => ({ y, m: m >= 4 ? 4 + Math.floor((m - 4) / 3) * 3 : 1 });
+/** A period starts at (year, month) and lasts `span` months: 1 = a month, 3 = a quarter. */
+const periodState = (y: number, m: number, span: number): 'past' | 'current' | 'upcoming' => {
+  const last = addMonths(y, m, span - 1);
+  if (isPastMonth(last.y, last.m)) return 'past';
+  const n = new Date();
+  return y > n.getFullYear() || (y === n.getFullYear() && m > n.getMonth() + 1) ? 'upcoming' : 'current';
+};
+const periodLabel = (y: number, m: number, span: number) => {
+  if (span === 1) return `${MONTHS[m - 1]} ${y}`;
+  const e = addMonths(y, m, span - 1);
+  const fy = m >= 4 ? y : y - 1;
+  const q = Math.floor(((m - 4 + 12) % 12) / 3) + 1;
+  return `Q${q} FY ${fy}-${String((fy + 1) % 100).padStart(2, '0')} · ${MONTHS[m - 1].slice(0, 3)}–${MONTHS[e.m - 1].slice(0, 3)} ${e.y}`;
+};
+const moneyShort = (v: number) => (v >= 1e7 ? `${+(v / 1e7).toFixed(1)} Cr` : v >= 1e5 ? `${+(v / 1e5).toFixed(0)} L` : `${v}`);
 
 /** MIS is a month-end review read in the next month's first days — so from the 1st to the 10th open on last month. */
 const initialMonth = () => {
@@ -292,17 +319,20 @@ const initialMonth = () => {
 };
 
 /** What needs a head's attention for this person in the month being viewed. */
-function attentionFlags(r: MISTeamRow, year: number, month: number): string[] {
+function attentionFlags(r: MISTeamRow, year: number, month: number, span = 1): string[] {
   const now = new Date();
-  const cur = isCurrentMonth(year, month);
-  const past = isPastMonth(year, month);
+  const state = periodState(year, month, span);
+  const cur = state === 'current';
+  const past = state === 'past';
   const flags: string[] = [];
   if (!r.od_plan_filled) flags.push('No OD plan');
   if (!r.expected_order_filled) flags.push('No expected order');
   if (r.target > 0) {
     if (past && r.won_value < r.target) flags.push('Target missed');
     else if (cur) {
-      const elapsed = now.getDate() / new Date(year, month, 0).getDate();
+      const lastM = addMonths(year, month, span - 1);
+      const t0 = new Date(year, month - 1, 1).getTime();
+      const elapsed = (now.getTime() - t0) / (new Date(lastM.y, lastM.m, 1).getTime() - t0);
       if (r.won_value < 0.5 * elapsed * r.target) flags.push('Behind target');
     }
   }
@@ -323,7 +353,7 @@ const Delta: React.FC<{ cur: number; prev: number; invert?: boolean; money?: boo
   if (diff === 0) return null;
   const good = invert ? diff < 0 : diff > 0;
   return (
-    <span className={`inline-flex items-center ml-1.5 text-[10px] font-semibold ${good ? 'text-emerald-600' : 'text-rose-500'}`} title="Compared with the month before">
+    <span className={`inline-flex items-center ml-1.5 text-[10px] font-semibold ${good ? 'text-emerald-600' : 'text-rose-500'}`} title="Compared with the period before">
       {diff > 0 ? <ArrowUp size={10} /> : <ArrowDown size={10} />}{money ? formatINRShort(Math.abs(diff)) : Math.abs(diff)}
     </span>
   );
@@ -372,18 +402,21 @@ const TargetBar: React.FC<{ row: MISTeamRow }> = ({ row }) => {
 // ---------------------------------------------------------------------------
 
 const TeamOverview: React.FC<{
-  rows: MISTeamRow[]; year: number; month: number; selectedId?: number; onSelect: (id: number) => void;
+  rows: MISTeamRow[]; year: number; month: number; span: number; selectedId?: number; onSelect: (id: number) => void;
+  regionOptions: { value: string; label: string }[]; regionFilter: string[]; setRegionFilter: (v: string[]) => void;
   visible: MISTeamRow[]; search: string; setSearch: (v: string) => void;
   onlyAttention: boolean; setOnlyAttention: (v: boolean) => void;
   sortKey: SortKey; sortDesc: boolean; setSort: (k: SortKey) => void; attentionCount: number;
-}> = ({ rows, year, month, selectedId, onSelect, visible, search, setSearch, onlyAttention, setOnlyAttention, sortKey, sortDesc, setSort, attentionCount }) => {
+}> = ({ rows, year, month, span, selectedId, onSelect, regionOptions, regionFilter, setRegionFilter, visible, search, setSearch, onlyAttention, setOnlyAttention, sortKey, sortDesc, setSort, attentionCount }) => {
   const [limit, setLimit] = useState(PAGE_SIZE);
-  useEffect(() => { setLimit(PAGE_SIZE); }, [search, onlyAttention, sortKey, sortDesc, year, month]);
+  useEffect(() => { setLimit(PAGE_SIZE); }, [search, onlyAttention, sortKey, sortDesc, year, month, span]);
 
   const sum = (f: (r: MISTeamRow) => number) => rows.reduce((a, r) => a + f(r), 0);
   const targetTotal = sum((r) => r.target);
-  const cur = isCurrentMonth(year, month);
-  const nx = nextOf(year, month);
+  const cur = periodState(year, month, span) === 'current';
+  const lastP = addMonths(year, month, span - 1);
+  const nx = nextOf(lastP.y, lastP.m);
+  const planLabel = span > 1 ? 'Quarter' : MONTHS[month - 1].slice(0, 3);
   const shown = visible.slice(0, limit);
   const regions = useMemo(() => [...new Set(shown.map((r) => r.region_name || 'No region'))], [shown]);
   const grouped = regions.length > 1;
@@ -398,20 +431,20 @@ const TeamOverview: React.FC<{
   );
 
   const exportRows = () =>
-    downloadCsv(`mis-team-${year}-${String(month).padStart(2, '0')}.csv`,
+    downloadCsv(`mis-team-${year}-${String(month).padStart(2, '0')}${span > 1 ? '-quarter' : ''}.csv`,
       ['Employee', 'Region', 'Won value', 'Target', 'Target %', 'Won leads', 'Leads created', 'Activities', 'Lost', 'Last active',
-        `${MONTHS[month - 1]} OD plan`, 'OD planned visits', 'OD unplanned visits', `${MONTHS[month - 1]} expected order`, 'Planned leads won', 'Planned leads lost', 'Planned leads open',
+        `${span > 1 ? 'Quarter' : MONTHS[month - 1]} OD plan`, 'OD planned visits', 'OD unplanned visits', `${span > 1 ? 'Quarter' : MONTHS[month - 1]} expected order`, 'Planned leads won', 'Planned leads lost', 'Planned leads open',
         `${MONTHS[nx.m - 1]} OD plan`, `${MONTHS[nx.m - 1]} expected order`, 'Needs attention'],
       visible.map((r) => [
         r.employee_name, r.region_name, r.won_value, r.target || '', pctOf(r) === null ? '' : `${Math.round(pctOf(r)! * 100)}%`,
         r.won_count, r.leads_created, r.activities, r.lost_count, r.last_active ? new Date(r.last_active).toLocaleDateString() : '',
         r.od_plan_filled ? 'Filed' : 'No', r.od_planned_visits, r.od_unplanned_visits, r.expected_order_filled ? 'Filed' : 'No', r.eo_won, r.eo_lost, r.eo_open,
-        PLAN_STATUS[r.next_od_status]?.label, PLAN_STATUS[r.next_eo_status]?.label, attentionFlags(r, year, month).join('; '),
+        PLAN_STATUS[r.next_od_status]?.label, PLAN_STATUS[r.next_eo_status]?.label, attentionFlags(r, year, month, span).join('; '),
       ]));
 
   return (
     <div>
-      {/* Team totals with change vs the month before */}
+      {/* Team totals with change vs the period before */}
       <div className="flex flex-wrap divide-x divide-slate-200 gap-y-3 mb-5">
         <Stat label="Won value" accent="text-emerald-600"
           value={<>{formatINRShort(sum((r) => r.won_value))}<Delta money cur={Math.round(sum((r) => r.won_value))} prev={Math.round(sum((r) => r.prev_won_value))} /></>}
@@ -429,6 +462,11 @@ const TeamOverview: React.FC<{
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find employee"
             className="pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg w-56 focus:outline-none focus:border-blue-400" />
         </div>
+        {regionOptions.length > 1 && (
+          <div className="w-52">
+            <MultiCombobox aria-label="Region" placeholder="All regions" hideChips className="h-9 min-h-9 py-0 text-sm" options={regionOptions} values={regionFilter} onChange={setRegionFilter} />
+          </div>
+        )}
         <label className="flex items-center gap-2 text-sm text-slate-600 cursor-pointer select-none">
           <input type="checkbox" checked={onlyAttention} onChange={(e) => setOnlyAttention(e.target.checked)} />
           Needs attention only
@@ -447,7 +485,7 @@ const TeamOverview: React.FC<{
               <Th k="activities">Activities</Th>
               <Th k="lost_count">Lost</Th>
               {cur && <Th k="last_active">Last active</Th>}
-              <th className={th}>{MONTHS[month - 1].slice(0, 3)} plan</th>
+              <th className={th}>{planLabel} plan</th>
               <th className={th}>{MONTHS[nx.m - 1].slice(0, 3)} plan filed</th>
               <th className={th}>Attention</th>
             </tr>
@@ -460,7 +498,7 @@ const TeamOverview: React.FC<{
                   <tr><td colSpan={cols} className="pt-5 pb-1.5 px-3 text-[11px] font-bold uppercase tracking-widest text-slate-500 bg-slate-50/70 border-b border-slate-200">{g} · {list.length}</td></tr>
                 )}
                 {list.map((r) => {
-                  const flags = attentionFlags(r, year, month);
+                  const flags = attentionFlags(r, year, month, span);
                   const cell = 'py-2 px-3 border-b border-slate-100';
                   const num = (n: number, red?: boolean) => <span className={n === 0 ? 'text-slate-300' : red ? 'text-rose-600' : 'text-slate-900'}>{n}</span>;
                   return (
@@ -491,7 +529,7 @@ const TeamOverview: React.FC<{
                             <span className="w-10">Orders</span><Tick on={r.expected_order_filled} />
                             {r.eo_total > 0 && (
                               <span title="Leads in this month's expected order: won / lost / still open">
-                                {r.eo_won}/{r.eo_total} won{r.eo_open > 0 ? ` · ${r.eo_open} ${isPastMonth(year, month) ? 'carried' : 'open'}` : ''}
+                                {r.eo_won}/{r.eo_total} won{r.eo_open > 0 ? ` · ${r.eo_open} ${periodState(year, month, span) === 'past' ? 'carried' : 'open'}` : ''}
                               </span>
                             )}
                           </div>
@@ -534,16 +572,53 @@ const TeamOverview: React.FC<{
 type DetailTab = 'summary' | 'plans' | 'wonlost';
 
 interface DetailProps {
-  mis: MISEmployeeResponse; year: number; month: number; odPlan: ODPlanReportItem | null; row?: MISTeamRow;
+  mis: MISEmployeeResponse; year: number; month: number; span: number; odPlan: ODPlanReportItem | null; row?: MISTeamRow;
   expectedThis: ExpectedOrderReportItem[]; loadingPlans: boolean;
   canEditOwn: boolean; onOpenLead: (id: number) => void; onEditOd: () => void; onAddUnplanned: () => void;
 }
 
-const EmployeeDetail: React.FC<DetailProps> = ({ mis, year, month, odPlan, row, expectedThis, loadingPlans, canEditOwn, onOpenLead, onEditOd, onAddUnplanned }) => {
+/** The person's last 3 periods side by side: this one comes from the page, the two before it are fetched. */
+const TrendSection: React.FC<{ mis: MISEmployeeResponse; year: number; month: number; span: number }> = ({ mis, year, month, span }) => {
+  const short = (y: number, m: number) => {
+    if (span === 1) return `${MONTHS[m - 1].slice(0, 3)} ${String(y).slice(-2)}`;
+    const fy = m >= 4 ? y : y - 1;
+    return `Q${Math.floor(((m - 4 + 12) % 12) / 3) + 1} FY${String(fy % 100).padStart(2, '0')}-${String((fy + 1) % 100).padStart(2, '0')}`;
+  };
+  const [before, setBefore] = useState<{ name: string; won: number; count: number }[]>([]);
+  useEffect(() => {
+    let live = true;
+    const starts = [addMonths(year, month, -2 * span), addMonths(year, month, -span)];
+    Promise.all(starts.map((p) => marketingAPI.getMISForEmployee(p.y, p.m, mis.employee_id, span)
+      .then((r) => ({ name: short(p.y, p.m), won: r.summary.won_value, count: r.summary.won_count })).catch(() => null)))
+      .then((r) => { if (live) setBefore(r.filter((x): x is { name: string; won: number; count: number } => !!x)); });
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [year, month, span, mis.employee_id]);
+  const data = [...before, { name: short(year, month), won: mis.summary.won_value, count: mis.summary.won_count }];
+  return (
+    <Section title={`Last 3 ${span > 1 ? 'quarters' : 'months'}`} description="Won value, oldest to newest. Hover a bar for the exact number.">
+      <div className="h-40">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+            <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} width={48} tickFormatter={moneyShort} />
+            <ChartTooltip content={<CustomTooltip format={formatINRShort} />} cursor={{ fill: '#f8fafc' }} />
+            <Bar dataKey="won" name="Won" fill="#2563eb" radius={[4, 4, 0, 0]} barSize={40} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </Section>
+  );
+};
+
+const EmployeeDetail: React.FC<DetailProps> = ({ mis, year, month, span, odPlan, row, expectedThis, loadingPlans, canEditOwn, onOpenLead, onEditOd, onAddUnplanned }) => {
   const [tab, setTab] = useState<DetailTab>('summary');
   const s: MISEmployeeResponse['summary'] = { ...({ won_from_plan: 0, won_outside_plan: 0, od_planned_visits: 0, od_unplanned_visits: 0 } as Partial<MISEmployeeResponse['summary']>), ...mis.summary };
-  const past = isPastMonth(year, month);
-  const nx = nextOf(year, month);
+  const past = periodState(year, month, span) === 'past';
+  const lastP = addMonths(year, month, span - 1);
+  const nx = nextOf(lastP.y, lastP.m);
+  const word = span > 1 ? 'quarter' : 'month';
 
   // Leads that were promised for the month but are still open once the month is over = carried forward
   const carried = useMemo(() => {
@@ -582,8 +657,8 @@ const EmployeeDetail: React.FC<DetailProps> = ({ mis, year, month, odPlan, row, 
               <Stat label="Orders created" value={s.orders_created} sub={s.orders_value ? formatINRShort(s.orders_value) : undefined} />
             </div>
 
-            <Section title="Where the wins came from" description="Won leads that were in this month's expected order, against ones that were not">
-              {s.won_count === 0 ? <p className="text-sm text-slate-400">No leads won this month.</p> : (
+            <Section title="Where the wins came from" description={`Won leads that were in this ${word}'s expected order, against ones that were not`}>
+              {s.won_count === 0 ? <p className="text-sm text-slate-400">No leads won this {word}.</p> : (
                 <>
                   <div className="flex h-2.5 rounded-full overflow-hidden bg-slate-100 mb-2">
                     <div className="bg-blue-500" style={{ width: `${(s.won_from_plan / s.won_count) * 100}%` }} />
@@ -601,7 +676,7 @@ const EmployeeDetail: React.FC<DetailProps> = ({ mis, year, month, odPlan, row, 
               <Section title="Plans" description="Filed on time means before the last day of the month, 8:30 PM">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-3 text-sm">
                   <div>
-                    <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">{MONTHS[month - 1]} (this review)</div>
+                    <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">{span > 1 ? 'This quarter' : MONTHS[month - 1]} (this review)</div>
                     <div className="flex items-center gap-2 mb-1"><span className="w-16 text-slate-500">OD plan</span><Tick on={row.od_plan_filled} /></div>
                     <div className="flex items-center gap-2"><span className="w-16 text-slate-500">Orders</span><Tick on={row.expected_order_filled} />
                       {row.eo_total > 0 && <span className="text-xs text-slate-500">{row.eo_won} won · {row.eo_lost} lost · {row.eo_open} {past ? 'carried' : 'open'}</span>}
@@ -615,11 +690,16 @@ const EmployeeDetail: React.FC<DetailProps> = ({ mis, year, month, odPlan, row, 
                 </div>
               </Section>
             )}
-            <p className="text-xs text-slate-400 mt-6">{s.contacts_added} contact{s.contacts_added !== 1 ? 's' : ''} and {s.customers_added} customer{s.customers_added !== 1 ? 's' : ''} added this month.</p>
+            <TrendSection key={`${year}-${month}-${span}-${mis.employee_id}`} mis={mis} year={year} month={month} span={span} />
+
+            <p className="text-xs text-slate-400 mt-6">{s.contacts_added} contact{s.contacts_added !== 1 ? 's' : ''} and {s.customers_added} customer{s.customers_added !== 1 ? 's' : ''} added this {span > 1 ? "quarter" : "month"}.</p>
           </>
         )}
 
-        {tab === 'plans' && (
+        {tab === 'plans' && span > 1 && (
+          <p className="py-10 text-center text-sm text-slate-500">Plans are filed month by month. Switch to <b>Month</b> view to see the OD plan calendar and expected orders.</p>
+        )}
+        {tab === 'plans' && span === 1 && (
           <>
             <Section className="!mt-0 !pt-0 !border-0" title="OD plan"
               description={odPlan ? `${s.od_days_planned} day${s.od_days_planned !== 1 ? 's' : ''} planned in ${MONTHS[month - 1]} · ${s.od_planned_visits} planned visit${s.od_planned_visits !== 1 ? 's' : ''} · ${s.od_unplanned_visits} unplanned` : 'Visit / travel / return plan for the month'}
@@ -681,6 +761,8 @@ export const ReportsPage: React.FC = () => {
   const init = useMemo(initialMonth, []);
   const [year, setYear] = useState(init.y);
   const [month, setMonth] = useState(init.m);
+  const [span, setSpan] = useState<1 | 3>(1);              // 1 = a month, 3 = a financial-year quarter
+  const [regionFilter, setRegionFilter] = useState<string[]>([]);
 
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | undefined>(undefined); // undefined = myself
   const [panelOpen, setPanelOpen] = useState(false);
@@ -700,11 +782,16 @@ export const ReportsPage: React.FC = () => {
   const reqId = useRef(0);
 
   const hasTeam = teamLoaded && team.length > 0;
-  const monthState = isPastMonth(year, month) ? 'complete' : isCurrentMonth(year, month) ? 'in progress' : 'upcoming';
+  const pState = periodState(year, month, span);
+  const monthState = pState === 'past' ? 'complete' : pState === 'current' ? 'in progress' : 'upcoming';
   const shiftMonth = (delta: number) => {
-    const d = new Date(year, month - 1 + delta, 1);
-    setYear(d.getFullYear());
-    setMonth(d.getMonth() + 1);
+    const d = addMonths(year, month, delta * span);
+    setYear(d.y);
+    setMonth(d.m);
+  };
+  const changeSpan = (v: 1 | 3) => {
+    if (v === 3) { const q = quarterStart(year, month); setYear(q.y); setMonth(q.m); }
+    setSpan(v);
   };
   const openLead = useCallback((id: number) => navigate(`/leads/${id}/edit`), [navigate]);
 
@@ -712,8 +799,8 @@ export const ReportsPage: React.FC = () => {
   useEffect(() => {
     if (!canViewReport) return;
     setTeamLoaded(false);
-    marketingAPI.getMISTeam(year, month).then((r) => setTeam(r.rows.map(withTeamDefaults))).catch(() => setTeam([])).finally(() => setTeamLoaded(true));
-  }, [canViewReport, year, month]);
+    marketingAPI.getMISTeam(year, month, span).then((r) => setTeam(r.rows.map(withTeamDefaults))).catch(() => setTeam([])).finally(() => setTeamLoaded(true));
+  }, [canViewReport, year, month, span]);
 
   // One person's month: needed full-page (no team) or when the side panel is open
   const needDetail = canViewReport && teamLoaded && (!hasTeam || panelOpen);
@@ -725,14 +812,15 @@ export const ReportsPage: React.FC = () => {
     setLoadingPlans(true);
     (async () => {
       try {
-        const data = await marketingAPI.getMISForEmployee(year, month, selectedEmployeeId);
+        const data = await marketingAPI.getMISForEmployee(year, month, selectedEmployeeId, span);
         if (id !== reqId.current) return;
         setMis(data);
         setLoadingMis(false);
         const emp = data.employee_id;
-        const [od, eoNow] = await Promise.all([
-          marketingAPI.listODPlanReports({ year, month, employee_id: emp }).catch(() => []),
-          marketingAPI.listExpectedOrderReports({ year, month, employee_id: emp }).catch(() => []),
+        // Plans are filed month by month, so the plan calendars are only loaded in Month view
+        const [od, eoNow]: [ODPlanReportItem[], ExpectedOrderReportItem[]] = span > 1 ? [[], []] : await Promise.all([
+          marketingAPI.listODPlanReports({ year, month, employee_id: emp }).catch(() => [] as ODPlanReportItem[]),
+          marketingAPI.listExpectedOrderReports({ year, month, employee_id: emp }).catch(() => [] as ExpectedOrderReportItem[]),
         ]);
         if (id !== reqId.current) return;
         setOdPlan(od[0] ?? null);
@@ -746,12 +834,14 @@ export const ReportsPage: React.FC = () => {
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [needDetail, selectedEmployeeId, year, month]);
+  }, [needDetail, selectedEmployeeId, year, month, span]);
 
   // Table order / filters (kept here so the side panel's previous/next follow the same list)
+  const regionOptions = useMemo(() => [...new Set(team.map((r) => r.region_name || 'No region'))].sort().map((x) => ({ value: x, label: x })), [team]);
+  const scopedTeam = useMemo(() => (regionFilter.length ? team.filter((r) => regionFilter.includes(r.region_name || 'No region')) : team), [team, regionFilter]);
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = team.filter((r) => (!q || r.employee_name.toLowerCase().includes(q)) && (!onlyAttention || attentionFlags(r, year, month).length > 0));
+    const list = scopedTeam.filter((r) => (!q || r.employee_name.toLowerCase().includes(q)) && (!onlyAttention || attentionFlags(r, year, month, span).length > 0));
     const val = (r: MISTeamRow): number | string => {
       switch (sortKey) {
         case 'name': return r.employee_name.toLowerCase();
@@ -764,9 +854,9 @@ export const ReportsPage: React.FC = () => {
       }
     };
     return [...list].sort((a, b) => (val(a) < val(b) ? -1 : val(a) > val(b) ? 1 : 0) * (sortDesc ? -1 : 1));
-  }, [team, search, onlyAttention, sortKey, sortDesc, year, month]);
+  }, [scopedTeam, search, onlyAttention, sortKey, sortDesc, year, month, span]);
   const setSort = (k: SortKey) => { if (k === sortKey) setSortDesc(!sortDesc); else { setSortKey(k); setSortDesc(k !== 'name'); } };
-  const attentionCount = useMemo(() => team.filter((r) => attentionFlags(r, year, month).length > 0).length, [team, year, month]);
+  const attentionCount = useMemo(() => scopedTeam.filter((r) => attentionFlags(r, year, month, span).length > 0).length, [scopedTeam, year, month, span]);
 
   const openPerson = (id: number | undefined) => { setSelectedEmployeeId(id); setPanelOpen(true); };
   const closePanel = useCallback(() => setPanelOpen(false), []);
@@ -775,7 +865,7 @@ export const ReportsPage: React.FC = () => {
 
   const panelName = selectedEmployeeId === undefined ? 'My MIS' : team.find((r) => r.employee_id === selectedEmployeeId)?.employee_name ?? mis?.employee_name ?? '…';
   const detail = mis ? (
-    <EmployeeDetail key={mis.employee_id} mis={mis} year={year} month={month} odPlan={odPlan} expectedThis={expectedThis} loadingPlans={loadingPlans}
+    <EmployeeDetail key={mis.employee_id} mis={mis} year={year} month={month} span={span} odPlan={odPlan} expectedThis={expectedThis} loadingPlans={loadingPlans}
       row={team.find((r) => r.employee_id === mis.employee_id)} canEditOwn={canCreateReport && selectedEmployeeId === undefined} onOpenLead={openLead}
       onEditOd={() => navigate(`/reports/od-plan?year=${year}&month=${month}`)}
       onAddUnplanned={() => navigate(`/reports/od-plan?year=${year}&month=${month}&unplanned=1`)} />
@@ -804,29 +894,30 @@ export const ReportsPage: React.FC = () => {
             <Button size="sm" variant="outline" onClick={() => navigate('/reports/leads-by-region')}>Leads by Region</Button>
             {hasTeam && <Button size="sm" variant="outline" onClick={() => openPerson(undefined)}>My MIS</Button>}
             <div className="flex-1" />
+            <SegmentToggle<1 | 3> layoutId="mis-span" value={span} onChange={changeSpan} className="min-w-0" options={[{ label: 'Month', value: 1 }, { label: 'Quarter', value: 3 }]} />
             <div className="flex items-center gap-1">
-              <Button size="sm" variant="outline" onClick={() => shiftMonth(-1)} aria-label="Previous month"><ChevronLeft size={14} /></Button>
-              <div className="min-w-[150px] text-center">
-                <div className="text-sm font-semibold text-slate-800 leading-tight">{MONTHS[month - 1]} {year}</div>
+              <Button size="sm" variant="outline" onClick={() => shiftMonth(-1)} aria-label={span > 1 ? 'Previous quarter' : 'Previous month'}><ChevronLeft size={14} /></Button>
+              <div className={`${span > 1 ? 'min-w-[250px]' : 'min-w-[150px]'} text-center`}>
+                <div className="text-sm font-semibold text-slate-800 leading-tight">{periodLabel(year, month, span)}</div>
                 <div className={`text-[10px] font-bold uppercase tracking-widest ${monthState === 'complete' ? 'text-emerald-600' : 'text-amber-600'}`}>{monthState}</div>
               </div>
-              <Button size="sm" variant="outline" onClick={() => shiftMonth(1)} aria-label="Next month"><ChevronRight size={14} /></Button>
+              <Button size="sm" variant="outline" onClick={() => shiftMonth(1)} aria-label={span > 1 ? 'Next quarter' : 'Next month'}><ChevronRight size={14} /></Button>
             </div>
           </div>
 
           {!teamLoaded ? (
-            <Spinner label="Loading MIS..." />
+            <MisLoader span={span} />
           ) : hasTeam ? (
-            <Section className="!mt-2" title="Team overview" description="Click a person to open their month. Arrows show the change against the month before.">
-              <TeamOverview rows={team} year={year} month={month} selectedId={panelOpen ? selectedEmployeeId : undefined} onSelect={openPerson}
+            <Section className="!mt-2" title="Team overview" description={`Click a person to open their ${span > 1 ? "quarter" : "month"}. Arrows show the change against the ${span > 1 ? "quarter" : "month"} before.`}>
+              <TeamOverview rows={scopedTeam} year={year} month={month} span={span} regionOptions={regionOptions} regionFilter={regionFilter} setRegionFilter={setRegionFilter} selectedId={panelOpen ? selectedEmployeeId : undefined} onSelect={openPerson}
                 visible={visible} search={search} setSearch={setSearch} onlyAttention={onlyAttention} setOnlyAttention={setOnlyAttention}
                 sortKey={sortKey} sortDesc={sortDesc} setSort={setSort} attentionCount={attentionCount} />
             </Section>
           ) : loadingMis && !mis ? (
-            <Spinner label="Loading MIS..." />
+            <MisLoader span={span} />
           ) : detail ? (
             <div className="mt-4 animate-mis-fade">
-              <h2 className="text-lg font-bold text-slate-900 mb-4">My MIS <span className="text-sm font-normal text-slate-500">{MONTHS[month - 1]} {year}</span></h2>
+              <h2 className="text-lg font-bold text-slate-900 mb-4">My MIS <span className="text-sm font-normal text-slate-500">{periodLabel(year, month, span)}</span></h2>
               {detail}
             </div>
           ) : null}
@@ -838,7 +929,7 @@ export const ReportsPage: React.FC = () => {
         open={panelOpen && hasTeam}
         onClose={closePanel}
         title={panelName}
-        subtitle={`${MONTHS[month - 1]} ${year}`}
+        subtitle={periodLabel(year, month, span)}
         status={{ label: monthState, tone: monthState === 'complete' ? 'green' : monthState === 'in progress' ? 'blue' : 'slate' }}
         width="min(960px, 96vw)"
         headerActions={
@@ -849,7 +940,7 @@ export const ReportsPage: React.FC = () => {
         }
       >
         <div key={selectedEmployeeId ?? 'me'} className="animate-mis-fade">
-          {loadingMis && !mis ? <Spinner label="Loading MIS..." /> : detail}
+          {loadingMis && !mis ? <MisLoader span={span} /> : detail}
         </div>
       </DetailDrawer>
     </PageLayout>
