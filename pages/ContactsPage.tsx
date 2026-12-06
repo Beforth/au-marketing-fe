@@ -31,6 +31,12 @@ export const ContactsPage: React.FC = () => {
   const canEdit = useAppSelector(selectHasPermission('marketing.edit_contact'));
   const canDelete = useAppSelector(selectHasPermission('marketing.delete_contact'));
   const [selected, setSelected] = useState<Contact | null>(null);
+
+  // Arriving with ?open=ID (e.g. from the Organizations drawer) opens that record's drawer
+  useEffect(() => {
+    const id = Number(new URLSearchParams(location.search).get('open'));
+    if (id) marketingAPI.getContact(id).then(setSelected).catch(() => {});
+  }, [location.search]);
   
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [total, setTotal] = useState(0);

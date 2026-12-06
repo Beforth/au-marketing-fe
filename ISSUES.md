@@ -169,6 +169,13 @@
 
 ## Leads
 
+### 2026-12-06 — Contact suggestions cut off, and name search used only one name
+**What was reported:** on the Lead form, the "Did you mean an existing contact?" list was clipped at the bottom, and searching by first name only matched first names (and last name only last names).
+**Root cause:** the grey new-contact box had `overflow-hidden`, which hid the part of the list that stuck out. Each name field sent only its own text to the search, and the search looked for the whole phrase inside one field at a time, so a full name could never match.
+**Fix:** removed `overflow-hidden` on that box in `pages/LeadFormPage.tsx`. Both name fields now send "first last" together. `search_contacts` in `au-marketing-api/app/routers/contacts.py` splits the text into words and requires every word to match somewhere (first name, last name, email, phone, company). Other forms using the same search also get this.
+**Follow-up the same day (found while checking the other search paths):** the Contacts page search box and the customer search still looked for the whole phrase in one field, so full names failed or only worked in one order; phones with spaces could miss; the lead form listed 10 contacts in no particular order with no way to see more (a common surname could hide the right person); a slow old answer could overwrite a newer one; and a second, invisible contacts+customers search ran on every keystroke. All fixed: shared word-by-word search (`app/search_utils.py`), best-match ordering with load-more on scroll for the lead-form suggestions, stale answers ignored, the invisible search removed. Test: `au-marketing-api/tests/test_contact_search.py`.
+**Status:** fixed, not yet committed (frontend and nested backend repo each need their own commit; backend needs a deploy, no migration).
+
 ### 2026-12-05 — Leads had no region filter; people in several regions only saw one region in scope
 **What was reported:** the Leads page needs a region filter that follows the role rules.
 **Root cause:** the leads API had no region filter at all (the frontend's `region_id` was silently ignored), and `/reports/scope` only returned the first region of a person's assignments, so someone in Region A and B would only have been offered one.

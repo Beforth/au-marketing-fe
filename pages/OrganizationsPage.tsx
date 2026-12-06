@@ -15,7 +15,8 @@ import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
-import { marketingAPI, Organization, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '../lib/marketing-api';
+import { marketingAPI, Organization, Contact, Customer, Plant, customerPrimaryContactName, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '../lib/marketing-api';
+import { Badge } from '../components/ui/Badge';
 import { NavLink } from 'react-router-dom';
 import { Users, UserCircle, Search, Plus, Edit, Trash2, Building2, IdCard } from 'lucide-react';
 import { cn } from '../lib/utils';
@@ -31,6 +32,26 @@ export const OrganizationsPage: React.FC = () => {
   const canCreate = useAppSelector(selectHasPermission('marketing.create_organization'));
   const canEdit = useAppSelector(selectHasPermission('marketing.edit_organization'));
   const canDelete = useAppSelector(selectHasPermission('marketing.delete_organization'));
+  const canViewContacts = useAppSelector(selectHasPermission('marketing.view_contact'));
+  const canViewCustomers = useAppSelector(selectHasPermission('marketing.view_customer'));
+
+  // People, customers and plants of the organization open in the drawer. Contacts/customers are already limited to what this person may see.
+  const [related, setRelated] = useState<{ contacts: Contact[]; contactsTotal: number; customers: Customer[]; customersTotal: number; plants: Plant[] } | null>(null);
+  useEffect(() => {
+    if (!selected) return;
+    let stale = false;
+    setRelated(null);
+    Promise.all([
+      canViewContacts ? marketingAPI.getContacts({ organization_id: selected.id, page_size: 100 }).catch(() => null) : null,
+      canViewCustomers ? marketingAPI.getCustomers({ organization_id: selected.id, page_size: 100 }).catch(() => null) : null,
+      marketingAPI.getOrganizationPlants(selected.id).catch(() => [] as Plant[]),
+    ]).then(([c, cu, plants]) => {
+      if (stale) return;
+      setRelated({ contacts: c?.items ?? [], contactsTotal: c?.total ?? 0, customers: cu?.items ?? [], customersTotal: cu?.total ?? 0, plants });
+    });
+    return () => { stale = true; };
+  }, [selected?.id, canViewContacts, canViewCustomers]);
+  const basePath = underDatabase ? '/database' : '';
 
   const [organizations, setOrganizations] = useState<Organization[]>([]);
   const [total, setTotal] = useState(0);
@@ -294,6 +315,7 @@ export const OrganizationsPage: React.FC = () => {
         subtitle={selected?.code}
         status={selected ? { label: selected.is_active ? 'Active' : 'Inactive', tone: selected.is_active ? 'green' : 'slate' } : undefined}
         onEdit={canEdit && selected ? () => navigate(`/organizations/${selected.id}/edit`) : undefined}
+        width="44rem"
         fields={selected ? [
           { label: 'Industry', section: 'Company', value: selected.industry },
           { label: 'Size', section: 'Company', value: selected.organization_size },
@@ -301,7 +323,81 @@ export const OrganizationsPage: React.FC = () => {
           { label: 'Description', section: 'About', value: selected.description },
           { label: 'Created by', section: 'Ownership', value: selected.created_by_username },
         ] : []}
-      />
+      >
+        {canViewContacts && (
+          <RelatedList title="Contacts" count={related?.contactsTotal} loading={!related} emptyText="No contacts you can see">
+            {related?.contacts.map((c) => (
+              <RelatedRow
+                key={c.id}
+                name={c.contact_person_name || [c.title, c.first_name, c.last_name].filter(Boolean).join(' ') || c.contact_email || 'Unnamed contact'}
+                detail={[c.contact_job_title, c.contact_phone, c.contact_email].filter(Boolean).join(' · ')}
+                right={<Badge variant={c.is_active ? 'success' : 'default'}>{c.is_active ? 'Active' : 'Inactive'}</Badge>}
+                onClick={() => navigate(`${basePath}/contacts?open=${c.id}`)}
+              />
+            ))}
+          </RelatedList>
+        )}
+        {canViewCustomers && (
+          <RelatedList title="Customers" count={related?.customersTotal} loading={!related} emptyText="No customers you can see">
+            {related?.customers.map((c) => (
+              <RelatedRow
+                key={c.id}
+                name={c.company_name}
+                detail={customerPrimaryContactName(c)}
+                right={c.series ? <Badge variant="outline">{c.series}</Badge> : undefined}
+                onClick={() => navigate(`${basePath}/customers?open=${c.id}`)}
+              />
+            ))}
+          </RelatedList>
+        )}
+        <RelatedList title="Plants" count={related?.plants.length} loading={!related} emptyText="No plants">
+          {related?.plants.map((pl) => (
+            <RelatedRow
+              key={pl.id}
+              name={pl.plant_name}
+              detail={[pl.city, pl.state, pl.country].filter(Boolean).join(', ')}
+              right={<Badge variant={pl.is_active ? 'success' : 'default'}>{pl.is_active ? 'Active' : 'Inactive'}</Badge>}
+            />
+          ))}
+        </RelatedList>
+      </DetailDrawer>
     </PageLayout>
+  );
+};
+
+/** A titled box in the drawer, same look as the drawer's own field groups */
+const RelatedList: React.FC<{ title: string; count?: number; loading: boolean; emptyText: string; children?: React.ReactNode }> = ({ title, count, loading, emptyText, children }) => (
+  <section>
+    <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">
+      {title}{count !== undefined && <span className="ml-1.5 text-slate-500">({count})</span>}
+    </h3>
+    <div className="rounded-xl border border-slate-200 divide-y divide-slate-100 overflow-hidden">
+      {loading ? (
+        <div className="px-4 py-3 text-sm text-slate-400">Loading…</div>
+      ) : count ? (
+        children
+      ) : (
+        <div className="px-4 py-3 text-sm text-slate-400">{emptyText}</div>
+      )}
+    </div>
+  </section>
+);
+
+const RelatedRow: React.FC<{ name: string; detail?: string; right?: React.ReactNode; onClick?: () => void }> = ({ name, detail, right, onClick }) => {
+  const Tag = onClick ? 'button' : 'div';
+  return (
+    <Tag
+      {...(onClick ? { type: 'button' as const, onClick } : {})}
+      className={cn('w-full flex items-center gap-3 px-4 py-2.5 text-left', onClick && 'hover:bg-slate-50 transition-colors')}
+    >
+      <div className="h-8 w-8 shrink-0 rounded-full bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center text-xs font-semibold">
+        {name.replace(/^(mr|mrs|ms|dr|prof)\.?\s+/i, '').trim().slice(0, 1).toUpperCase() || '?'}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-medium text-slate-900 truncate">{name}</div>
+        {detail && <div className="text-xs text-slate-500 truncate">{detail}</div>}
+      </div>
+      {right}
+    </Tag>
   );
 };

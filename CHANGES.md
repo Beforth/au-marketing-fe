@@ -574,6 +574,18 @@ New module covering everything after the sale — maintenance contracts, service
 
 ## Database — Contacts & Customers Scoping
 
+### Rev 5 — 2026-12-06 (v1.5.6) — [Issue]
+- Search fixes across the contact/customer pickers: (1) the Contacts page search box now uses the same word-by-word match as the lead form, so "JP Singh" works; (2) customer search is word-by-word too (any order, and company + person like "Alexa Ravikant"); (3) phones match with or without spaces/dashes; (4) `%` and `_` typed in a search are literal.
+- Lead form contact suggestions: best matches first (exact name, then names starting with the text, then the rest, alphabetical, stable order) and the list loads 10 more when scrolled to the end (`GET /contacts/search` got `offset`; `SearchSuggestion` got optional `onLoadMore`/`loadingMore`, other forms unchanged). A slow answer to an older search no longer overwrites a newer one.
+- Removed the Lead form's second contacts+customers search, which ran on every keystroke but whose results were never shown.
+- New shared helper `app/search_utils.py`; new test `tests/test_contact_search.py` (calls the real search endpoint on an in-memory database).
+- Files: `au-marketing-api/app/search_utils.py`, `au-marketing-api/app/routers/contacts.py`, `au-marketing-api/app/routers/customers.py`, `au-marketing-api/tests/test_contact_search.py`, `components/ui/SearchSuggestion.tsx`, `pages/LeadFormPage.tsx`, `lib/marketing-api.ts`
+
+### Rev 4 — 2026-12-06 (v1.5.6) — [Revision]
+- Organizations drawer is wider (44rem) and now lists the organization's **Contacts**, **Customers** and **Plants** (with counts) instead of nothing. Contacts and customers follow the normal visibility rules, so each person sees only what they could also find on the Contacts / Customers pages; sections are hidden without `marketing.view_contact` / `marketing.view_customer`. Clicking a contact or customer opens that record on its page (`/contacts?open=ID`, `/customers?open=ID` — both pages now open the drawer for the `open` id).
+- Backend: `GET /contacts` and `GET /customers` accept `organization_id`.
+- Files: `pages/OrganizationsPage.tsx`, `pages/ContactsPage.tsx`, `pages/CustomersPage.tsx`, `lib/marketing-api.ts`, `au-marketing-api/app/routers/contacts.py`, `au-marketing-api/app/routers/customers.py`
+
 ### Rev 2 — 2026-11-25 (v1.5.2) — [Revision]
 - Clicking a row on Contacts, Customers, Organizations and Visiting Cards now opens a read-only side drawer with the record's details (with an Edit button for those who can edit) instead of jumping to the edit form. New shared `DetailDrawer`.
 - Visiting Cards: new Export button (CSV of all cards matching the current search), shown only to real HRMS super users (`is_superuser`).

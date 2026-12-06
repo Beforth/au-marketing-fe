@@ -30,6 +30,12 @@ export const CustomersPage: React.FC = () => {
   const canCreate = useAppSelector(selectHasPermission('marketing.create_customer'));
   const canEdit = useAppSelector(selectHasPermission('marketing.edit_customer'));
   const location = useLocation();
+
+  // Arriving with ?open=ID (e.g. from the Organizations drawer) opens that record's drawer
+  useEffect(() => {
+    const id = Number(new URLSearchParams(location.search).get('open'));
+    if (id) marketingAPI.getCustomer(id).then(setSelected).catch(() => {});
+  }, [location.search]);
   const underDatabase = location.pathname.startsWith('/database');
 
   const [customers, setCustomers] = useState<Customer[]>([]);

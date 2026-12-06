@@ -15,6 +15,9 @@ interface SearchSuggestionProps<T> {
   icon?: LucideIcon;
   containerClassName?: string;
   className?: string;
+  /** Called when the list is scrolled near its end; give it to load the next page */
+  onLoadMore?: () => void;
+  loadingMore?: boolean;
 }
 
 export function SearchSuggestion<T>({
@@ -24,7 +27,9 @@ export function SearchSuggestion<T>({
   renderItem,
   icon: Icon = User,
   containerClassName,
-  className
+  className,
+  onLoadMore,
+  loadingMore
 }: SearchSuggestionProps<T>) {
   if (items.length === 0) return null;
 
@@ -40,7 +45,13 @@ export function SearchSuggestion<T>({
       </div>
 
       {/* Suggestions List */}
-      <div className="max-h-56 overflow-auto py-0.5 bg-white">
+      <div
+        className="max-h-56 overflow-auto py-0.5 bg-white"
+        onScroll={onLoadMore ? (e) => {
+          const el = e.currentTarget;
+          if (el.scrollHeight - el.scrollTop - el.clientHeight < 24) onLoadMore();
+        } : undefined}
+      >
         {items.map((item) => {
           const { id, title: itemTitle, subtitle, rightText } = renderItem(item);
           return (
@@ -80,6 +91,7 @@ export function SearchSuggestion<T>({
             </button>
           );
         })}
+        {loadingMore && <div className="px-4 py-2 text-[11px] text-slate-400">Loading more…</div>}
       </div>
     </div>
   );

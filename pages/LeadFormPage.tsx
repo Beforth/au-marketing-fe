@@ -336,10 +336,6 @@ export const LeadFormPage: React.FC = () => {
   const [inlineContactOrgSuggestions, setInlineContactOrgSuggestions] = useState<Organization[]>([]);
   const inlineContactOrgTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [inlineContactPlants, setInlineContactPlants] = useState<Plant[]>([]);
-  const [leadSearchContactResults, setLeadSearchContactResults] = useState<Contact[]>([]);
-  const [leadSearchCustomerResults, setLeadSearchCustomerResults] = useState<Customer[]>([]);
-  const [leadSearchLoading, setLeadSearchLoading] = useState(false);
-  const leadSearchNameTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [inlineNewOrgForm, setInlineNewOrgForm] = useState({ code: '', website: '', industry: '', organization_size: '' });
   const [creatingOrgInline, setCreatingOrgInline] = useState(false);
   const [showInlineNewPlant, setShowInlineNewPlant] = useState(false);
@@ -500,34 +496,50 @@ export const LeadFormPage: React.FC = () => {
       .catch(() => setOrgSuggestions([]));
   }, []);
 
+  // Contact suggestions load 10 at a time (best matches first); scrolling to the end of the list loads the next 10.
+  // `seq` makes a slow answer to an older search get ignored once a newer search has started.
+  const contactSearchRef = useRef({ seq: 0, q: '', offset: 0, hasMore: false, busy: false });
+  const [contactSuggestionsLoadingMore, setContactSuggestionsLoadingMore] = useState(false);
+  const CONTACT_SUGGESTION_PAGE = 10;
+
   const searchContactsByEmailOrPhone = useCallback((query: string) => {
-    if (query.trim().length < 2) {
+    const q = query.trim();
+    const state = contactSearchRef.current;
+    const seq = ++state.seq;
+    Object.assign(state, { q, offset: 0, hasMore: false, busy: false });
+    setContactSuggestionsLoadingMore(false);
+    if (q.length < 2) {
       setContactSuggestions([]);
       return;
     }
-    marketingAPI.searchContacts(query.trim(), 10).then(setContactSuggestions).catch(() => setContactSuggestions([]));
+    marketingAPI.searchContacts(q, CONTACT_SUGGESTION_PAGE, 0).then((items) => {
+      if (seq !== state.seq) return;
+      state.offset = items.length;
+      state.hasMore = items.length === CONTACT_SUGGESTION_PAGE;
+      setContactSuggestions(items);
+    }).catch(() => {
+      if (seq === state.seq) setContactSuggestions([]);
+    });
   }, []);
 
-  const searchContactsAndCustomersByName = useCallback((query: string) => {
-    const q = query.trim();
-    if (q.length < 2) {
-      setLeadSearchContactResults([]);
-      setLeadSearchCustomerResults([]);
-      setLeadSearchLoading(false);
-      return;
-    }
-    setLeadSearchLoading(true);
-    Promise.all([
-      marketingAPI.searchContacts(q, 15),
-      marketingAPI.searchCustomers(q, 15),
-    ]).then(([contacts, customers]) => {
-      setLeadSearchContactResults(contacts || []);
-      setLeadSearchCustomerResults(customers || []);
-      setLeadSearchLoading(false);
+  const loadMoreContactSuggestions = useCallback(() => {
+    const state = contactSearchRef.current;
+    if (!state.hasMore || state.busy) return;
+    const seq = state.seq;
+    state.busy = true;
+    setContactSuggestionsLoadingMore(true);
+    marketingAPI.searchContacts(state.q, CONTACT_SUGGESTION_PAGE, state.offset).then((items) => {
+      if (seq !== state.seq) return;
+      state.offset += items.length;
+      state.hasMore = items.length === CONTACT_SUGGESTION_PAGE;
+      setContactSuggestions((prev) => [...prev, ...items.filter((c) => !prev.some((p) => p.id === c.id))]);
     }).catch(() => {
-      setLeadSearchContactResults([]);
-      setLeadSearchCustomerResults([]);
-      setLeadSearchLoading(false);
+      if (seq === state.seq) state.hasMore = false;
+    }).finally(() => {
+      if (seq === state.seq) {
+        state.busy = false;
+        setContactSuggestionsLoadingMore(false);
+      }
     });
   }, []);
 
@@ -567,34 +579,11 @@ export const LeadFormPage: React.FC = () => {
     contactSearchTimeoutRef.current = setTimeout(() => searchContactsByEmailOrPhone(value.trim()), 400);
   }, [searchContactsByEmailOrPhone]);
 
-  const onLeadSearchNameChange = useCallback((value: string) => {
-    setLeadSearchName(value);
-    if (formData.contact_id != null || formData.customer_id != null) return;
-    if (leadSearchNameTimeoutRef.current) clearTimeout(leadSearchNameTimeoutRef.current);
-    const q = value.trim();
-    if (q.length < 2) {
-      setLeadSearchContactResults([]);
-      setLeadSearchCustomerResults([]);
-      return;
-    }
-    leadSearchNameTimeoutRef.current = setTimeout(() => searchContactsAndCustomersByName(q), 300);
-  }, [formData.contact_id, formData.customer_id, searchContactsAndCustomersByName]);
-
-  // When user types first/last name in inline form, search contacts/customers by that name
+  // Keep leadSearchName (first + last name typed in the inline contact form) in step; the quote-number check reads it
   useEffect(() => {
     if (isEdit || formData.contact_id != null || formData.customer_id != null) return;
-    const q = [inlineContactForm.first_name, inlineContactForm.last_name].filter(Boolean).join(' ').trim();
-    setLeadSearchName(q);
-    if (leadSearchNameTimeoutRef.current) clearTimeout(leadSearchNameTimeoutRef.current);
-    if (q.length < 2) {
-      setLeadSearchContactResults([]);
-      setLeadSearchCustomerResults([]);
-      return;
-    }
-    const t = setTimeout(() => searchContactsAndCustomersByName(q), 300);
-    leadSearchNameTimeoutRef.current = t;
-    return () => clearTimeout(t);
-  }, [inlineContactForm.first_name, inlineContactForm.last_name, isEdit, formData.contact_id, formData.customer_id, searchContactsAndCustomersByName]);
+    setLeadSearchName([inlineContactForm.first_name, inlineContactForm.last_name].filter(Boolean).join(' ').trim());
+  }, [inlineContactForm.first_name, inlineContactForm.last_name, isEdit, formData.contact_id, formData.customer_id]);
 
   // When Lead through = Through contact: search contacts for "at the contact" (referrer) by name
   const referredByContactForSearch = referredByType === 'contact';
@@ -623,9 +612,6 @@ export const LeadFormPage: React.FC = () => {
       if (throughContactSearchTimeoutRef.current) clearTimeout(throughContactSearchTimeoutRef.current);
     };
   }, [referredByContactForSearch, throughContactSearchName, formData.through_contact_id]);
-
-  const hasLeadSearchResults = leadSearchContactResults.length > 0 || leadSearchCustomerResults.length > 0;
-  const showLeadSearchDropdown = !isEdit && (formData.contact_id == null && formData.customer_id == null) && leadSearchName.trim().length >= 2 && (hasLeadSearchResults || leadSearchLoading);
 
   /** Company name for quote generation: from linked contact's org, linked customer, or selected organization (inline new contact) */
   const effectiveCompanyNameForQuote = useMemo(() => {
@@ -670,9 +656,7 @@ export const LeadFormPage: React.FC = () => {
     }
     setOrgSearchQuery('');
     setContactSuggestions([]);
-    setLeadSearchContactResults([]);
-    setLeadSearchCustomerResults([]);
-    setLeadSearchLoading(false);
+    contactSearchRef.current.seq++; // drop any search still on its way
     setLeadSearchName([c.first_name, c.last_name].filter(Boolean).join(' ').trim() || c.contact_person_name || c.organization?.name || '');
     if (c.domain_id) loadRegions(c.domain_id);
     setLeadSourceType('contact');
@@ -690,9 +674,6 @@ export const LeadFormPage: React.FC = () => {
       region_id: cust.region_id ?? prev.region_id,
       company: cust.organization?.name || prev.company,
     }));
-    setLeadSearchContactResults([]);
-    setLeadSearchCustomerResults([]);
-    setLeadSearchLoading(false);
     setLeadSearchName(cust.company_name || '');
     if (cust.domain_id) loadRegions(cust.domain_id);
     setLeadSourceType('customer');
@@ -2536,7 +2517,7 @@ export const LeadFormPage: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <div className="rounded-lg border border-slate-200 bg-slate-50/30 p-5 mt-1 relative overflow-hidden">
+                <div className="rounded-lg border border-slate-200 bg-slate-50/30 p-5 mt-1 relative">
                   <div className="grid grid-cols-12 gap-x-4 gap-y-4">
                     {/* Row 1: Name Fields */}
                     <div className="col-span-12 lg:col-span-2">
@@ -2557,7 +2538,7 @@ export const LeadFormPage: React.FC = () => {
                         onChange={(e) => {
                           const v = e.target.value;
                           setInlineContactForm(prev => ({ ...prev, first_name: v }));
-                          onPrimaryContactSearchChange(v);
+                          onPrimaryContactSearchChange([v, inlineContactForm.last_name].filter(Boolean).join(' '));
                         }}
                         placeholder="First name"
                         className="h-10"
@@ -2570,13 +2551,15 @@ export const LeadFormPage: React.FC = () => {
                         onChange={(e) => {
                           const v = e.target.value;
                           setInlineContactForm(prev => ({ ...prev, last_name: v }));
-                          onPrimaryContactSearchChange(v);
+                          onPrimaryContactSearchChange([inlineContactForm.first_name, v].filter(Boolean).join(' '));
                         }}
                         placeholder="Last name"
                         className="h-10"
                       />
                       <SearchSuggestion
                         items={contactSuggestions}
+                        onLoadMore={loadMoreContactSuggestions}
+                        loadingMore={contactSuggestionsLoadingMore}
                         onSelect={linkLeadToContact}
                         title="Did you mean an existing contact?"
                         renderItem={(c) => ({

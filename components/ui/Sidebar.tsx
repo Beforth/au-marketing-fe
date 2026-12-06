@@ -21,7 +21,7 @@ export const Sidebar: React.FC = () => {
   const [serviceOpen, setServiceOpen] = useState(false);
   const [workOpen, setWorkOpen] = useState(false);
   const [eventsOpen, setEventsOpen] = useState(false);
-  const [appVersion, setAppVersion] = useState('v1.5.6');
+  const [appVersion, setAppVersion] = useState('v1.5.7');
   const [versionLoaded, setVersionLoaded] = useState(false);
   const userDisplayName = useAppSelector(selectUserDisplayName);
   const employee = useAppSelector(selectEmployee);

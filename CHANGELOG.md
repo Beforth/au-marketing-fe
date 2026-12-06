@@ -5,6 +5,32 @@ Format: `[Date] — Category: Description`
 
 ---
 
+## [2026-12-06] — Organization drawer details and smarter contact search (v1.5.7)
+
+### 🖥️ Frontend
+
+#### Organizations — Details drawer
+- The drawer is wider and now lists the organization's **Contacts**, **Customers** and **Plants**, each with a count.
+- You only see the contacts and customers you are allowed to see, the same as on the Contacts and Customers pages.
+- Click a contact or customer to open it on its own page.
+
+#### Lead form — Existing contact suggestions
+- The "Did you mean an existing contact?" list is no longer cut off at the bottom.
+- Typing in **First name** or **Last name** now searches the full name together. "JP Singh" and "Singh JP" both find JP Singh.
+- Best matches come first: the exact name, then names that start with what you typed.
+- Scroll to the end of the list to load more matches.
+- A slow search can no longer replace newer results.
+
+#### Contacts and Customers search
+- The Contacts page search box and the customer search now match full names in any order, and a company together with a person (for example "Alexa Ravikant").
+- Phone numbers are found however they are spaced or dashed, for example "+91 98765".
+
+### ⚙️ Backend (API)
+- Contact search pages through results and puts the best matches first.
+- Contacts and Customers lists can be filtered by organization.
+
+---
+
 ## [2026-12-05] — Leads region filter, MIS by quarter, Leads by Region redesign and Monthly Target bar (v1.5.6)
 
 ### 🖥️ Frontend

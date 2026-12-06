@@ -1804,6 +1804,7 @@ class MarketingAPIService {
     is_active?: boolean;
     is_converted?: boolean;
     assigned_to?: number;
+    organization_id?: number;
     search?: string;
   }): Promise<PaginatedResponse<Contact>> {
     const queryParams = new URLSearchParams();
@@ -1812,6 +1813,7 @@ class MarketingAPIService {
     if (params?.is_active !== undefined) queryParams.append('is_active', params.is_active.toString());
     if (params?.is_converted !== undefined) queryParams.append('is_converted', params.is_converted.toString());
     if (params?.assigned_to != null) queryParams.append('assigned_to', params.assigned_to.toString());
+    if (params?.organization_id != null) queryParams.append('organization_id', params.organization_id.toString());
     if (params?.search) queryParams.append('search', params.search);
     return apiClient.get<PaginatedResponse<Contact>>(`/api/contacts/?${queryParams.toString()}`);
   }
@@ -1821,9 +1823,10 @@ class MarketingAPIService {
   }
 
   /** Search contacts by email, phone, name, or company. For lead form: link lead to existing or create new contact. */
-  async searchContacts(q: string, limit?: number): Promise<Contact[]> {
+  async searchContacts(q: string, limit?: number, offset?: number): Promise<Contact[]> {
     const params = new URLSearchParams({ q: q.trim() });
     if (limit != null) params.append('limit', String(limit));
+    if (offset) params.append('offset', String(offset));
     return apiClient.get<Contact[]>(`/api/contacts/search?${params.toString()}`);
   }
 
@@ -1890,6 +1893,7 @@ class MarketingAPIService {
     page_size?: number;
     domain_id?: number;
     region_id?: number;
+    organization_id?: number;
     is_active?: boolean;
   }): Promise<PaginatedResponse<Customer>> {
     const queryParams = new URLSearchParams();
@@ -1897,6 +1901,7 @@ class MarketingAPIService {
     queryParams.append('page_size', String(params?.page_size ?? DEFAULT_PAGE_SIZE));
     if (params?.domain_id != null) queryParams.append('domain_id', params.domain_id.toString());
     if (params?.region_id != null) queryParams.append('region_id', params.region_id.toString());
+    if (params?.organization_id != null) queryParams.append('organization_id', params.organization_id.toString());
     if (params?.is_active !== undefined) queryParams.append('is_active', params.is_active.toString());
     return apiClient.get<PaginatedResponse<Customer>>(`/api/customers/?${queryParams.toString()}`);
   }
