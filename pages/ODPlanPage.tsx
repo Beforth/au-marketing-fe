@@ -850,7 +850,7 @@ export const ODPlanPage: React.FC = () => {
                         {dayName}
                       </span>
                       {isToday && (
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-blue-500 bg-blue-100 px-1.5 py-0.5 rounded shrink-0">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-blue-500 bg-blue-100 px-1.5 py-0.5 rounded-sm shrink-0">
                           Today
                         </span>
                       )}
@@ -864,7 +864,7 @@ export const ODPlanPage: React.FC = () => {
                           return (
                             <span
                               key={entry.id}
-                              className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider truncate max-w-[120px] ${chipColor(entry.entry_type)}`}
+                              className={`inline-flex items-center px-2 py-0.5 rounded-sm text-[10px] font-semibold uppercase tracking-wider truncate max-w-[120px] ${chipColor(entry.entry_type)}`}
                             >
                               {words}
                             </span>
@@ -905,14 +905,14 @@ export const ODPlanPage: React.FC = () => {
                                     <div className="flex items-start justify-between">
                                       <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2 mb-1">
-                                          <span className={`text-[10px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded ${chipColor(entry.entry_type)}`}>
+                                          <span className={`text-[10px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded-sm ${chipColor(entry.entry_type)}`}>
                                             {typeLabel}
                                           </span>
                                           <span className="text-sm font-medium text-slate-800 truncate">
                                             {entry.where_place || entry.organization_name || entry.contact_name || '—'}
                                           </span>
                                           {entry.is_unplanned && (
-                                            <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 shrink-0">Unplanned</span>
+                                            <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm bg-amber-100 text-amber-700 shrink-0">Unplanned</span>
                                           )}
                                         </div>
                                         {(entry.organization_name || entry.plant_name) && (

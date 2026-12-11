@@ -39,7 +39,7 @@ interface ComboboxProps {
 }
 
 const trigger =
-  'flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 text-left text-[13px] font-medium text-slate-800 outline-none transition-colors ' +
+  'flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 text-left text-[13px] font-medium text-slate-800 outline-hidden transition-colors ' +
   'hover:border-slate-300 focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/20 ' +
   'data-[state=open]:border-blue-500 data-[state=open]:ring-2 data-[state=open]:ring-blue-500/20 disabled:cursor-not-allowed disabled:opacity-50';
 
@@ -64,7 +64,7 @@ export const Combobox: React.FC<ComboboxProps> = ({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <button id={id} type="button" role="combobox" aria-expanded={open} aria-label={ariaLabel} disabled={disabled} className={cn(trigger, className)}>
-          <span className={cn('truncate', !current && 'text-slate-400')}>{current?.label ?? placeholder}</span>
+          <span className={cn('truncate', !current && 'text-slate-500')}>{current?.label ?? placeholder}</span>
           <ChevronsUpDown size={14} className="shrink-0 text-slate-400" aria-hidden="true" />
         </button>
       </PopoverTrigger>

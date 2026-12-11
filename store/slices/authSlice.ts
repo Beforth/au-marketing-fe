@@ -4,10 +4,23 @@
  */
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { hrmsRBACClient, HRMSUser, HRMSEmployee, HRMSRole } from '../../lib/hrms-rbac';
-import { apiClient } from '../../lib/api';
+import { apiClient, API_CONFIG } from '../../lib/api';
 import { marketingAPI } from '../../lib/marketing-api';
 import { clearStoredAuth } from '../../lib/auth-utils';
 import { setStoredMarketingScope } from '../../lib/marketing-scope';
+
+// Sign-in/out happens against HRMS directly, so tell the Marketing API too — it writes the Audit Log entry.
+// Never blocks or breaks the sign-in: failures are ignored.
+const reportSession = (event: 'login' | 'sso_login' | 'logout') => {
+  return apiClient.post('/api/auth/session-event', { event }).catch(() => {});
+};
+const reportFailedLogin = (username: string, reason: string) => {
+  fetch(`${API_CONFIG.BASE_URL}/api/auth/login-failed`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, reason }),
+  }).catch(() => {});
+};
 
 interface AuthState {
   isAuthenticated: boolean;
@@ -145,9 +158,11 @@ export const login = createAsyncThunk(
       }));
       localStorage.setItem('auth_login_time', Date.now().toString());
       await fetchAndStoreMarketingScope();
+      reportSession('login');
 
       return { token, user, employee, roles, permissions };
     } else {
+      reportFailedLogin(username, response.error || 'Login failed');
       throw new Error(response.error || 'Login failed');
     }
   }
@@ -199,6 +214,8 @@ export const loginWithSSO = createAsyncThunk(
     localStorage.setItem('auth_login_time', Date.now().toString());
     await fetchAndStoreMarketingScope();
 
+    reportSession('sso_login');
+
     return { token, user, employee, roles, permissions };
   }
 );
@@ -211,6 +228,8 @@ export const logout = createAsyncThunk(
     const token = state.auth.token;
 
     if (token) {
+      // while the token is still valid; waits at most 1.5 s so logging out never hangs
+      await Promise.race([reportSession('logout'), new Promise(r => setTimeout(r, 1500))]);
       try {
         await hrmsRBACClient.logout(token);
       } catch (error) {

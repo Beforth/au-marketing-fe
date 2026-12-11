@@ -34,7 +34,7 @@ interface Row {
   existing?: DSRTask;
 }
 
-const timeInput = 'h-8 w-[6.5rem] px-2 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500';
+const timeInput = 'h-8 w-[6.5rem] px-2 text-xs bg-white border border-slate-300 rounded-md focus:outline-hidden focus:ring-1 focus:ring-blue-500 focus:border-blue-500';
 
 /**
  * "Create DSR from lead activity": one DSR per lead log. Each log is a row with a tick box and its
@@ -173,7 +173,7 @@ export const CreateDSRFromLeadsModal: React.FC<CreateDSRFromLeadsModalProps> = (
                     checked={r.include}
                     disabled={!!r.existing}
                     onChange={e => update(r.log.id, { include: e.target.checked })}
-                    className="mt-1 h-4 w-4 rounded border-slate-300 text-blue-600"
+                    className="mt-1 h-4 w-4 rounded-sm border-slate-300 text-blue-600"
                     aria-label={`Include ${r.log.title}`}
                   />
                   <div className="min-w-0 flex-1">

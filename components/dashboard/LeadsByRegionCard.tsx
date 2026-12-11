@@ -110,7 +110,7 @@ export const LeadsByRegionCard: React.FC<{ size?: CardSize }> = ({ size = 'mediu
   };
 
   return (
-    <div className={cn('flex flex-col rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden transition-all duration-200 hover:shadow-md hover:border-blue-200 hover:-translate-y-0.5', HEIGHT[size])}>
+    <div className={cn('flex flex-col rounded-2xl bg-white border border-slate-200 shadow-xs overflow-hidden transition-all duration-200 hover:shadow-md hover:border-blue-200 hover:-translate-y-0.5', HEIGHT[size])}>
       <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-100 shrink-0">
         <div className="min-w-0">
           <h3 className="text-base font-semibold text-slate-900 truncate">Leads by Region</h3>
@@ -121,7 +121,7 @@ export const LeadsByRegionCard: React.FC<{ size?: CardSize }> = ({ size = 'mediu
         <select
           value={period}
           onChange={(e) => setPeriod(e.target.value as PeriodKey)}
-          className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
           aria-label="Period"
         >
           {PERIOD_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}

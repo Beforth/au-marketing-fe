@@ -156,12 +156,12 @@ export const Select: React.FC<SelectProps> = ({
       {(label || hint) && (
         <div className="flex items-center justify-between gap-2 ml-0.5">
           {label && (
-            <label className="text-xs font-semibold text-slate-700">
+            <label className="block text-xs leading-4 font-semibold text-slate-700">
               {label}
               {required && <span className="text-red-500 ml-1">*</span>}
             </label>
           )}
-          {hint && <span className="text-[11px] text-slate-400 font-medium text-right">{hint}</span>}
+          {hint && <span className="text-xs text-slate-500 font-medium text-right">{hint}</span>}
         </div>
       )}
       <div className={cn("relative", isCombobox && "group/combobox")} ref={selectRef}>
@@ -197,7 +197,7 @@ export const Select: React.FC<SelectProps> = ({
               aria-activedescendant={isOpen && activeIndex >= 0 ? `select-option-${activeIndex}` : undefined}
               className={cn(
                 'w-full border rounded-lg text-left transition-colors',
-                'focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500',
+                'focus:outline-hidden focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500',
                 'bg-white border-slate-200 hover:border-slate-300',
                 inputSize === 'sm' && 'h-9 px-3 text-xs',
                 inputSize === 'md' && 'h-10 px-4 text-sm',
@@ -210,7 +210,7 @@ export const Select: React.FC<SelectProps> = ({
             />
             <div className="absolute right-2.5 flex items-center gap-1">
               {value && !disabled && clearable && (
-                <div onClick={handleClear} className="p-0.5 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-600 cursor-pointer opacity-0 group-hover/combobox:opacity-100 focus-within:opacity-100 transition-opacity">
+                <div onClick={handleClear} className="p-0.5 hover:bg-slate-100 rounded-sm text-slate-400 hover:text-slate-600 cursor-pointer opacity-0 group-hover/combobox:opacity-100 focus-within:opacity-100 transition-opacity">
                   <X size={13} />
                 </div>
               )}
@@ -237,7 +237,7 @@ export const Select: React.FC<SelectProps> = ({
             aria-label={label || placeholder}
             className={cn(
               'group/trigger w-full border rounded-lg text-left transition-colors',
-              'focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500',
+              'focus:outline-hidden focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500',
               isOpen ? 'border-blue-500 ring-2 ring-blue-500/25' : 'border-slate-200 hover:border-slate-300',
               'bg-white text-slate-800',
               inputSize === 'sm' && 'h-9 px-3 text-xs',
@@ -249,12 +249,12 @@ export const Select: React.FC<SelectProps> = ({
               triggerClassName
             )}
           >
-            <span className={cn('flex-1 truncate', !selectedOption && 'text-slate-400')}>
+            <span className={cn('flex-1 truncate', !selectedOption && 'text-slate-500')}>
               {selectedOption ? selectedOption.label : placeholder}
             </span>
             <div className="flex items-center gap-1">
               {value && !disabled && clearable && (
-                <div onClick={handleClear} className="p-0.5 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-600 transition-all cursor-pointer opacity-0 group-hover/trigger:opacity-100">
+                <div onClick={handleClear} className="p-0.5 hover:bg-slate-100 rounded-sm text-slate-400 hover:text-slate-600 transition-all cursor-pointer opacity-0 group-hover/trigger:opacity-100">
                   <X size={13} />
                 </div>
               )}
@@ -293,7 +293,7 @@ export const Select: React.FC<SelectProps> = ({
                       setActiveIndex(0);
                     }}
                     placeholder="Search..."
-                    className="w-full pl-8 pr-3 h-9 text-xs border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500 bg-white placeholder:text-slate-400"
+                    className="w-full pl-8 pr-3 h-9 text-xs border border-slate-200 rounded-md focus:outline-hidden focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500 bg-white placeholder:text-slate-500"
                     onClick={(e) => e.stopPropagation()}
                     onKeyDown={(e) => {
                       if (e.key === 'ArrowDown') {

@@ -121,12 +121,12 @@ export const PendingApprovalsPanel: React.FC<{
   const td = 'px-3 py-2.5 border-r border-slate-100 align-top';
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+    <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
       <div className="bg-slate-50/80 border-b border-slate-200 p-4 flex flex-wrap items-center gap-3">
         <div className="relative min-w-[15rem]">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
           <input type="text" value={q} onChange={e => setQ(e.target.value)} placeholder="Search employee, task, destination..."
-            className="w-full h-9 pl-9 pr-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 placeholder:text-slate-400" />
+            className="w-full h-9 pl-9 pr-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-blue-500 focus:border-blue-500 placeholder:text-slate-400" />
         </div>
         <span className="inline-flex items-center rounded-full bg-orange-100 text-orange-800 px-2.5 py-1 text-xs font-semibold">
           {rows.length} waiting on you
@@ -165,7 +165,7 @@ export const PendingApprovalsPanel: React.FC<{
                   <td className={`${td} whitespace-nowrap`}>{formatDate(r.date)}</td>
                   <td className={`${td} font-medium text-slate-800`}>{r.employee}</td>
                   <td className={td}>
-                    <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border ${TYPE_BADGE[r.kind].cls}`}>
+                    <span className={`inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-semibold border ${TYPE_BADGE[r.kind].cls}`}>
                       {TYPE_BADGE[r.kind].label}
                     </span>
                   </td>
@@ -177,9 +177,9 @@ export const PendingApprovalsPanel: React.FC<{
                   <td className="px-2 py-2.5 text-center whitespace-nowrap align-top">
                     <div className="inline-flex items-center gap-1">
                       <button type="button" onClick={() => setApproveTarget(targetFor(r))} title="Approve"
-                        className="p-1 rounded text-green-600 hover:bg-green-50 transition-colors"><Check size={16} /></button>
+                        className="p-1 rounded-sm text-green-600 hover:bg-green-50 transition-colors"><Check size={16} /></button>
                       <button type="button" onClick={() => setRejectTarget(targetFor(r))} title="Reject"
-                        className="p-1 rounded text-red-600 hover:bg-red-50 transition-colors"><X size={16} /></button>
+                        className="p-1 rounded-sm text-red-600 hover:bg-red-50 transition-colors"><X size={16} /></button>
                     </div>
                   </td>
                 </tr>

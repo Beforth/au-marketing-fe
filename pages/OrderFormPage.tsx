@@ -18,6 +18,9 @@ import { ArrowLeft, History, Plus, Edit2, Trash2, Paperclip, Upload, Download, C
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { Modal } from '../components/ui/Modal';
 import { Tooltip } from '../UI/Tooltip';
+import { OrderTermsCard } from '../components/orders/OrderTermsCard';
+import { OrderSetupCard } from '../components/orders/OrderSetupCard';
+import { OrderHistory } from '../components/orders/OrderHistory';
 
 export const OrderFormPage: React.FC = () => {
   const navigate = useNavigate();
@@ -410,382 +413,58 @@ export const OrderFormPage: React.FC = () => {
         Back to Orders
       </Button>
 
-      <Card title="Order" className="mb-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 text-sm">
-          <div><span className="text-slate-500 block">Order No.</span><span className="font-medium tabular-nums">{order.series || `#${order.id}`}</span></div>
-          <div>
-            <span className="text-slate-500 block">From Lead</span>
-            {lead ? (
-              <button type="button" className="text-blue-600 hover:underline" onClick={() => navigate(`/leads/${lead.id}/edit`)}>
-                {lead.series || `#${lead.id}`} – {leadDisplayName(lead)}
-              </button>
-            ) : '—'}
-          </div>
-          <div><span className="text-slate-500 block">Status</span>{order.status_option?.label ?? order.status ?? '—'}</div>
-          <div><span className="text-slate-500 block">Value</span>{order.order_value != null ? `₹${Number(order.order_value).toLocaleString()}` : '—'}</div>
-          <div><span className="text-slate-500 block">Won date</span>{lead?.closed_at ? new Date(lead.closed_at).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—'}</div>
-          <div><span className="text-slate-500 block">Order created</span>{order.created_at ? new Date(order.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—'}</div>
-          <div><span className="text-slate-500 block">Expected delivery</span>{order.expected_delivery_at ? new Date(order.expected_delivery_at).toLocaleDateString() : '—'}</div>
-          <div><span className="text-slate-500 block">Inquiry log</span>{activities.length} entries{activities.some((x) => (x.attachments?.length ?? 0) > 0) ? ` · ${activities.filter((x) => (x.attachments?.length ?? 0) > 0).length} with attachments` : ''}</div>
-          <div className="md:col-span-2"><span className="text-slate-500 block">Notes</span>{order.notes || '—'}</div>
-        </div>
-        {leadFiles.length > 0 && (
-          <div className="mt-4 pt-4 border-t border-slate-100">
-            <span className="text-slate-500 block text-sm mb-2">Files from lead (incl. PO uploaded when marked Won)</span>
-            <ul className="space-y-1.5">
-              {leadFiles.map(({ att, activity }) => (
-                <li key={att.id} className="flex items-center justify-between gap-2 text-sm bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-                  <div className="min-w-0 flex items-center gap-2">
-                    <FileText size={14} className="text-blue-500 shrink-0" />
-                    <div className="min-w-0">
-                      <div className="font-medium text-slate-800 truncate">{att.file_name}</div>
-                      <div className="text-xs text-slate-400 truncate">{activity.title}</div>
-                    </div>
-                  </div>
-                  {att.media_exists === false ? (
-                    <span className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded bg-red-50 text-red-600 border border-red-200 font-semibold text-xs">
-                      <AlertTriangle size={12} /> Missing
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => handleViewLeadFile(activity.id, att.id)}
-                      className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold text-xs transition-colors"
-                    >
-                      <Eye size={12} /> Open
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-        <div className="flex gap-2 mt-3">
-          <Button variant="outline" size="sm" leftIcon={<Edit2 size={14} />} onClick={() => setShowEditModal(true)}>
-            Edit order
-          </Button>
+      <Card className="mb-4 !p-4">
+        {(() => {
+          // PO = the file(s) attached when the lead was marked Won (status-change entries), not the quotations
+          const poFiles = leadFiles.filter(({ att, activity }) => !att.is_quotation && activity.to_status_id != null);
+          return (
+            <div className="grid grid-cols-1 items-start gap-x-6 gap-y-3 text-sm md:grid-cols-[1fr_1fr_1.4fr_auto]">
+              <div>
+                <span className="mb-0.5 block text-xs text-slate-500">From lead</span>
+                {lead ? (
+                  <button type="button" className="text-sm font-medium text-blue-600 hover:underline" onClick={() => navigate(`/leads/${lead.id}/edit`)}>
+                    {lead.series || `#${lead.id}`} – {leadDisplayName(lead)}
+                  </button>
+                ) : '—'}
+              </div>
+              <div>
+                <span className="mb-0.5 block text-xs text-slate-500">Value</span>
+                <span className="text-sm font-semibold text-slate-900">{order.order_value != null ? `₹${Number(order.order_value).toLocaleString('en-IN')}` : '—'}</span>
+              </div>
+              <div>
+                <span className="mb-0.5 block text-xs text-slate-500">PO file</span>
+                {poFiles.length === 0 ? <span className="text-sm text-slate-500">No PO file</span> : (
+                  <ul className="space-y-1">
+                    {poFiles.map(({ att, activity }) => (
+                      <li key={att.id} className="flex items-center gap-2">
+                        <FileText size={16} className="shrink-0 text-blue-500" />
+                        <span className="min-w-0 truncate text-sm font-medium text-slate-900">{att.file_name}</span>
+                        {att.media_exists === false ? (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-600"><AlertTriangle size={12} /> Missing</span>
+                        ) : (
+                          <button type="button" onClick={() => handleViewLeadFile(activity.id, att.id)} className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"><Eye size={12} /> Open</button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="flex gap-2 md:justify-end">
           {canDelete && (
-            <Button variant="outline" size="sm" className="text-rose-600 border-rose-200 hover:bg-rose-50" leftIcon={<Trash2 size={14} />} onClick={() => setShowDeleteOrderConfirm(true)}>
+            <Button variant="outline" size="xs" className="text-rose-600 border-rose-200 hover:bg-rose-50" leftIcon={<Trash2 size={14} />} onClick={() => setShowDeleteOrderConfirm(true)}>
               Delete order
             </Button>
           )}
         </div>
+            </div>
+          );
+        })()}
       </Card>
 
-      <Card className="mb-6">
-        <form onSubmit={handleAddActivity} className="mb-4">
-          <div className="grid grid-cols-1 gap-3 max-w-2xl">
-            {/* Row 1: Type | Title | Add log */}
-            <div className="grid grid-cols-[auto_1fr_auto] gap-2 items-end">
-              <div className="w-32 [&_button]:!h-9 [&_button]:!min-h-0 [&_label]:!text-[10px] [&_label]:!font-semibold">
-                <Select
-                  label="Type"
-                  value={activityForm.activity_type}
-                  onChange={(val) => setActivityForm((f) => ({ ...f, activity_type: val as string }))}
-                  options={ORDER_ACTIVITY_TYPE_OPTIONS}
-                  searchable={false}
-                  containerClassName="!space-y-1"
-                />
-              </div>
-              <div className="min-w-0 !space-y-1">
-                <label className="text-[10px] font-semibold text-slate-500 tracking-tight block">Title</label>
-                <Input
-                  value={activityForm.title}
-                  onChange={(e) => setActivityForm((f) => ({ ...f, title: e.target.value }))}
-                  placeholder="e.g. Called to discuss requirements"
-                  required
-                  className="h-9 text-xs"
-                />
-              </div>
-              <Button type="submit" size="sm" disabled={activitySubmitting} className="h-9 shrink-0 px-4">
-                {activitySubmitting ? 'Adding log...' : 'Add log'}
-              </Button>
-            </div>
+      {order && <OrderTermsCard order={order} onChange={setOrder} showToast={showToast} />}
+      {order && <OrderSetupCard order={order} showToast={showToast} />}
 
-            {/* Notes */}
-            <div className="!space-y-1">
-              <label className="block text-[10px] font-semibold text-slate-500 tracking-tight">Notes</label>
-              <textarea
-                rows={2}
-                className="w-full resize-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-400 transition-all"
-                placeholder="e.g. timeline, budget, next steps"
-                value={activityForm.description}
-                onChange={(e) => setActivityForm((f) => ({ ...f, description: e.target.value }))}
-              />
-            </div>
-
-            {/* Status change: From -> To */}
-            {activityForm.activity_type === 'order_status_change' && (
-              <div className="grid grid-cols-[auto_auto_auto] gap-3 items-end">
-                <div className="w-40 [&_button]:!h-9">
-                  <Select
-                    label="From"
-                    value={activityForm.from_status_id != null ? String(activityForm.from_status_id) : ''}
-                    onChange={(val) => setActivityForm((f) => ({ ...f, from_status_id: val != null ? parseInt(String(val), 10) : undefined }))}
-                    options={[{ value: '', label: '—' }, ...statuses.map((s) => ({ value: String(s.id), label: s.label }))]}
-                    searchable={false}
-                  />
-                </div>
-                <span className="text-slate-400 text-sm pb-2">→</span>
-                <div className="w-40 [&_button]:!h-9">
-                  <Select
-                    label="To"
-                    value={activityForm.to_status_id != null ? String(activityForm.to_status_id) : ''}
-                    onChange={(val) => setActivityForm((f) => ({ ...f, to_status_id: val != null ? parseInt(String(val), 10) : undefined }))}
-                    options={[{ value: '', label: '—' }, ...statuses.map((s) => ({ value: String(s.id), label: s.label }))]}
-                    searchable={false}
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Attach files toggle */}
-            <div className="mt-1">
-              <button
-                type="button"
-                onClick={() => setShowAttachments((v) => !v)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 border border-dashed border-blue-300 rounded-lg px-3 py-1.5 hover:bg-blue-50"
-              >
-                <Paperclip size={12} />
-                {showAttachments ? 'Hide files' : 'Attach files'}
-              </button>
-              {showAttachments && (
-                <div className="mt-2 p-2 rounded-lg border border-slate-200 bg-white shadow-sm space-y-2">
-                  {activityAttachmentEntries.map((row) => (
-                    <div key={row.id} className="flex flex-wrap items-center gap-2">
-                      <label className="flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer shrink-0">
-                        <Upload size={14} className="text-slate-400" />
-                        <span className="truncate max-w-[140px]">{row.file ? row.file.name : 'Choose file'}</span>
-                        <input
-                          type="file"
-                          className="hidden"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0];
-                            setActivityAttachmentEntries((prev) => prev.map((r) => (r.id === row.id ? { ...r, file: f ?? null } : r)));
-                            e.target.value = '';
-                          }}
-                        />
-                      </label>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="text-slate-400 hover:text-rose-600"
-                        onClick={() => setActivityAttachmentEntries((prev) => (prev.length > 1 ? prev.filter((r) => r.id !== row.id) : prev))}
-                      >
-                        <Trash2 size={14} />
-                      </Button>
-                    </div>
-                  ))}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    leftIcon={<Plus size={14} />}
-                    onClick={() => setActivityAttachmentEntries((prev) => [...prev, { id: crypto.randomUUID(), file: null, title: '' }])}
-                  >
-                    Add another file
-                  </Button>
-                </div>
-              )}
-            </div>
-          </div>
-        </form>
-
-        <h3 className="text-base font-bold text-slate-800 mb-2 border-t border-slate-200 pt-4 mt-2 tracking-tight">Enquiry log</h3>
-        <ul className="space-y-3">
-          {activities.length === 0 ? (
-            <li className="text-slate-500 text-sm py-2">No inquiry log entries yet.</li>
-          ) : (
-            activities.map((a) => {
-              const displayName = a.created_by_name || a.created_by_username || '—';
-              const tooltipParts = [
-                a.created_by_name && `Name: ${a.created_by_name}`,
-                a.created_by_username && `Username: ${a.created_by_username}`,
-                a.created_by_email && `Email: ${a.created_by_email}`,
-              ].filter(Boolean);
-              const tooltip = tooltipParts.length > 0 ? tooltipParts.join('\n') : undefined;
-              const attachments = a.attachments ?? [];
-              const isEditing = editingActivityId === a.id;
-              const canEditDelete = canEditOrDeleteActivity(a);
-              return (
-                <li key={a.id} className="border border-slate-200 rounded-lg p-3 bg-slate-50/50">
-                  {isEditing ? (
-                    <div className="space-y-3">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                        <Select
-                          label="Type"
-                          value={editActivityForm.activity_type}
-                          onChange={(val) => setEditActivityForm((f) => ({ ...f, activity_type: val as string }))}
-                          options={ORDER_ACTIVITY_TYPE_OPTIONS}
-                        />
-                        <Input
-                          label="Title"
-                          value={editActivityForm.title}
-                          onChange={(e) => setEditActivityForm((f) => ({ ...f, title: e.target.value }))}
-                          placeholder="Title"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">Notes</label>
-                        <textarea
-                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                          rows={2}
-                          value={editActivityForm.description}
-                          onChange={(e) => setEditActivityForm((f) => ({ ...f, description: e.target.value }))}
-                          placeholder="Description"
-                        />
-                      </div>
-                      <div className="flex gap-2">
-                        <Button size="sm" onClick={handleSaveEditActivity} disabled={editActivitySubmitting || !editActivityForm.title.trim()}>
-                          {editActivitySubmitting ? 'Saving...' : 'Save'}
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setEditingActivityId(null)}>Cancel</Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 text-xs text-slate-500 mb-1 flex-wrap">
-                          {a.inquiry_number != null && (
-                            <>
-                              <span className="font-semibold text-slate-600">Inquiry #{a.inquiry_number}</span>
-                              <span>·</span>
-                            </>
-                          )}
-                          <span className="font-medium">{orderActivityTypeLabel(a.activity_type)}</span>
-                          <span>·</span>
-                          {tooltip ? (
-                            <Tooltip content={tooltip}>
-                              <span className="cursor-help border-b border-dotted border-slate-400">
-                                {displayName}
-                              </span>
-                            </Tooltip>
-                          ) : (
-                            <span>{displayName}</span>
-                          )}
-                          <span>·</span>
-                          <span>{new Date(a.activity_date).toLocaleString()}</span>
-                        </div>
-                        {canEditDelete && (
-                          <div className="flex items-center gap-1 shrink-0">
-                            <Tooltip content="Edit enquiry">
-                              <button
-                                type="button"
-                                onClick={() => startEditActivity(a)}
-                                className="p-1.5 rounded text-slate-500 hover:bg-slate-200 hover:text-slate-700"
-                              >
-                                <Edit2 className="w-3.5 h-3.5" />
-                              </button>
-                            </Tooltip>
-                            <Tooltip content="Delete enquiry">
-                              <button
-                                type="button"
-                                onClick={() => setDeleteActivityId(a.id)}
-                                className="p-1.5 rounded text-slate-500 hover:bg-rose-100 hover:text-rose-600"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </Tooltip>
-                          </div>
-                        )}
-                      </div>
-                      <div className="font-medium text-slate-900 text-sm">{a.title}</div>
-                      {(a.from_status_name || a.to_status_name) && (
-                        <div className="text-xs text-slate-600 mt-1">
-                          Status: {a.from_status_name || '—'} → {a.to_status_name || '—'}
-                        </div>
-                      )}
-                      {a.description && <div className="text-sm text-slate-600 mt-1 whitespace-pre-wrap">{a.description}</div>}
-                      {attachments.length > 0 && (
-                        <div className="mt-2 pt-2 border-t border-slate-100">
-                          <span className="text-xs font-medium text-slate-600 flex items-center gap-1">
-                            <Paperclip size={12} /> Attachments
-                          </span>
-                          <ul className="mt-1 space-y-1">
-                            {attachments.map((att) => (
-                              <li key={att.id} className="flex items-center gap-2 text-xs">
-                                <button
-                                  type="button"
-                                  onClick={() => orderId && marketingAPI.downloadOrderActivityAttachment(orderId, a.id, att.id, att.file_name)}
-                                  className="text-blue-600 hover:underline flex items-center gap-1"
-                                >
-                                  <Download size={12} /> {att.title || att.file_name}
-                                </button>
-                                {canEditDelete && (
-                                  <button
-                                    type="button"
-                                    disabled={deletingAttachmentId === att.id}
-                                    onClick={() => handleDeleteAttachment(a.id, att.id)}
-                                    className="text-rose-600 hover:underline"
-                                  >
-                                    Remove
-                                  </button>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                      {canEditDelete && (
-                        <div className="mt-2">
-                          {addAttachmentActivityId !== a.id ? (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setAddAttachmentActivityId(a.id);
-                                setAddAttachmentFile(null);
-                              }}
-                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 border border-dashed border-blue-300 rounded-lg px-3 py-1.5 hover:bg-blue-50"
-                            >
-                              <Plus size={12} /> Add attachments
-                            </button>
-                          ) : (
-                            <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-2">
-                              <div className="flex items-center justify-between flex-wrap gap-2">
-                                <span className="text-xs font-semibold text-slate-700">Add attachments</span>
-                                <button
-                                  type="button"
-                                  onClick={() => { setAddAttachmentActivityId(null); setAddAttachmentFile(null); }}
-                                  className="text-xs text-slate-500 hover:text-slate-700"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                              <div className="flex flex-wrap items-center gap-2">
-                                <label className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-2.5 text-xs text-slate-700 hover:bg-slate-100 shrink-0">
-                                  <Upload size={12} />
-                                  <span className="truncate max-w-[140px]">{addAttachmentFile ? addAttachmentFile.name : 'Choose file'}</span>
-                                  <input
-                                    type="file"
-                                    className="hidden"
-                                    onChange={(e) => {
-                                      const f = e.target.files?.[0] ?? null;
-                                      setAddAttachmentFile(f);
-                                      e.target.value = '';
-                                    }}
-                                  />
-                                </label>
-                                <Button
-                                  size="sm"
-                                  disabled={uploadingAttachmentsForActivityId === a.id || !addAttachmentFile}
-                                  onClick={() => handleUploadAttachmentToActivity(a.id)}
-                                >
-                                  {uploadingAttachmentsForActivityId === a.id ? 'Uploading…' : 'Upload'}
-                                </Button>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </>
-                  )}
-                </li>
-              );
-            })
-          )}
-        </ul>
-      </Card>
+      <OrderHistory activities={activities} onDownload={(aid, attId, name) => orderId && marketingAPI.downloadOrderActivityAttachment(orderId, aid, attId, name)} />
 
       <ConfirmModal
         isOpen={deleteActivityId !== null}

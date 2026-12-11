@@ -9,6 +9,12 @@
 
 ## 0. How this codebase is actually styled (read first)
 
+> **Update (branch `tailwind4-befui`, 2026-12-11):** the app now builds **Tailwind 4** through Vite
+> (`index.css`, `@tailwindcss/vite`), and the CDN script is gone. The bullets below describe the older
+> CDN setup on `master`. Also new: befui form controls in `components/befui/` (all colours/radii use a
+> `bf-` prefix so nothing else changes), wrapped for old props by `components/befui/adapters.tsx`.
+> The Create Lead form is the **reference for form layout** — see "Form layout & spacing" in §4.
+
 There is **no Tailwind build**. Despite `tailwindcss@3.4.17` sitting in `package.json`:
 
 - There is **no `tailwind.config.js`** anywhere in the repo.
@@ -286,6 +292,34 @@ Grid gaps:              gap-4 (side-by-side cards)
 Form control heights:   sm h-9 / md h-10 / lg h-12    (Input, Select, DatePicker — finish refined 2026-10-03: light border, no heavy shadow, soft focus ring; sizes unchanged)
 Button heights:         xxs h-7 / xs h-8 / sm h-9 / md h-10 / lg h-12
 ```
+
+### Form layout & spacing (reference: Create Lead, `pages/LeadFormPage.tsx`)
+
+One rhythm, no exceptions. Use these numbers instead of picking a gap by eye.
+
+| Where | Rule | Tailwind |
+| --- | --- | --- |
+| Between sections | divider, 32px above and 32px below | divider class below with `pt-8` (the form has `space-y-8`) |
+| Section title | one header block: big solid-blue numbered circle (40px, white bold number, soft halo), a thin vertical divider, then the title (`text-xl font-bold`) with its one-line description directly under it (`text-[15px]`). Use `SectionTitle n description` (adapters.tsx). The closed collapsible section shows its selected values as the description |
+| Title block → first field | 20px | section is `space-y-5` |
+| Field → field | 20px vertical and horizontal | `space-y-5`, grids `gap-5` |
+| Label → control | 6px | befui `Field` (`gap-1.5`); labels are `text-[13px] font-medium leading-none` |
+| Control → hint / error | 6px, hint is `text-xs text-bf-muted-foreground`, kept in the same wrapper as the field (`space-y-1.5`), never a loose line with a negative margin |
+| Control height | 40px (`--bf-control-h`), radius 8px |
+| Box inside a box | avoid; one bordered card `p-4`, inner groups use a plain tint (`bg-slate-50`), not a second border |
+| Optional | one style only: the word "(optional)" in the label or title, in normal grey text; never a star-less mix of tags and suffixes. Required stays the red `*` |
+| Actions | at the end of the form, never floating; a "what's missing" list sits above Cancel / Create Lead |
+| Section divider | strong, not a hairline: a 2px slate line with a blue accent at its left end that fades out (160px), so each section starts with a visible marker | `relative border-t-2 border-slate-200 pt-8 before:absolute before:-top-0.5 before:left-0 before:h-0.5 before:w-40 before:bg-[linear-gradient(to_right,var(--color-bf-primary)_0,var(--color-bf-primary)_50%,transparent_100%)] before:content-['']` |
+| Field icons | every text/select field has a small 16px muted icon on the left (person, phone, mail, briefcase, megaphone, globe, map pin…) so a field is recognised at a glance | adapter `Input`/`Select` `icon={<User />}` |
+| Select with a clear (×) | arrow stays at the far right, × sits just left of it; never in the middle | adapters.tsx |
+| Suggestion popups ("Did you mean…") | must close: × button, Esc, or a click outside; each row has initials, name, and organisation · phone on the second line | `components/ui/SearchSuggestion.tsx` |
+| Collapsed section header | shows a one-line summary of what is selected inside (muted `text-sm`), so hidden values are never a surprise |
+| Collapse / expand | animate the height with `grid transition-[grid-template-rows,opacity] duration-300` (`grid-rows-[0fr]` ↔ `[1fr]`, inner box `min-h-0 overflow-hidden`), never a fixed height; add `inert` + `aria-hidden` while closed; spacing goes inside the clipped box so a closed section is just its header |
+| Collapsible section | the header is a plain button (`py-1`, no hover box, so nothing sticks out past the divider); only the chevron changes colour on hover |
+
+Required means enforced: a red `*` on a label must have a matching check in the save code
+(and a chip in the "missing" list). A star with no check misleads people — Through and
+Region (Country) had this until 2026-12-11.
 
 **There is no `h-11` control in this codebase.** Earlier revisions of this document
 specified `h-11 rounded-xl` for inputs; the real controls are `h-10 rounded-lg` at

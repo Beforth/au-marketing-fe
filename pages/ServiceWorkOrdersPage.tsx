@@ -106,7 +106,7 @@ export const ServiceWorkOrdersPage: React.FC = () => {
 
   return (
     <PageLayout title="Work Orders" description="Prepared → Checked → Approved." breadcrumbs={breadcrumbs}>
-      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm px-5 py-3 mb-4 flex flex-wrap items-center gap-3">
+      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs px-5 py-3 mb-4 flex flex-wrap items-center gap-3">
         <SearchInput
           placeholder="Filter by WO number, customer, contract, visit..."
           value={search}

@@ -82,7 +82,7 @@ export const ServiceReportsPage: React.FC = () => {
 
   return (
     <PageLayout title="Service Reports" description={current.hint} breadcrumbs={breadcrumbs}>
-      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm px-5 py-3 mb-4 flex flex-wrap items-end gap-3">
+      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs px-5 py-3 mb-4 flex flex-wrap items-end gap-3">
         <SegmentToggle
           options={GROUPS.map((g) => ({ value: g.value, label: g.label }))}
           value={groupBy}

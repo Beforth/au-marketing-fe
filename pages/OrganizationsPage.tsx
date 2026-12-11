@@ -138,7 +138,7 @@ export const OrganizationsPage: React.FC = () => {
       actions={actions}
     >
       {/* Consolidated Command Bar */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm px-5 py-0 h-14 mb-4 flex items-center">
+      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs px-5 py-2 min-h-14 mb-4 flex flex-wrap items-center gap-y-2">
         <div className="flex items-center justify-between gap-6 w-full h-full flex-wrap lg:flex-nowrap">
           {/* Internal Navigation group */}
           <div className="flex items-center h-full">
@@ -178,7 +178,7 @@ export const OrganizationsPage: React.FC = () => {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               onClear={() => setSearchTerm('')}
-              containerClassName="max-w-md shadow-none"
+              containerClassName="max-w-md min-w-56 flex-1 shadow-none"
             />
           </div>
         </div>

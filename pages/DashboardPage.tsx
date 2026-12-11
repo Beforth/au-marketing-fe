@@ -131,8 +131,8 @@ function DashboardAuditLogsWidget() {
           <div key={idx} className="flex gap-3 animate-pulse">
             <div className="size-8 rounded-full bg-slate-200 shrink-0" />
             <div className="flex-1 space-y-1.5 py-1">
-              <div className="h-3 bg-slate-200 rounded w-1/3" />
-              <div className="h-2.5 bg-slate-100 rounded w-5/6" />
+              <div className="h-3 bg-slate-200 rounded-sm w-1/3" />
+              <div className="h-2.5 bg-slate-100 rounded-sm w-5/6" />
             </div>
           </div>
         ))}
@@ -158,7 +158,7 @@ function DashboardAuditLogsWidget() {
         return (
           <div key={log.id} className="flex items-start gap-3 text-xs border-b border-slate-50 pb-3 last:border-0 last:pb-0">
             <div className={cn(
-              "size-7 rounded-lg flex items-center justify-center font-bold text-[10px] shrink-0 border uppercase shadow-sm",
+              "size-7 rounded-lg flex items-center justify-center font-bold text-[10px] shrink-0 border uppercase shadow-xs",
               isDanger ? "bg-rose-50 text-rose-600 border-rose-100" :
               isSuccess ? "bg-emerald-50 text-emerald-600 border-emerald-100" :
               "bg-blue-50 text-blue-600 border-blue-100"
@@ -171,7 +171,7 @@ function DashboardAuditLogsWidget() {
                 <span className="text-[10px] text-slate-400 whitespace-nowrap">{new Date(log.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
               </div>
               <p className="text-slate-600 text-[11px] mt-0.5 leading-normal truncate" title={log.details || ''}>
-                <span className="font-bold text-slate-900 uppercase text-[9px] mr-1 px-1 bg-slate-100 rounded border border-slate-200/50">{log.entity_type.split('_').join(' ')}</span>
+                <span className="font-bold text-slate-900 uppercase text-[9px] mr-1 px-1 bg-slate-100 rounded-sm border border-slate-200/50">{log.entity_type.split('_').join(' ')}</span>
                 {log.details || `ID: ${log.entity_id || 'n/a'}`}
               </p>
             </div>
@@ -196,9 +196,9 @@ function DashboardChangelogWidget() {
   if (loading) {
     return (
       <div className="p-4 space-y-4">
-        <div className="h-5 bg-slate-200 rounded w-24 mb-3 animate-pulse" />
+        <div className="h-5 bg-slate-200 rounded-sm w-24 mb-3 animate-pulse" />
         {Array.from({ length: 3 }).map((_, idx) => (
-          <div key={idx} className="h-3 bg-slate-100 rounded w-4/5 animate-pulse" />
+          <div key={idx} className="h-3 bg-slate-100 rounded-sm w-4/5 animate-pulse" />
         ))}
       </div>
     );
@@ -394,32 +394,32 @@ function CustomSqlWidgetContent({
     const labelText = rawLabel && rawLabel !== '—' ? rawLabel : (labelKey !== valueKey ? labelKey : undefined);
     const valueText = cellValue(primary, valueKey);
 
-    let cardColorClasses = "bg-gradient-to-br from-blue-50/40 to-blue-100/10 border border-blue-100/60";
+    let cardColorClasses = "bg-linear-to-br from-blue-50/40 to-blue-100/10 border border-blue-100/60";
     let valueColorClass = "text-blue-800";
     const tText = labelText ? labelText.toLowerCase() : '';
     if (tText.includes('revenue') || tText.includes('achieved') || tText.includes('sales') || tText.includes('value')) {
-      cardColorClasses = "bg-gradient-to-br from-emerald-50/40 to-emerald-100/10 border border-emerald-100/60 hover:from-emerald-50/60 hover:to-emerald-100/20";
+      cardColorClasses = "bg-linear-to-br from-emerald-50/40 to-emerald-100/10 border border-emerald-100/60 hover:from-emerald-50/60 hover:to-emerald-100/20";
       valueColorClass = "text-emerald-800";
     } else if (tText.includes('conversion') || tText.includes('rate') || tText.includes('pct') || tText.includes('ratio')) {
-      cardColorClasses = "bg-gradient-to-br from-blue-50/40 to-blue-100/10 border border-blue-100/60 hover:from-blue-50/60 hover:to-blue-100/20";
+      cardColorClasses = "bg-linear-to-br from-blue-50/40 to-blue-100/10 border border-blue-100/60 hover:from-blue-50/60 hover:to-blue-100/20";
       valueColorClass = "text-blue-800";
     } else if (tText.includes('hot') || tText.includes('alert') || tText.includes('cases') || tText.includes('urgent')) {
-      cardColorClasses = "bg-gradient-to-br from-amber-50/40 to-amber-100/10 border border-amber-100/60 hover:from-amber-50/60 hover:to-amber-100/20";
+      cardColorClasses = "bg-linear-to-br from-amber-50/40 to-amber-100/10 border border-amber-100/60 hover:from-amber-50/60 hover:to-amber-100/20";
       valueColorClass = "text-amber-800";
     } else if (tText.includes('won') || tText.includes('deals')) {
-      cardColorClasses = "bg-gradient-to-br from-violet-50/40 to-violet-100/10 border border-violet-100/60 hover:from-violet-50/60 hover:to-violet-100/20";
+      cardColorClasses = "bg-linear-to-br from-violet-50/40 to-violet-100/10 border border-violet-100/60 hover:from-violet-50/60 hover:to-violet-100/20";
       valueColorClass = "text-violet-800";
     } else if (tText.includes('leads') || tText.includes('count') || tText.includes('team') || tText.includes('size')) {
-      cardColorClasses = "bg-gradient-to-br from-blue-50/40 to-blue-100/10 border border-blue-100/60 hover:from-blue-50/60 hover:to-blue-100/20";
+      cardColorClasses = "bg-linear-to-br from-blue-50/40 to-blue-100/10 border border-blue-100/60 hover:from-blue-50/60 hover:to-blue-100/20";
       valueColorClass = "text-blue-800";
     } else {
-      cardColorClasses = "bg-gradient-to-br from-slate-50/40 to-slate-100/10 border border-slate-200/60 hover:from-slate-50/60 hover:to-slate-100/20";
+      cardColorClasses = "bg-linear-to-br from-slate-50/40 to-slate-100/10 border border-slate-200/60 hover:from-slate-50/60 hover:to-slate-100/20";
       valueColorClass = "text-slate-800";
     }
 
     return (
       <div className={cn(
-        "flex items-center gap-2.5 w-full p-3 rounded-xl shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-0.5",
+        "flex items-center gap-2.5 w-full p-3 rounded-xl shadow-xs transition-all duration-300 hover:shadow-md hover:-translate-y-0.5",
         cardColorClasses
       )}>
         {getCardIcon(labelText || '')}
@@ -717,23 +717,23 @@ function CustomSqlWidgetContent({
           const label = String(row[mKey] ?? '');
           const val = String(row[vKey] ?? '');
 
-          let accentClass = "border-l-blue-500 bg-gradient-to-br from-blue-50/40 to-blue-100/10 hover:from-blue-50/60 hover:to-blue-100/20 border-blue-100/60";
+          let accentClass = "border-l-blue-500 bg-linear-to-br from-blue-50/40 to-blue-100/10 hover:from-blue-50/60 hover:to-blue-100/20 border-blue-100/60";
           let iconBg = "bg-blue-50 text-blue-600 border border-blue-100/85";
           const lLower = label.toLowerCase();
           if (lLower.includes('achieved') || lLower.includes('won') || lLower.includes('revenue') || lLower.includes('sales') || lLower.includes('value')) {
-            accentClass = "border-l-emerald-500 bg-gradient-to-br from-emerald-50/40 to-emerald-100/10 hover:from-emerald-50/60 hover:to-emerald-100/20 border-emerald-100/60";
+            accentClass = "border-l-emerald-500 bg-linear-to-br from-emerald-50/40 to-emerald-100/10 hover:from-emerald-50/60 hover:to-emerald-100/20 border-emerald-100/60";
             iconBg = "bg-emerald-50 text-emerald-600 border border-emerald-100/85";
           } else if (lLower.includes('open') || lLower.includes('leads') || lLower.includes('count') || lLower.includes('size') || lLower.includes('team')) {
-            accentClass = "border-l-blue-500 bg-gradient-to-br from-blue-50/40 to-blue-100/10 hover:from-blue-50/60 hover:to-blue-100/20 border-blue-100/60";
+            accentClass = "border-l-blue-500 bg-linear-to-br from-blue-50/40 to-blue-100/10 hover:from-blue-50/60 hover:to-blue-100/20 border-blue-100/60";
             iconBg = "bg-blue-50 text-blue-600 border border-blue-100/85";
           } else if (lLower.includes('age') || lLower.includes('hot') || lLower.includes('urgent') || lLower.includes('days') || lLower.includes('left')) {
-            accentClass = "border-l-amber-500 bg-gradient-to-br from-amber-50/40 to-amber-100/10 hover:from-amber-50/60 hover:to-amber-100/20 border-amber-100/60";
+            accentClass = "border-l-amber-500 bg-linear-to-br from-amber-50/40 to-amber-100/10 hover:from-amber-50/60 hover:to-amber-100/20 border-amber-100/60";
             iconBg = "bg-amber-50 text-amber-600 border border-amber-100/85";
           } else if (lLower.includes('lost')) {
-            accentClass = "border-l-rose-500 bg-gradient-to-br from-rose-50/40 to-rose-100/10 hover:from-rose-50/60 hover:to-rose-100/20 border-rose-100/60";
+            accentClass = "border-l-rose-500 bg-linear-to-br from-rose-50/40 to-rose-100/10 hover:from-rose-50/60 hover:to-rose-100/20 border-rose-100/60";
             iconBg = "bg-rose-50 text-rose-600 border border-rose-100/85";
           } else {
-            accentClass = "border-l-slate-400 bg-gradient-to-br from-slate-50/40 to-slate-100/10 hover:from-slate-50/60 hover:to-slate-100/20 border-slate-200/60";
+            accentClass = "border-l-slate-400 bg-linear-to-br from-slate-50/40 to-slate-100/10 hover:from-slate-50/60 hover:to-slate-100/20 border-slate-200/60";
             iconBg = "bg-slate-100 text-slate-600 border border-slate-200/85";
           }
 
@@ -741,7 +741,7 @@ function CustomSqlWidgetContent({
             <div
               key={i}
               className={cn(
-                "flex items-center justify-between rounded-2xl border border-slate-100 border-l-4 p-4 shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-0.5",
+                "flex items-center justify-between rounded-2xl border border-slate-100 border-l-4 p-4 shadow-xs transition-all duration-300 hover:shadow-md hover:-translate-y-0.5",
                 accentClass
               )}
             >
@@ -767,7 +767,7 @@ function CustomSqlWidgetContent({
     const upper = str.toUpperCase();
     if (['URGENT', 'CRITICAL', 'HOT'].includes(upper)) {
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200 shadow-sm">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200 shadow-xs">
           <span className="w-1.5 h-1.5 mr-1.5 rounded-full bg-rose-500 animate-pulse"></span>
           {str}
         </span>
@@ -775,21 +775,21 @@ function CustomSqlWidgetContent({
     }
     if (['TODAY', 'PENDING', 'FOLLOWUP', 'WARNING'].includes(upper)) {
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200 shadow-sm">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-amber-50 text-amber-700 border border-amber-200 shadow-xs">
           {str}
         </span>
       );
     }
     if (['SUCCESS', 'WON', 'COMPLETED', 'ACTIVE', 'DOMESTIC'].includes(upper)) {
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-sm">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-xs">
           {str}
         </span>
       );
     }
     if (['LOST', 'CANCELLED', 'INACTIVE', 'EXPORT'].includes(upper)) {
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-slate-100 text-slate-600 border border-slate-200 shadow-sm">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-slate-100 text-slate-600 border border-slate-200 shadow-xs">
           {str}
         </span>
       );
@@ -813,7 +813,7 @@ function CustomSqlWidgetContent({
   };
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-slate-100 bg-white shadow-sm">
+    <div className="overflow-x-auto rounded-xl border border-slate-100 bg-white shadow-xs">
       <table className="w-full text-left text-xs border-collapse">
         <thead>
           <tr className="bg-slate-50 border-b border-slate-200/80">
@@ -1344,7 +1344,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
           >
             <div className="p-4 space-y-4">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-100 shadow-sm shrink-0">
+                <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-100 shadow-xs shrink-0">
                   <Target size={20} className="text-blue-600 animate-pulse" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -1354,7 +1354,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                   </div>
                   <div className="h-2 bg-slate-100 rounded-full overflow-hidden border border-slate-200/50 shadow-inner">
                     <div 
-                      className="h-full bg-gradient-to-r from-blue-500 to-blue-600 rounded-full transition-all duration-500 shadow-[0_0_8px_rgba(59,130,246,0.3)]" 
+                      className="h-full bg-linear-to-r from-blue-500 to-blue-600 rounded-full transition-all duration-500 shadow-[0_0_8px_rgba(59,130,246,0.3)]" 
                       style={{ width: `${Math.min(100, (s.monthly_target ? (s.achieved_this_month / s.monthly_target) * 100 : 0)).toFixed(1)}%` }} 
                     />
                   </div>
@@ -1362,14 +1362,14 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                 </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-slate-100">
-                <div className="flex items-center gap-2.5 p-3 rounded-xl bg-gradient-to-br from-emerald-50/40 to-emerald-100/10 border border-emerald-100/60 shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
+                <div className="flex items-center gap-2.5 p-3 rounded-xl bg-linear-to-br from-emerald-50/40 to-emerald-100/10 border border-emerald-100/60 shadow-xs transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
                   <Trophy size={18} className="text-emerald-600 shrink-0" />
                   <div>
                     <p className="text-[9px] font-semibold uppercase tracking-widest text-slate-500">Won leads (this month)</p>
                     <p className="text-xl font-bold text-emerald-800 mt-0.5">{s.won_leads_count_this_month}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2.5 p-3 rounded-xl bg-gradient-to-br from-rose-50/40 to-rose-100/10 border border-rose-100/60 shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
+                <div className="flex items-center gap-2.5 p-3 rounded-xl bg-linear-to-br from-rose-50/40 to-rose-100/10 border border-rose-100/60 shadow-xs transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
                   <XCircle size={18} className="text-rose-600 shrink-0" />
                   <div>
                     <p className="text-[9px] font-semibold uppercase tracking-widest text-slate-500">Lost leads (this month)</p>
@@ -1396,24 +1396,24 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
             ) : headSummary ? (
               <div className="p-4 space-y-4">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="px-3.5 py-2.5 rounded-xl bg-gradient-to-br from-slate-50/40 to-slate-100/10 border border-slate-200/60 shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
+                  <div className="px-3.5 py-2.5 rounded-xl bg-linear-to-br from-slate-50/40 to-slate-100/10 border border-slate-200/60 shadow-xs transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
                     <p className="text-xs font-semibold text-slate-500">Total leads</p>
                     <p className="text-xl font-bold text-slate-900 mt-1">{headSummary.total_leads}</p>
                   </div>
-                  <div className="px-3.5 py-2.5 rounded-xl bg-gradient-to-br from-amber-50/40 to-amber-100/10 border border-amber-100/60 shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
+                  <div className="px-3.5 py-2.5 rounded-xl bg-linear-to-br from-amber-50/40 to-amber-100/10 border border-amber-100/60 shadow-xs transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
                     <p className="text-xs font-semibold text-slate-500">Hot cases</p>
                     <p className="text-xl font-bold text-amber-800 mt-1">{headSummary.hot_cases_count}</p>
                   </div>
-                  <div className="px-3.5 py-2.5 rounded-xl bg-gradient-to-br from-blue-50/40 to-blue-100/10 border border-blue-100/60 shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
+                  <div className="px-3.5 py-2.5 rounded-xl bg-linear-to-br from-blue-50/40 to-blue-100/10 border border-blue-100/60 shadow-xs transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
                     <p className="text-xs font-semibold text-slate-500">Conversion ratio</p>
                     <p className="text-xl font-bold text-slate-900 mt-1">{headSummary.conversion_ratio_pct != null ? `${headSummary.conversion_ratio_pct}%` : '—'}</p>
                   </div>
                   <div className="flex gap-2">
-                    <div className="flex-1 px-3 py-2 rounded-xl bg-gradient-to-br from-emerald-50/40 to-emerald-100/10 border border-emerald-100/60 shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
+                    <div className="flex-1 px-3 py-2 rounded-xl bg-linear-to-br from-emerald-50/40 to-emerald-100/10 border border-emerald-100/60 shadow-xs transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
                       <p className="text-[9px] font-semibold uppercase tracking-widest text-emerald-600">Won</p>
                       <p className="text-lg font-bold text-emerald-800 mt-0.5">{headSummary.won_count}</p>
                     </div>
-                    <div className="flex-1 px-3 py-2 rounded-xl bg-gradient-to-br from-rose-50/40 to-rose-100/10 border border-rose-100/60 shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
+                    <div className="flex-1 px-3 py-2 rounded-xl bg-linear-to-br from-rose-50/40 to-rose-100/10 border border-rose-100/60 shadow-xs transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
                       <p className="text-[9px] font-semibold uppercase tracking-widest text-rose-600">Lost</p>
                       <p className="text-lg font-bold text-rose-800 mt-0.5">{headSummary.lost_count}</p>
                     </div>
@@ -1550,11 +1550,11 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
             <div className="p-4 space-y-4">
               {reportSummary != null && (
                 <div className="grid grid-cols-2 gap-3 text-sm">
-                  <div className="bg-gradient-to-br from-slate-50/40 to-slate-100/10 border border-slate-200/60 shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 p-3.5 rounded-xl">
+                  <div className="bg-linear-to-br from-slate-50/40 to-slate-100/10 border border-slate-200/60 shadow-xs transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 p-3.5 rounded-xl">
                     <p className="text-slate-500 text-xs font-semibold">{scopeLabel} leads (assigned)</p>
                     <p className="text-2xl font-bold text-slate-900 mt-1">{reportSummary.leads_total}</p>
                   </div>
-                  <div className="bg-gradient-to-br from-blue-50/40 to-blue-100/10 border border-blue-100/60 shadow-sm transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 p-3.5 rounded-xl">
+                  <div className="bg-linear-to-br from-blue-50/40 to-blue-100/10 border border-blue-100/60 shadow-xs transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 p-3.5 rounded-xl">
                     <p className="text-slate-500 text-xs font-semibold">{scopeLabel} inquiries</p>
                     <p className="text-2xl font-bold text-slate-900 mt-1">{reportSummary.inquiries_count}</p>
                   </div>
@@ -1564,7 +1564,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                 <div className="space-y-2 pt-2 border-t border-slate-100">
                   <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest mb-2">Recent leads by status</p>
                   {leadStatusCounts.map(({ label, count }) => (
-                    <div key={label} className="flex justify-between items-center text-xs py-1.5 border-b border-slate-100/60 hover:bg-slate-50/50 px-1 rounded transition-colors duration-150">
+                    <div key={label} className="flex justify-between items-center text-xs py-1.5 border-b border-slate-100/60 hover:bg-slate-50/50 px-1 rounded-sm transition-colors duration-150">
                       <span className="text-slate-600 font-semibold">{label}</span>
                       <span className="font-semibold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-full text-[10px]">{count}</span>
                     </div>
@@ -1581,7 +1581,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
               {reportSummary != null ? (
                 <>
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-gradient-to-br from-slate-50/40 to-slate-100/10 border border-slate-200/60 shadow-sm transition-all duration-300 hover:shadow-md">
+                    <div className="flex items-center justify-between p-3 rounded-xl bg-linear-to-br from-slate-50/40 to-slate-100/10 border border-slate-200/60 shadow-xs transition-all duration-300 hover:shadow-md">
                       <div className="flex items-center gap-2">
                         <div className="p-1.5 rounded-lg bg-slate-100 text-slate-600">
                           <FileText size={14} />
@@ -1590,7 +1590,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                       </div>
                       <span className="font-semibold text-slate-900 text-sm">{reportSummary.inquiries_count}</span>
                     </div>
-                    <div className="flex items-center justify-between p-3 rounded-xl bg-gradient-to-br from-blue-50/40 to-blue-100/10 border border-blue-100/60 shadow-sm transition-all duration-300 hover:shadow-md">
+                    <div className="flex items-center justify-between p-3 rounded-xl bg-linear-to-br from-blue-50/40 to-blue-100/10 border border-blue-100/60 shadow-xs transition-all duration-300 hover:shadow-md">
                       <div className="flex items-center gap-2">
                         <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600">
                           <Quote size={14} />
@@ -1636,7 +1636,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                         <td className="px-4 py-2.5 font-bold text-slate-800">{leadDisplayName(lead)}</td>
                         <td className="px-4 py-2.5 text-slate-600 font-medium">{leadDisplayCompany(lead) || '—'}</td>
                         <td className="px-4 py-2.5">
-                          <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded text-[10px]">{lead.status_option?.label ?? '—'}</span>
+                          <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-sm text-[10px]">{lead.status_option?.label ?? '—'}</span>
                         </td>
                         <td className="px-4 py-2.5 text-slate-500 font-semibold">
                           {lead.next_follow_up_at ? new Date(lead.next_follow_up_at).toLocaleDateString(undefined, { dateStyle: 'short' }) : '—'}
@@ -1689,7 +1689,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
         return (
           <Card key={config.id} {...commonProps} title={config.title || 'Stat'} description="Summary metric">
             <div className="p-4 flex items-center gap-3">
-              <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-100 shadow-sm shrink-0">
+              <div className="p-2.5 rounded-xl bg-blue-50 border border-blue-100 shadow-xs shrink-0">
                 <Target size={20} className="text-blue-600" />
               </div>
               <div>
@@ -1746,7 +1746,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                         <td className="px-4 py-2.5 font-bold text-slate-800">{leadDisplayName(lead)}</td>
                         <td className="px-4 py-2.5 text-slate-600 font-medium">{leadDisplayCompany(lead) || '—'}</td>
                         <td className="px-4 py-2.5">
-                          <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded text-[10px]">{lead.status_option?.label ?? '—'}</span>
+                          <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-sm text-[10px]">{lead.status_option?.label ?? '—'}</span>
                         </td>
                       </tr>
                     ))}
@@ -1826,7 +1826,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
               onDrop={() => handleDrop(layout.indexOf(config))}
               style={{ borderRadius: '1.25rem' }}
             >
-              <div className={`flex items-center gap-2.5 p-3 rounded-xl transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 bg-gradient-to-br ${accentColor}`}>
+              <div className={`flex items-center gap-2.5 p-3 rounded-xl transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 bg-linear-to-br ${accentColor}`}>
                 <IconComponent size={18} className={`${iconColor} shrink-0`} />
                 <div className="min-w-0">
                   <p className="text-[9px] font-semibold uppercase tracking-widest text-slate-500 truncate">{titleStr}</p>
@@ -1851,14 +1851,14 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                 </div>
               </div>
               {isEditMode && (
-                <div className="absolute top-1 right-1 z-10 flex items-center gap-0.5 bg-white/90 border border-slate-200 shadow-sm rounded-md p-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="absolute top-1 right-1 z-10 flex items-center gap-0.5 bg-white/90 border border-slate-200 shadow-xs rounded-md p-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                   <div className="p-1 cursor-move text-slate-400 hover:text-slate-600" title="Drag to reorder">
                     <GripVertical size={14} />
                   </div>
                   <button
                     type="button"
                     onClick={(e) => { e.stopPropagation(); toggleResize(config.id); }}
-                    className="p-1 rounded text-slate-400 hover:text-blue-600 transition-colors"
+                    className="p-1 rounded-sm text-slate-400 hover:text-blue-600 transition-colors"
                     title="Toggle size"
                   >
                     <Maximize2 size={12} />
@@ -1866,14 +1866,14 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                   <button
                     type="button"
                     onClick={(e) => { e.stopPropagation(); openEditWidget(config); }}
-                    className="p-1 rounded text-slate-400 hover:text-slate-600 transition-colors"
+                    className="p-1 rounded-sm text-slate-400 hover:text-slate-600 transition-colors"
                   >
                     <Edit3 size={12} />
                   </button>
                   <button
                     type="button"
                     onClick={(e) => { e.stopPropagation(); removeWidget(config.id); }}
-                    className="p-1 rounded text-slate-400 hover:text-rose-600 transition-colors"
+                    className="p-1 rounded-sm text-slate-400 hover:text-rose-600 transition-colors"
                   >
                     <Trash2 size={12} />
                   </button>
@@ -1919,7 +1919,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                 </div>
               </div>
             ) : topPerformer ? (
-              <div className="flex items-center gap-2.5 p-3 rounded-xl transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 bg-gradient-to-br from-amber-100/60 to-amber-50 border border-amber-200">
+              <div className="flex items-center gap-2.5 p-3 rounded-xl transition-all duration-300 hover:shadow-md hover:-translate-y-0.5 bg-linear-to-br from-amber-100/60 to-amber-50 border border-amber-200">
                 <Trophy size={18} className="text-amber-600 shrink-0" />
                 <div className="min-w-0">
                   <p className="text-[9px] font-semibold uppercase tracking-widest text-slate-500 truncate">Top Performer</p>
@@ -1938,14 +1938,14 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
               </div>
             )}
             {isEditMode && (
-              <div className="absolute top-1 right-1 z-10 flex items-center gap-0.5 bg-white/90 border border-slate-200 shadow-sm rounded-md p-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="absolute top-1 right-1 z-10 flex items-center gap-0.5 bg-white/90 border border-slate-200 shadow-xs rounded-md p-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                 <div className="p-1 cursor-move text-slate-400 hover:text-slate-600" title="Drag to reorder">
                   <GripVertical size={14} />
                 </div>
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); toggleResize(config.id); }}
-                  className="p-1 rounded text-slate-400 hover:text-blue-600 transition-colors"
+                  className="p-1 rounded-sm text-slate-400 hover:text-blue-600 transition-colors"
                   title="Toggle size"
                 >
                   <Maximize2 size={12} />
@@ -1953,7 +1953,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); removeWidget(config.id); }}
-                  className="p-1 rounded text-slate-400 hover:text-rose-600 transition-colors"
+                  className="p-1 rounded-sm text-slate-400 hover:text-rose-600 transition-colors"
                 >
                   <Trash2 size={12} />
                 </button>
@@ -2070,7 +2070,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
         leftIcon={isEditMode ? <Check size={14} /> : <LayoutIcon size={14} />}
         className={cn(
           "h-8 font-medium px-4 transition-all duration-300 rounded-xl text-[11px]",
-          isEditMode ? "bg-blue-600 hover:bg-blue-700 border-none shadow-lg shadow-blue-500/20 text-white" : "bg-white border-slate-100 shadow-sm"
+          isEditMode ? "bg-blue-600 hover:bg-blue-700 border-none shadow-lg shadow-blue-500/20 text-white" : "bg-white border-slate-100 shadow-xs"
         )}
       >
         {isEditMode ? 'Save Layout' : 'Edit Layout'}
@@ -2087,7 +2087,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
   );
 
   const commandToolbar = (
-    <div className="flex flex-wrap items-center gap-4 p-1 bg-white border border-slate-200 rounded-2xl shadow-sm mb-4 w-full">
+    <div className="flex flex-wrap items-center gap-4 p-1 bg-white border border-slate-200 rounded-2xl shadow-xs mb-4 w-full">
       {/* Dashboard Selection (Clean & Integrated) */}
       <div className="flex flex-1 min-w-[200px] items-center pl-4 pr-1 border-r border-slate-100 group">
         <Search size={14} className="text-slate-400 group-focus-within:text-blue-500 transition-colors shrink-0" />
@@ -2212,8 +2212,8 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
             </div>
 
             {layout.length === 0 ? (
-              <div className="rounded-[2rem] border border-slate-200/60 bg-white/40 backdrop-blur-sm p-16 text-center shadow-sm relative overflow-hidden group/empty">
-                <div className="absolute inset-0 bg-gradient-to-b from-blue-50/20 to-transparent opacity-0 group-hover/empty:opacity-100 transition-opacity duration-700" />
+              <div className="rounded-[2rem] border border-slate-200/60 bg-white/40 backdrop-blur-xs p-16 text-center shadow-xs relative overflow-hidden group/empty">
+                <div className="absolute inset-0 bg-linear-to-b from-blue-50/20 to-transparent opacity-0 group-hover/empty:opacity-100 transition-opacity duration-700" />
                 <div className="relative z-10">
                   <div className="mx-auto h-20 w-20 bg-blue-50 rounded-3xl flex items-center justify-center mb-6 shadow-inner">
                     <LayoutIcon className="h-10 w-10 text-blue-500" />
@@ -2306,7 +2306,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                     type="button"
                     className={cn(
                       "px-3 py-1.5 text-xs font-semibold rounded-md transition-all",
-                      assignType === 'person' ? "bg-white text-slate-800 shadow-sm" : "text-slate-600 hover:text-slate-800"
+                      assignType === 'person' ? "bg-white text-slate-800 shadow-xs" : "text-slate-600 hover:text-slate-800"
                     )}
                     onClick={() => setAssignType('person')}
                   >
@@ -2316,7 +2316,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                     type="button"
                     className={cn(
                       "px-3 py-1.5 text-xs font-semibold rounded-md transition-all",
-                      assignType === 'role' ? "bg-white text-slate-800 shadow-sm" : "text-slate-600 hover:text-slate-800"
+                      assignType === 'role' ? "bg-white text-slate-800 shadow-xs" : "text-slate-600 hover:text-slate-800"
                     )}
                     onClick={() => setAssignType('role')}
                   >
@@ -2341,7 +2341,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                     <label className="flex items-center gap-2 text-sm text-slate-700 mt-6 sm:mt-0">
                       <input
                         type="checkbox"
-                        className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                        className="h-4 w-4 rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500"
                         checked={assignCanEdit}
                         onChange={(e) => setAssignCanEdit(e.target.checked)}
                       />
@@ -2366,7 +2366,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                     <label className="flex items-center gap-2 text-sm text-slate-700 mt-6 sm:mt-0">
                       <input
                         type="checkbox"
-                        className="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                        className="h-4 w-4 rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500"
                         checked={assignCanEdit}
                         onChange={(e) => setAssignCanEdit(e.target.checked)}
                       />
@@ -2610,12 +2610,12 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                             <li>Pick <strong>Chart / display</strong> (Table, Bar, Line, Pie, Heatmap, or Number card).</li>
                             <li>Click <strong>Add widget</strong>. Data is loaded from the backend when the dashboard is viewed.</li>
                           </ol>
-                          <p className="mt-1.5 text-slate-500">Example: <code className="bg-slate-200 px-1 rounded">SELECT status, count(*) AS total FROM leads WHERE assigned_to_employee_id = {'{{employee_id}}'} AND DATE(created_at) BETWEEN {'{{date_from}}'} AND {'{{date_to}}'} GROUP BY status</code></p>
+                          <p className="mt-1.5 text-slate-500">Example: <code className="bg-slate-200 px-1 rounded-sm">SELECT status, count(*) AS total FROM leads WHERE assigned_to_employee_id = {'{{employee_id}}'} AND DATE(created_at) BETWEEN {'{{date_from}}'} AND {'{{date_to}}'} GROUP BY status</code></p>
                         </div>
                       </>
                     )}
                     <textarea
-                      className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-mono min-h-[100px] focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-mono min-h-[100px] focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                       value={addWidgetCode}
                       onChange={(e) => { setAddWidgetCode(e.target.value); setSqlPreviewError(null); }}
                       placeholder={addWidgetType === 'custom_sql' ? 'e.g. SELECT id, series FROM leads LIMIT 100' : 'Paste code or notes to display in the widget...'}
@@ -2669,7 +2669,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                             {sqlPreviewCompiledSql && (
                               <div className="border-b border-slate-200 p-2">
                                 <p className="text-[11px] font-semibold text-slate-600 mb-1">Compiled SQL (current user scope)</p>
-                                <pre className="text-[10px] whitespace-pre-wrap break-words text-slate-700 bg-slate-50 border border-slate-200 rounded p-2">{sqlPreviewCompiledSql}</pre>
+                                <pre className="text-[10px] whitespace-pre-wrap break-words text-slate-700 bg-slate-50 border border-slate-200 rounded-sm p-2">{sqlPreviewCompiledSql}</pre>
                               </div>
                             )}
                             <CustomSqlWidgetContent

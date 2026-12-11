@@ -608,7 +608,7 @@ export const CustomerFormPage: React.FC = () => {
                     const plantRegion = regions.find(r => r.id === selectedPlant.region_id);
                     const address = [selectedPlant.address_line1, selectedPlant.address_line2, selectedPlant.city, selectedPlant.state, selectedPlant.country, selectedPlant.postal_code].filter(Boolean).join(', ');
                     return (
-                      <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-3 text-sm mt-2 animate-in zoom-in-95 duration-200 shadow-sm">
+                      <div className="rounded-lg border border-slate-200 bg-slate-50/50 p-3 text-sm mt-2 animate-in zoom-in-95 duration-200 shadow-xs">
                         <p className="font-bold text-slate-800">Selected plant</p>
                         <p className="text-slate-600 mt-0.5">{selectedPlant.plant_name}</p>
                         {address && <p className="text-slate-500 text-xs mt-1">{address}</p>}
@@ -692,7 +692,7 @@ export const CustomerFormPage: React.FC = () => {
                         </div>
                         <div className="md:col-span-2">
                           <label className="block text-sm font-medium text-slate-700 mb-1.5">Description</label>
-                          <textarea className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" rows={2} value={newOrgForm.description} onChange={(e) => setNewOrgForm(prev => ({ ...prev, description: e.target.value }))} placeholder="Notes / important details" />
+                          <textarea className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500" rows={2} value={newOrgForm.description} onChange={(e) => setNewOrgForm(prev => ({ ...prev, description: e.target.value }))} placeholder="Notes / important details" />
                         </div>
                       </div>
                       <div className="pt-2 border-t border-slate-200">
@@ -748,7 +748,7 @@ export const CustomerFormPage: React.FC = () => {
                       href={`/contacts/${primaryContactContactId}/edit`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-2 py-1 text-sm text-blue-700 hover:text-blue-900 hover:bg-blue-100 rounded border border-blue-200"
+                      className="inline-flex items-center gap-1 px-2 py-1 text-sm text-blue-700 hover:text-blue-900 hover:bg-blue-100 rounded-sm border border-blue-200"
                       title="Open contact in new tab"
                     >
                       <ArrowRight size={14} />
@@ -837,7 +837,7 @@ export const CustomerFormPage: React.FC = () => {
                 <div className="md:col-span-2">
                   <label className="block text-sm font-medium text-slate-700 mb-2">Notes</label>
                   <textarea
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                     rows={3}
                     value={formData.notes || ''}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
@@ -850,7 +850,7 @@ export const CustomerFormPage: React.FC = () => {
                     id="is_active"
                     checked={formData.is_active !== false}
                     onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                    className="rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500"
                   />
                   <label htmlFor="is_active" className="text-sm font-medium text-slate-700">Active customer</label>
                 </div>
@@ -946,7 +946,7 @@ export const CustomerFormPage: React.FC = () => {
                   key={w.id}
                   type="button"
                   onClick={() => navigate(workOrderPath(w))}
-                  className="w-full flex flex-wrap items-center justify-between gap-2 py-2 text-left hover:bg-slate-50 px-1 rounded"
+                  className="w-full flex flex-wrap items-center justify-between gap-2 py-2 text-left hover:bg-slate-50 px-1 rounded-sm"
                 >
                   <span className="text-sm">
                     <span className="font-medium text-slate-800">{w.wo_number || `WO #${w.id}`}</span>

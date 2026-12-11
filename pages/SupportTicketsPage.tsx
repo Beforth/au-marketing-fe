@@ -98,7 +98,7 @@ export const SupportTicketsPage: React.FC = () => {
               Description <span className="text-slate-400 font-normal">(optional)</span>
             </label>
             <textarea
-              className="w-full border border-slate-200 rounded-lg px-4 py-2.5 text-sm font-medium outline-none focus:ring-2 focus:ring-blue-500/10 focus:border-blue-600 transition-all placeholder:text-slate-400 min-h-[100px] resize-y"
+              className="w-full border border-slate-200 rounded-lg px-4 py-2.5 text-sm font-medium outline-hidden focus:ring-2 focus:ring-blue-500/10 focus:border-blue-600 transition-all placeholder:text-slate-400 min-h-[100px] resize-y"
               placeholder={
                 ticketType === 'bug'
                   ? 'Steps to reproduce:\n1. Go to ...\n2. Click on ...\n3. See error\n\nExpected: ...'

@@ -17,10 +17,10 @@ import {
 
 const AppIcon: React.FC<{ app: IntranetApp }> = ({ app }) => {
   if (app.icon) {
-    return <img src={app.icon} alt="" className="h-7 w-7 rounded-md object-contain flex-shrink-0" />;
+    return <img src={app.icon} alt="" className="h-7 w-7 rounded-md object-contain shrink-0" />;
   }
   return (
-    <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md bg-blue-600 text-xs font-bold text-white">
+    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-blue-600 text-xs font-bold text-white">
       {app.name.charAt(0).toUpperCase()}
     </span>
   );
@@ -91,7 +91,7 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({ currentName }) => {
         <span className={nameClass}>{currentName}</span>
         <ChevronDown
           size={16}
-          className={`flex-shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`}
         />
       </button>
 
@@ -111,13 +111,13 @@ export const AppSwitcher: React.FC<AppSwitcherProps> = ({ currentName }) => {
               <AppIcon app={app} />
               <span className="truncate">{app.name}</span>
               {busyId === app.id && (
-                <Loader2 size={14} className="ml-auto flex-shrink-0 animate-spin text-slate-400" />
+                <Loader2 size={14} className="ml-auto shrink-0 animate-spin text-slate-400" />
               )}
             </button>
           ))}
           {error && (
             <div className="mx-1 mt-1 flex items-start gap-1.5 rounded-md bg-rose-50 px-2 py-1.5 text-[11px] leading-snug text-rose-700">
-              <AlertCircle size={13} className="mt-0.5 flex-shrink-0" />
+              <AlertCircle size={13} className="mt-0.5 shrink-0" />
               <span>{error}</span>
             </div>
           )}

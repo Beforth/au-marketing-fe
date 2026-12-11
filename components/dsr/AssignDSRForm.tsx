@@ -102,7 +102,7 @@ export const AssignDSRForm: React.FC<AssignDSRFormProps> = ({ token, onSaved }) 
               value={filter}
               onChange={e => setFilter(e.target.value)}
               placeholder="Search employees…"
-              className="w-full h-9 pl-9 pr-3 text-sm bg-transparent focus:outline-none"
+              className="w-full h-9 pl-9 pr-3 text-sm bg-transparent focus:outline-hidden"
             />
           </div>
           <div className="max-h-52 overflow-y-auto py-1">
@@ -114,7 +114,7 @@ export const AssignDSRForm: React.FC<AssignDSRFormProps> = ({ token, onSaved }) 
                   type="checkbox"
                   checked={picked.has(o.hrmsEmployeeId as number)}
                   onChange={() => toggle(o.hrmsEmployeeId as number)}
-                  className="h-4 w-4 rounded border-slate-300 text-blue-600"
+                  className="h-4 w-4 rounded-sm border-slate-300 text-blue-600"
                 />
                 {o.label}
                 <span className="text-xs text-slate-400">@{o.value}</span>
@@ -145,7 +145,7 @@ export const AssignDSRForm: React.FC<AssignDSRFormProps> = ({ token, onSaved }) 
           value={description}
           onChange={e => setDescription(e.target.value)}
           placeholder="Details of the task..."
-          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
         />
       </div>
       {/* [&_label]:block: DatePicker renders its label inline, which drops it below the Time label */}

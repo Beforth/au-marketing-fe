@@ -37,7 +37,7 @@ function SkeletonRow({ cols }: { cols: number }) {
       {Array.from({ length: cols }).map((_, i) => (
         <td key={i} className={cn('px-4 py-3', i === 0 && 'pl-6')}>
           <div
-            className="h-3 rounded bg-slate-100 animate-pulse"
+            className="h-3 rounded-sm bg-slate-100 animate-pulse"
             style={{ width: `${55 + (i * 17) % 35}%` }}
           />
         </td>

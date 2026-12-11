@@ -40,7 +40,7 @@ const STATUS_OPTIONS: { value: '' | DSRStatus; label: string }[] = [
   { value: 'rejected', label: 'Rejected' },
 ];
 
-const filterInput = 'h-9 px-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500';
+const filterInput = 'h-9 px-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-blue-500 focus:border-blue-500';
 
 export const DailyServiceReportsPage: React.FC = () => {
   const { showToast } = useApp();
@@ -231,7 +231,7 @@ export const DailyServiceReportsPage: React.FC = () => {
   const canLog = isExpense ? perms.canCreateExpense : tab === 'indoor' ? perms.canCreateIndoor : perms.canCreateOutdoor;
   const activeTab = TABS.find(t => t.key === tab) ?? TABS[0];
   const tabBtn = (active: boolean) =>
-    `inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-semibold transition-all ${active ? 'bg-white text-blue-600 shadow-sm border border-slate-200/60' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'}`;
+    `inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-semibold transition-all ${active ? 'bg-white text-blue-600 shadow-xs border border-slate-200/60' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'}`;
 
   return (
     <PageLayout
@@ -288,7 +288,7 @@ export const DailyServiceReportsPage: React.FC = () => {
       )}
 
       {isReportTab && (
-      <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
         {/* Filter bar */}
         <div className="bg-slate-50/80 border-b border-slate-200 p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex flex-wrap items-center gap-3">
@@ -336,12 +336,12 @@ export const DailyServiceReportsPage: React.FC = () => {
           {pageInfo.pages > 1 && (
             <div className="flex items-center gap-1.5">
               <button type="button" disabled={pageInfo.page <= 1} onClick={() => setPage(pageInfo.page - 1)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition-colors">
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-sm bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition-colors">
                 <ChevronLeft size={14} /> Previous
               </button>
-              <span className="px-2 py-1 text-xs font-medium text-slate-700 bg-slate-100 rounded">Page {pageInfo.page} of {pageInfo.pages}</span>
+              <span className="px-2 py-1 text-xs font-medium text-slate-700 bg-slate-100 rounded-sm">Page {pageInfo.page} of {pageInfo.pages}</span>
               <button type="button" disabled={pageInfo.page >= pageInfo.pages} onClick={() => setPage(pageInfo.page + 1)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition-colors">
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-sm bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition-colors">
                 Next <ChevronRight size={14} />
               </button>
             </div>

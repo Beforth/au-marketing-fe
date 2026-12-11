@@ -7,7 +7,7 @@ export interface TableProps extends React.HTMLAttributes<HTMLTableElement> {
 
 export const Table = React.forwardRef<HTMLTableElement, TableProps>(
   ({ className, containerClassName, ...props }, ref) => (
-    <div className={cn('relative w-full overflow-auto rounded-xl border border-slate-200 shadow-sm', containerClassName)}>
+    <div className={cn('relative w-full overflow-auto rounded-xl border border-slate-200 shadow-xs', containerClassName)}>
       <table
         ref={ref}
         className={cn('w-full caption-bottom text-sm border-separate border-spacing-0', className)}

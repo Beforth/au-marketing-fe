@@ -27,7 +27,7 @@ export const RecentLeadsList: React.FC<RecentLeadsListProps> = ({ leads: leadsPr
       type="button"
       onClick={() => setTab(key)}
       aria-pressed={tab === key}
-      className={cn('px-2.5 py-1 rounded-md text-xs font-semibold transition-colors', tab === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700')}
+      className={cn('px-2.5 py-1 rounded-md text-xs font-semibold transition-colors', tab === key ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-700')}
     >
       {label}
     </button>

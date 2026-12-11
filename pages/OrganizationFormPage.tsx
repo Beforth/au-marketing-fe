@@ -376,7 +376,7 @@ export const OrganizationFormPage: React.FC = () => {
               id="is_active"
               checked={formData.is_active ?? true}
               onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-              className="rounded border-slate-300"
+              className="rounded-sm border-slate-300"
             />
             <label htmlFor="is_active" className="text-sm text-slate-700">Active</label>
           </div>

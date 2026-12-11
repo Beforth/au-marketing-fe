@@ -56,7 +56,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ dashboardName, sub
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
-    <div className="relative overflow-hidden h-full min-h-64 flex flex-col justify-center rounded-2xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white px-6 py-6 sm:px-8 shadow-sm">
+    <div className="relative overflow-hidden h-full min-h-64 flex flex-col justify-center rounded-2xl bg-linear-to-br from-blue-600 via-blue-700 to-indigo-800 text-white px-6 py-6 sm:px-8 shadow-xs">
       {/* decorative circles */}
       <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10" />
       <div className="pointer-events-none absolute right-24 -bottom-20 h-40 w-40 rounded-full bg-white/5" />
@@ -74,7 +74,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ dashboardName, sub
                   <select
                     value={chrome.preview.value}
                     onChange={(e) => chrome.preview!.onChange(e.target.value)}
-                    className="bg-transparent text-white text-[11px] font-semibold focus:outline-none cursor-pointer [&>option]:text-slate-900"
+                    className="bg-transparent text-white text-[11px] font-semibold focus:outline-hidden cursor-pointer [&>option]:text-slate-900"
                     aria-label="Preview dashboard as"
                   >
                     {chrome.preview.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -114,7 +114,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ dashboardName, sub
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors',
                   (a.primary ?? i === 0)
-                    ? 'bg-white text-blue-700 hover:bg-blue-50 shadow-sm'
+                    ? 'bg-white text-blue-700 hover:bg-blue-50 shadow-xs'
                     : 'bg-white/15 border border-white/20 text-white hover:bg-white/25'
                 )}
               >

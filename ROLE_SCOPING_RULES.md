@@ -118,6 +118,26 @@ Rules applied at the API query level in [orders.py](file:///Users/ady/Documents/
 * Creating an order requires access to the underlying **Lead** (checked via `can_access_lead` against the lead's own creator-chain, not the order's) — see `create_order` in `orders.py`.
 * **Super Admin**: Full read/write access to all orders.
 
+#### Order terms, setup, work orders & jobs (added Dec 2026)
+
+Everything inside an order — order terms, Order setup (drawing / advance answers and files), work orders, jobs, History — is **only reachable by someone who can open the order** (the table above). There is no extra visibility: no one sees the terms or setup of an order they can't see. Super Admin and `marketing.admin` see everything.
+
+Who can do what (same lead permissions, no new ones):
+
+| Action | Permission |
+| :--- | :--- |
+| See the order, terms, setup, work orders, jobs, history | `marketing.view_lead` |
+| Fill and send the order terms · answer the drawing / advance questions · attach or remove files | `marketing.edit_lead` |
+| Create a work order · add a job | `marketing.create_lead` |
+| Delete an order | `marketing.delete_lead` |
+| Approve / send back order terms | **Not a permission** — the HRMS approval template `order_terms` decides: only the person at the current level can act (a real super user can always). They must also be able to open the order. |
+
+* **Order setup opens after the terms are approved** (a real super user is not held back).
+* **Files and answers lock** once a work order exists; the order terms lock while waiting for approval and after approval.
+* **Order status is automatic** (`app/order_pipeline.py`) — no manual moves, no kanban: Pending → Terms in approval → Terms approved → Drawing answered → Advance answered → Work order created → Jobs added (Yes and No both count as answered).
+* **Numbers:** the person picks the numbering series for each work order / job; "Generate" only previews, the real number is taken on save.
+* An approver named in the template who is *not* above the creator in the chain cannot open the order, so pick approvers from the chain.
+
 ### ✍️ Lead Assignment ("Assigned To" field)
 Who can use the **"Assigned To"** dropdown on the lead create/edit form ([LeadFormPage.tsx](file:///Users/ady/Documents/au-marketing-fe/pages/LeadFormPage.tsx), `canUseAssignTo`):
 

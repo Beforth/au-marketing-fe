@@ -361,6 +361,14 @@ New module covering everything after the sale — maintenance contracts, service
 
 ## Leads Kanban
 
+### Rev 21 — 2026-12-11 (v1.5.8) — [Revision]
+- Reassigning a lead (Assigned To on the lead form) now also moves all orders made from that lead to the new person (`leads.py`). Nothing else about the lead form changed.
+Files: `au-marketing-api/app/routers/leads.py`
+
+### Rev 20 — 2026-12-11 (v1.5.8) — [Revision]
+Edit Lead no longer has "Mark as Won" / "Mark as Lost" buttons. Won/Lost is now done from the Leads kanban only. The unused Won/Lost popups, their handlers and helper code were deleted from the form too.
+Files: `pages/LeadFormPage.tsx`
+
 ### Rev 19 — 2026-12-05 (v1.5.6) — [Revision]
 - New **Region filter** on the Leads page (shared `MultiCombobox` dropdown next to "Only mine" — tick one or several regions, nothing ticked = "All regions"; new optional `hideChips` prop keeps it one line tall). Options come from `/reports/scope`, so each role only sees its own regions; hidden when the person has fewer than 2 regions. It only narrows what the creator-chain scoping already allows.
 - New **"Clear filters" button** on the Leads filter bar (shows only when a filter is active): resets region, assigned employees, Only mine, Won & Lost and the date range to All Time in one click. Hide Empty is left alone (display preference).
@@ -460,6 +468,14 @@ New module covering everything after the sale — maintenance contracts, service
 
 ## Quotations & Quote Numbers
 
+### Rev 15 — 2026-12-11 (v1.5.7) — [Issue]
+- **Same quote number on two leads (031 twice) — investigated; no counter bug.** The numbering counter and the Generate button work correctly (tested: two saves at the same time got different numbers). The duplicate came from a number typed in through "Use manual number instead": that saves plain text and never takes a number from the counter, so the counter later handed out the same number. Typing by hand stays allowed (the team backfills older quotes this way), so no block was added.
+- **Create Lead is now all-or-nothing.** The lead, its numbers from the counter, the "quote number generated" status and the "Inquiry 0" placeholder used to be saved in 3 separate steps; they are now saved with one commit. If any step fails nothing is saved and the counter numbers are given back. Tested: a save made to fail in the placeholder step created no lead and the counter did not move.
+- **Create Lead quote-number card redesigned:** a two-option switch ("New quote" | "Backdated") replaces the "Use manual number instead" link. New quote = series picker + Generate button + a highlighted "Preview" box; Backdated = one number box with a bold line ("type the number only for backdated quotes"). Switching clears the other side, so a generated and a typed number can never both be set. Create Lead form only (the edit-lead activity box is unchanged).
+- **Create Lead form:** blue note under the title ("the quote number you generate is only a preview…"); bold line next to the manual number ("use the manual number only to enter backdated (older) quotes — for new quotes use Generate"); after saving you stay on the new lead's edit page (before: back to the Leads list) with a message showing the real quote number; a failed save shows "Lead not saved — nothing was changed."
+- Not done (decided with the user): counter skipping numbers already in use, blocking duplicate typed numbers, auto-refreshing the preview.
+- Files: `au-marketing-api/app/routers/leads.py`, `pages/LeadFormPage.tsx`
+
 ### Rev 14 — 2026-11-17 (v1.5.1) — [Issue]
 - **Two "Generate" buttons could waste real numbers; now fixed.** (1) Numbering Series page: the `#` button used up a real number on every click (so testing it made quotes skip ahead). It is now preview only (tooltip "Preview next number (does not use it)", message "Next number (not used yet): …"). (2) Leads-board status-change pop-up, "Lead number not set" box: the button took a number in one request and wrote it on the lead in a second, so a failure between them lost the number, and Cancel left a number on a lead whose status never changed. The button is now **"Preview lead number"** (shows what it will be, takes nothing); the real number is taken at **Confirm**, in one request (`updateLeadSeries`), before the log/files/status steps. Confirm now needs a chosen series instead of an existing number. If a later step fails, the lead keeps the number it just got and a retry does not take another.
 - Not tested: the real Confirm click (it would use a number in the local database). Preview and Cancel were checked in the app and the series counters did not move.
@@ -536,6 +552,60 @@ New module covering everything after the sale — maintenance contracts, service
 ---
 
 ## Orders (Kanban & Inquiry Log)
+
+### Rev 12 — 2026-12-11 (v1.5.8) — [Revision]
+- **Screen-size scaling (all pages):** the whole UI now scales with the screen — about 12% smaller at 1280px and below, 6% smaller up to 1500px, 6% larger from 1920px, 15% larger from 2400px (`index.html`, via `--ui-scale`; all rem-based sizes follow). Helps old/low-resolution laptops and 125–150% Windows zoom.
+- **Toolbars no longer squeeze the search box:** the search/filter bar on Leads, Orders, Contacts, Customers, Organizations, Visiting Cards and Service Contracts now wraps to a second line on narrow screens and the search box keeps a minimum width (`min-h` instead of fixed `h-14`).
+Files: `index.html`, `pages/LeadsPage.tsx`, `OrdersPage.tsx`, `ContactsPage.tsx`, `CustomersPage.tsx`, `OrganizationsPage.tsx`, `VisitingCardContactsPage.tsx`, `ServiceContractsPage.tsx`
+
+### Rev 11 — 2026-12-11 (v1.5.8) — [Revision]
+- **An order always follows its lead's assignee:** reassigning a lead moves its orders in the same save; orders can no longer be given a different assignee on create/edit; no assignee picker on the order page. (Local data: 0 of 30 orders differed.)
+- **"New Order (from lead)" button removed** from the Orders page (orders only come from Won leads); the order page's own "Edit order" button removed (the page is the edit page).
+- **Rules documented:** `ROLE_SCOPING_RULES.md` §2b now covers terms/setup/work orders/jobs access and permissions; `KEEP_IN_MIND.md` (new, repo root) lists the working rules and decisions.
+Files: `au-marketing-api/app/routers/leads.py`, `orders.py`, `schemas.py`, `pages/OrdersPage.tsx`, `pages/OrderFormPage.tsx`, `ROLE_SCOPING_RULES.md`, `KEEP_IN_MIND.md`
+
+### Rev 10 — 2026-12-11 (v1.5.8) — [Revision]
+- **Order status now follows the pipeline automatically** (new `app/order_pipeline.py`): Pending → Terms in approval → Terms approved → Drawing answered → Advance answered → Work order created → Jobs added = the last step done. It updates by itself when terms are sent / approved / sent back, when the drawing or advance question is answered, and when a work order or job is created; each change is written to the order's History. Nobody sets it by hand any more.
+- **Yes and No both count as an answer** for the Drawing and Advance steps (pipeline bars, "next step" and Stage filter now use "answered", not "Yes").
+- The pipeline statuses are created in the status list the first time they are needed; the old ones (Drawing Approved, Advance, DQ Approval, Kick off meeting, Work order initiate) are switched off (not deleted). Existing orders were recalculated from their real data.
+- **Orders table improved:** Order (ref + date), From lead (name + company/lead no.), Value, Assigned to (avatar), a coloured **Status** badge, **Pipeline** bars with "Next: …", Updated date, quick view / edit / delete icons. The drawer shows the status too.
+Files: `au-marketing-api/app/order_pipeline.py` (new), `app/routers/orders.py`, `app/routers/order_setup.py`, `pages/OrdersPage.tsx`, `components/orders/OrderPipeline.tsx`, `components/orders/OrderDrawer.tsx`
+
+### Rev 9 — 2026-12-11 (v1.5.8) — [Revision]
+- **Orders are now a table with a quick-view drawer — no Kanban.** Click a row (or the eye) to open the drawer: overview, order terms summary and the pipeline; "Open full page" goes to the order.
+- **Pipeline column**: five "pipes" — Terms approved → Drawing → Advance → Work order → Jobs — that fill in only when that information is really filled in on the order (green = done, amber = terms waiting for approval). Nothing is moved by hand any more; the label next to the bars says what the order is waiting for. New **Stage filter** ("Waiting for: …" / Complete) replaces the status filter (backend `stage` query, plus `stage`, `work_order_count`, `job_count` on each order in the list).
+- Removed: the Kanban board and its status-change popup, the Manage statuses popups and the Kanban/Table toggle on Orders. Won/Lost tabs, search, assigned-to, date, "created by me" filters and New Order stay.
+Files: `pages/OrdersPage.tsx`, `components/orders/OrderPipeline.tsx` (new), `components/orders/OrderDrawer.tsx` (new), `lib/marketing-api.ts`, backend `app/routers/orders.py`, `app/schemas.py`
+
+### Rev 8 — 2026-12-11 (v1.5.8) — [Revision]
+- **Order terms:** Payment terms now also need a **Payment amount** (mandatory). When the last approver approves, the order creator, the person who sent the terms and the assignee get a notification.
+- **New "Order setup" box** on the order (befui), locked until the terms are approved:
+  1. *Has the client approved the machine drawing?* Yes/No — Yes needs a PDF (the approved drawing or the client's confirmation).
+  2. *Has the advance been received?* Yes/No — Yes needs the advance invoice PDF.
+  3. *Work order* — create an **AP** and/or **APEQ** work order (one each per order). Under it, **Add job**: pick a type, then the equipment. AP: N (stand-alone + walk-in chambers), TT (baths, air sampler, bacteriological incubator), LF (no equipment list), CL (cabinets, pass box). APEQ: N (Wingnut autoclaves, VASL, VSDD, HSDD, super heated sterilizer, MCDP, PSG), V and F (no equipment yet).
+- Numbers are server-generated from numbering series (create them in Series settings): work order `wo_ap`, `wo_apeq`; job `job_ap_n`, `job_ap_tt`, `job_ap_lf`, `job_ap_cl`, `job_apeq_n`, `job_apeq_v`, `job_apeq_f`. A missing series gives a clear error.
+- **Payment terms are four separate lines** — Advance, Before dispatch, After dispatch, After installation — each with its own **percentage**, and they must total **100%** (the box shows the running total and what is left/over, plus the ₹ value of each line from the order value). "Send for approval" stays off until the total is 100%. This replaces the single payment-terms dropdown and amount from earlier in this revision (migration adds `orders.terms_payment_split`).
+- Order terms layout now uses the full width in two columns (discount, delivery, transport, note on the left; the four payment lines on the right).
+- Order card slimmed down to **From lead, Value and the PO file** (+ Edit/Delete). Order terms form re-laid out: discount, delivery and transportation in one row; the four payment lines in one row (each with its ₹ share) under a running total; note below, split by thin dividers. Number spinners hidden.
+- **Order setup simplified:** Yes/No on the drawing and the advance are just answers — Yes shows a file area (several files of any type, nothing marked required/optional), No needs nothing. Missing files never block anything; only the two answers are needed before a work order can be created. If the order terms contain an Advance %, question 2 shows that % and ₹ and offers the file area straight away.
+- **Work order step:** one **Create work order** button → a small panel to pick AP / APEQ → Create. Adding a job is now one searchable equipment list per company (the type N / TT / LF / CL … is picked with the equipment).
+- **History** restyled with befui as a timeline (status-change entries show From → To badges instead of repeating the text; who / when with an avatar; files as buttons).
+- **Work order / job numbers are now chosen, not automatic:** Create work order → pick AP/APEQ → pick the **numbering series** (work-order series) → optional **Generate** shows the next number (preview only, nothing is used) → Create takes the real number. Each job does the same with a job-number series (the matching one is pre-selected, but you choose). Backend `series_code` is required; preview endpoint `GET /orders/{id}/series-preview`.
+- **Orders table:** the eye icon now opens the quick-view drawer; a separate pencil icon opens the order page to edit. The order page's top card is now one compact row (From lead · Value · PO file · Delete). The "Edit order" button was removed — the page itself is the edit page.
+- **Permissions (same lead permissions as before, no new ones):** see = `marketing.view_lead`; fill the terms, answer the drawing/advance questions and attach files = `marketing.edit_lead`; **create** a work order and add jobs = `marketing.create_lead`; delete order = `marketing.delete_lead`; approving terms follows the HRMS `order_terms` template.
+- **Who sees an order follows the Leads rules** (`ROLE_SCOPING_RULES.md` §2b, creator-chain): every new route (terms, setup, files, work orders, jobs) already goes through the same `_check_order_access` / `apply_scope_to_order_query` as the order itself, so nobody sees terms/setup of an order they can't open. Super admin and `marketing.admin` see everything. No extra visibility was added for approvers.
+- **An order always follows its lead's assignee:** reassigning a lead now moves all its orders to the new person in the same save (`leads.py`); orders can no longer be given a different assignee on create or edit. This also covers people who resign — reassign their leads and the orders follow. (Local data: 0 of 30 orders differed from their lead, so no one-time fix was needed.)
+- A **super admin** is not held back: Order setup is open for them even before the terms are approved.
+- Drawing/advance answers and files are locked once a work order exists. Job details form (per equipment) comes later; jobs show "not filled yet". All steps are in the Audit Log.
+- Needs a migration (`orders.terms_*` / `setup_*` columns, new tables `order_setup_files`, `order_work_orders`, `order_work_jobs` — named so they do not clash with the older `production_work_orders` table, which is left untouched): `alembic revision --autogenerate`, `alembic upgrade head`, then restart the API.
+Files: `components/orders/OrderSetupCard.tsx` (new), `components/orders/OrderTermsCard.tsx`, `pages/OrderFormPage.tsx`, `lib/marketing-api.ts`, backend `app/routers/order_setup.py` (new), `app/routers/orders.py`, `app/models.py`, `app/schemas.py`, `app/main.py`
+
+### Rev 7 — 2026-12-11 (v1.5.8) — [Revision]
+- Order page: the "Add log" form is gone. In its place is an **Order terms** box (befui) with Discount given (%), Delivery timeline (in weeks only), Transportation (Aureole scope / Client scope), Payment terms (Advance / Before dispatch / After dispatch / After installation) and an optional Special note. "Send for approval" stays disabled until the four required fields are filled and says what is missing.
+- Approval uses the HRMS approval template **`order_terms`** (same way Service work orders do): level 1 is notified, each approver can Approve or Send back (a comment is required to send back), the creator is notified when it is approved or sent back and can edit and resend. Terms are locked while waiting or approved. If HRMS has no `order_terms` template the send is refused with a clear message. Sent / approved / sent-back steps go to the Audit Log and to a small history list inside the box.
+- The old enquiry log list stays as a read-only **History** list (no add, edit or delete); old entries are not deleted.
+- Needs a database migration (new `terms_*` columns on `orders`): run `alembic revision --autogenerate` then `alembic upgrade head`, then restart the API. Until then the order pages will fail to load once the API restarts.
+Files: `components/orders/OrderTermsCard.tsx` (new), `pages/OrderFormPage.tsx`, `lib/marketing-api.ts`, backend `app/models.py`, `app/schemas.py`, `app/routers/orders.py`, `app/routers/service_work_orders.py` (resolver now takes the template name)
 
 ### Rev 6 — 2026-10-16 (v1.4.7) — [Revision]
 - **Quotation number on the order card** (latest, plus "+N more"; hover for all). The orders list now attaches each lead's quotation numbers to its order.
@@ -1022,6 +1092,28 @@ Files: `pages/ReportsPage.tsx`, `lib/marketing-api.ts`, `components/ui/ChartsSec
 
 ## Audit Log
 
+### Rev 8 — 2026-12-11 (v1.5.8) — [Revision]
+- **Audit entry when a quote number is typed by hand.** Whenever someone types a quote number instead of generating it from a series, the audit log gets an extra amber "MANUAL QUOTE" entry (type Quotation) saying who, when, which number, which lead and where it was typed (lead creation, lead edit with old → new number, quote-number-only row, or typed with a quotation upload). Generated numbers are not logged. Search "typed manually" or filter Action = manual quote to find them. No database change.
+- Files: `au-marketing-api/app/routers/leads.py`, `components/audit/AuditLogsPanel.tsx`
+
+### Rev 9 — 2026-12-11 (v1.5.8) — [Revision]
+- **Audit Logs: faster on a big log + befui look.** Speed: indexes on date, type, action and lead id (model change — run `alembic --autogenerate` then `upgrade head`), and the filter dropdown choices are cached 5 minutes (a brand-new action may take up to 5 minutes to appear in the Action dropdown). Look: befui selects with icons, befui buttons, soft-tinted action/type badges (manual quote = amber), blue avatar chip, calmer empty state. Layout unchanged.
+- Files: `au-marketing-api/app/models.py`, `au-marketing-api/app/routers/audit_logs.py`, `components/audit/AuditLogsPanel.tsx`
+
+### Rev 12 — 2026-12-11 (v1.5.8) — [Revision]
+- **Settings changes now say what changed in the Audit Log.** Saving Settings → Visibility used to log only "Updated visibility configurations to version 7". It now lists every difference, e.g. "global rules > employee > can see past: off → on", "Past-quarter access Q3-FY26: added Amit Rao", "…: removed Priya Shah", plus quarters added or removed. Only the log text changed; saving behaves as before.
+- Files: `au-marketing-api/app/routers/settings.py`
+
+### Rev 11 — 2026-12-11 (v1.5.8) — [Revision]
+- **Logins, logouts, failed logins, downloads and lead opens are now in the Audit Log.** HRMS handles the real sign-in, so the app now tells the Marketing API after every sign-in (password or Intranet portal), before every logout, and after every failed sign-in; the log shows who, when, from which address and browser. Failed logins are reported by the browser (HRMS keeps the real record) and limited to 10 per minute per address so the route cannot be used to flood the log. New: file downloads from leads and orders (event files were already logged), and "Opened lead" (once per person per lead per 30 minutes, so refreshes don't flood it). Not logged: expired sessions (the app can't prove who it was).
+- Record type in Log Details is a soft grey befui tag with a small icon per record type (target for lead, person for contact, box for order, …), same width on every row so names line up.
+- **Audit Logs screen:** Action column shows an icon and a past-tense word (Created, Edited, Deleted, Downloaded, Opened, Logged in, Failed login…); Log Details no longer repeats the action ("Created Lead: X (Number: n/a)" now shows just "Number: n/a" under the lead's name); the Action filter uses the same words.
+- Files: `au-marketing-api/app/routers/auth.py`, `leads.py`, `orders.py`, `app/audit_utils.py`, `store/slices/authSlice.ts`, `components/audit/AuditLogsPanel.tsx`, `lib/audit-details.ts`
+
+### Rev 10 — 2026-12-11 (v1.5.8) — [Revision]
+- **More things are now in the audit log (everything except the Service module).** Added entries for: report templates (create, edit with what changed, delete, assign, remove assignment — type "report template"), the price book "fill from events" button, deleting your own unplanned visit in the OD plan (type "od plan"), and notification settings (changing your reminder times, adding or removing a push-notification device — type "notification"). Deliberately not logged: marking notifications read and presence pings (hundreds a day, no business value). Service-module actions are not logged yet, by request.
+- Files: `au-marketing-api/app/routers/report_templates.py`, `price_book.py`, `reports.py`, `notifications.py`
+
 ### Rev 7 — 2026-11-17 (v1.5.2) — [Revision]
 - **Audit Logs: fewer filter controls.** From, To, Today, 7 days and 30 days (five controls that all did the same job) became **one Date box**: Any time / Today / Last 7 days / Last 30 days / Pick dates (the From and To boxes appear only when you pick "Pick dates"). The filter row is now search + Date + Type + Action + User + Clear, all the same height, with the labels removed (the boxes say "All types", "All actions", "All users" themselves) so nothing sits at a different height; it still fits on one row with Pick dates open at laptop width, and wraps neatly on narrower windows. The quick-range chips beside the count are gone (only Refresh remains there). The Date and Action lists no longer show a search box (too few items). The "Pick dates" mode is remembered on Back with the other filters.
 - Files: `components/audit/AuditLogsPanel.tsx`
@@ -1063,6 +1155,53 @@ Files: `pages/ReportsPage.tsx`, `lib/marketing-api.ts`, `components/ui/ChartsSec
 ---
 
 ## Global UI, Formatting & Bug Fixes
+
+### Rev 15 — 2026-12-11 (v1.5.8) — [Revision]
+- **Settings page restyled with befui (no behaviour changes).** Title is now "Settings" with a one-line description per tab (was "Profile / Profile settings"); tabs are a befui segmented control with icons; Profile shows name, role, email and a green Active badge, integrations as clean rows with befui buttons; Visibility uses a befui select with calendar icon, befui Add/Save buttons, soft badges for roles/quarters, accent-coloured checkboxes. Also defined the missing `.no-scrollbar` class so tab strips no longer show a grey scroll bar in narrow windows.
+- Files: `pages/SettingsPage.tsx`, `index.css`
+
+### Rev 14 — 2026-12-11 (v1.5.7) — [Revision]
+Lead form fields now use befui components (work in progress, branch `tailwind4-befui`). Plain-language: the text boxes, dropdowns, date picker and money box on Create Lead come from befui and all line up (label 6px above a 40px box). Nothing about what the form saves or checks was changed.
+- befui files live in `components/befui/` (17 files, copied from the befui repo). All their colours, radii, shadows and animations are renamed `bf-*` and defined in `index.css`, so no other page is affected (49-page screenshot check: unchanged).
+- `components/befui/adapters.tsx` gives befui versions of Input, Select, DatePicker and CurrencyInput with the same props as the old ones. The form only changed its import line. Cases befui can't do keep the old control: typing a new value, country-code search, date + time, whole-number money, multi-date.
+- "Potential value" lost its hand-made ₹ sign (befui's money field has its own).
+- Tested on the local data: created a lead with befui fields (name, phone, source, domain saved correctly) and opened it in edit mode.
+- Section titles are numbered (1–5) in befui style, and "Domain & Region" now starts open (it holds a required field).
+- At the end of Create Lead, above Cancel / Create Lead, a "what's missing" list shows red chips (Domain, Contact, Plant name, Quote value, Through, Region for Export) that jump to the field, or a green "Ready to save". It is a normal block at the bottom of the form, not floating (a floating bar risked accidental clicks on Create).
+- `AsyncSelect` (employee search) and the old controls kept as fallbacks are dressed like the befui fields inside the Lead form only; other pages keep their look.
+- Create Lead now really requires **Through** (it showed a red star but was never checked) and **Region (Country)** when the domain is Export (same: star, no check). Both block Save with a clear message and appear as chips in the bottom bar. The "Required" tag on Domain & Region shows only while something there is empty. Create only; Edit is unchanged.
+- Spacing pass on Create Lead: every section now has the same divider and 24px above/below, title and description sit together (4px), fields 16px apart, hints 6px under their field; the quotation block is one box instead of a box in a box; Additional Notes got a numbered title and the befui box look; the Domain & Region title lines up with the others. Fixed: Domain & Region was still starting collapsed because a setup effect reset it on every open of Create Lead. Rules written into `design.md` §4 "Form layout & spacing".
+- Potential value number now reads left to right (next to the ₹) instead of right-aligned. The quote preview now says "Sample number (not final)" and explains the final number is created on Create Lead and may differ (top note reworded the same way), so nobody mistakes the sample for the real number.
+- The blue note at the top of Create Lead is now a befui alert titled "Before you create this lead" with four bullet points (what is required, the quote number is only a sample, use Backdated for an old number, you stay on the lead after saving).
+- Create Lead polish: section dividers are now a 2px line with a blue accent at the left; the Title dropdown (and other clearable dropdowns) keep the arrow at the far right with the × just left of it; fields got left icons (Title, names, phone, email, designation, company, Through, Referred By, Domain, Region, plant name, city, website); the "Did you mean an existing contact?" box was redesigned (initials circle, name, organisation · phone) and can now be closed with ×, Esc or a click outside — it used to stay until a contact was picked. That box is shared with the Service contract form, which gets the same behaviour. Rules added to `design.md` §4.
+- Quote number wording now explains the real reason: the generated number is the next free one right now but is not reserved until Create Lead, so if someone else saves first yours becomes the next number (blue note + preview box). Employee dropdowns on this form (`AsyncSelect` via the befui adapter, new optional `minChars` prop, off by default so other pages are unchanged) no longer list everyone on open: they say "Type a name to search" and list people only after typing.
+- Pop-up messages (toast, `components/ui/Toast.tsx`, used app-wide): moved from the bottom-right (where it covered Create Lead and the bell) to the top-right under the header; white card with a coloured icon, a short title (Done / Please check / Note), the message, a close button and a thin bar showing time left. Errors stay 6s, others 4s, and hovering pauses the timer. Same `showToast(message, type)` call, so no page needed changes.
+- (Toast tint tried and reverted: the white toast with coloured icon and time bar stays.) Section dividers: the blue accent now fades out smoothly. The Domain & Region header no longer shows a grey hover box that stuck out past the divider.
+- "Added quotations" list redesigned in befui style: count badge, each quotation is a card with a file icon tile, the file name (or "Quote number only" + a yellow "No file yet" tag), the quote number in its own full-width grey strip so a long number never gets squeezed, the amount and the delete button.
+- Fixed icon and spacing in two-column rows (wide screens): when one cell of a row was taller than its neighbour (e.g. Referred By = Customer adds a second dropdown), the shorter field (Through) stretched, pushing its box, hint and icon far from its label. Fields now keep their label, box and hint together at the top (`components/befui/label.tsx` `content-start`), so every row has the same 6px label gap and 16px between rows.
+- Section header circle reduced 48px → 40px and extra space below each header (32px; the first try, 12px, merged into the existing 20px gap and did nothing).
+- Section headers redesigned to the approved look: big solid-blue number circle with halo, thin vertical divider, bold title with its description stacked beside it (description no longer sits under the circle). The closed Domain & Region header shows its selection as the description.
+- Section title text enlarged to match the bigger number (title 20px, circle 32px, description 15px indented 44px).
+- Section numbers are more prominent: solid blue circle with a white bold number and a soft halo (was a pale tint); descriptions re-indented to 40px to keep starting under the title text.
+- The green "Ready to save" state is now a small box: "All set. You are ready to save", a friendly line asking people to double-check, and chips recapping what they entered (Contact, Source, Domain · Region, number of quotations) so mistakes are caught before Create Lead. Display only.
+- UI-only polish on Create Lead (no logic changed): the closed "Domain & Region" header now shows what is selected (e.g. "Domestic · East 1") and updates by itself when a contact is linked; quotation block split into two clear boxes ("Quote number" and "File and value"), "Quote value" lost its star and a line says a file needs its value, "Add to list" is a plain soft button with a line explaining why it is disabled; "(optional)" is now the one way optional is shown; icons on Assigned To, Created On Behalf Of, quotation series and quote number (AsyncSelect got an optional `icon` prop); the New quote / Backdated toggle uses normal letters on this form only; helper text and placeholders are darker (`--color-bf-muted-foreground` #5b6b80 → #4a5a70, affects befui pieces only).
+- Domain & Region starts closed again on Create Lead (it opens by default on Edit, as before) and now opens/closes with a smooth 0.3s height-and-fade animation (no fixed heights, respects reduced-motion). Hidden fields cannot be tabbed into while closed. If Domain is missing when you click Create, the section opens by itself so the field is visible; the "what's missing" chips also open it.
+- Section title and its description were too far apart (looked like ~20px); the extra 6px gap is removed so they read as one block (about 7px of visible air).
+- More breathing room on Create Lead: 32px above and below each section divider (was 24), 20px between fields and between a title block and its first field (was 16), 6px between a section title and its description. The description is now indented 34px so it starts under the title text ("Quotation…") instead of under the number circle. `design.md` §4 updated with the new numbers.
+- "Referred By" no longer has a clear (×) button (clearing it left the field with no value).
+- Still to do: the other modes of this page (Won, activity and new-plant popups), small-screen check, other user roles.
+- Files: `components/befui/*`, `index.css`, `pages/LeadFormPage.tsx` (import line + one ₹ overlay), `package.json` (+ `@radix-ui/react-select`, `@radix-ui/react-toggle-group`).
+
+### Rev 13 — 2026-12-11 (v1.5.7) — [Revision]
+Moved the app from Tailwind 3 (loaded from a CDN link, no build) to Tailwind 4 (built by Vite), so that befui components can be used. Plain-language: nothing should look different. The styles now come from a build step instead of a web link, so `npm run build` must run on deploy (it already does).
+- Class names that Tailwind 4 renamed were updated across ~104 files (`shadow-sm`→`shadow-xs`, `rounded`→`rounded-sm`, `outline-none`→`outline-hidden`, `bg-gradient-to-*`→`bg-linear-to-*`, `flex-shrink-0`→`shrink-0` …). Commented-out blocks (the disabled AI-dashboard code) were left as they were.
+- `index.css` keeps the Tailwind 3 look where v4 changed a default: border colour, pointer cursor on buttons, placeholder colour, and the `space-x-*` / `space-y-*` spacing (v4 stopped overriding a child's own margin).
+- Checked 49 pages before and after with screenshots: 40 are pixel-identical; 9 differ by 1–4px (inventory, service store, service work orders, database tabs, contacts/customers/organizations lists, live activity, domains).
+- Files: `index.html` (CDN script removed), `index.css` (new), `index.tsx`, `vite.config.ts`, `package.json` (+ `tailwindcss@4`, `@tailwindcss/vite`), ~104 `.tsx` files (class renames only).
+
+### Rev 12 — 2026-12-11 (v1.5.7) — [Issue]
+- **Faint, uneven text on forms (found on Create Lead).** The small hint lines under fields ("Where the enquiry came from.") were 11px pale grey and placeholders ("Select source", "Select date…", "0.00") were the same pale grey — both too faint to read comfortably. Hints are now 12px mid-slate and placeholders mid-slate (still lighter than typed text). This is app-wide because it lives in the shared `Input`, `Select`, `SearchInput`, `DatePicker` and `Combobox` components. Also, three field labels on Create Lead ("Company / Organization name", "Potential value", "Add Quotation") were 14px/light while every other label is 12px/semi-bold; they now match. Text boxes and employee dropdowns (Input, AsyncSelect) had a label row ~8px taller than plain dropdowns (Select), so fields in one row sat at different heights; all three labels are now the same fixed-height block (Files: components/ui/Input.tsx, AsyncSelect.tsx, Select.tsx). The date picker and the hand-written "Potential value" label got the same fixed-height label (Files: DatePicker.tsx, LeadFormPage.tsx), and the "Referred By" dropdown no longer shows bold UPPERCASE (NONE → None). The Organization block also had its label too close to the line above and too far from its own field (12px / 12px); it is now 20px above and 6px below, like the other fields.
+- Files: `components/ui/Input.tsx`, `components/ui/Select.tsx`, `components/ui/SearchInput.tsx`, `components/ui/DatePicker.tsx`, `components/ui/Combobox.tsx`, `pages/LeadFormPage.tsx`
 
 ### Rev 12 — 2026-11-28 (v1.5.3) — [Issue]
 - On refresh the page slid in from behind the left menu and a grey sideways scrollbar moved down the screen. Removed the layout slide animation from the content area, top bar and page wrapper.

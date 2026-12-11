@@ -120,11 +120,11 @@ export const SchemaPage: React.FC = () => {
           {schema.tables.map((table) => (
             <Card key={table.name} title={table.name} className="overflow-hidden">
               <div className="flex items-center justify-between gap-2 mb-2">
-                <code className="text-sm font-mono bg-slate-100 px-2 py-0.5 rounded">{table.name}</code>
+                <code className="text-sm font-mono bg-slate-100 px-2 py-0.5 rounded-sm">{table.name}</code>
                 <button
                   type="button"
                   onClick={() => copyTableName(table.name)}
-                  className="p-1 rounded hover:bg-slate-100 text-slate-500"
+                  className="p-1 rounded-sm hover:bg-slate-100 text-slate-500"
                   title="Copy table name"
                 >
                   {copiedTable === table.name ? <Check className="h-4 w-4 text-green-600" /> : <Copy className="h-4 w-4" />}

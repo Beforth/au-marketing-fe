@@ -256,7 +256,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   return (
     <div className={cn('space-y-1.5 w-full', className)}>
       {label && (
-        <label className="text-xs font-semibold text-slate-700 ml-0.5">
+        <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5">
           {label}
           {required && <span className="text-red-500 ml-1">*</span>}
         </label>
@@ -268,7 +268,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
           disabled={disabled}
           className={cn(
             'w-full border rounded-lg text-left transition-colors',
-            'focus:outline-none focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500',
+            'focus:outline-hidden focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500',
             isOpen ? 'border-blue-500 ring-2 ring-blue-500/25' : 'border-slate-200 hover:border-slate-300',
             'bg-white',
             inputSize === 'sm' && 'h-9 px-3 text-xs',
@@ -288,7 +288,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 <CalendarIcon size={16} className="text-slate-400 group-hover:text-blue-600 transition-colors" />
               )
             )}
-            <span className={cn('truncate', !value && 'text-slate-400')}>
+            <span className={cn('truncate', !value && 'text-slate-500')}>
               {isMulti
                 ? selectedDates!.size === 0
                   ? placeholder
@@ -317,7 +317,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex flex-col gap-0.5 pointer-events-auto">
                     <span className="text-xs font-bold text-slate-900 leading-none">{MONTHS[month]}</span>
-                    <button type="button" onClick={(e) => { e.stopPropagation(); setIsYearPickerOpen(!isYearPickerOpen); }} className={cn("text-[11px] flex items-center gap-1 mt-0.5 transition-colors font-medium rounded px-1 -ml-1", isYearPickerOpen ? "bg-blue-600 text-white" : "text-slate-500 hover:text-blue-600 hover:bg-blue-50")}>
+                    <button type="button" onClick={(e) => { e.stopPropagation(); setIsYearPickerOpen(!isYearPickerOpen); }} className={cn("text-[11px] flex items-center gap-1 mt-0.5 transition-colors font-medium rounded-sm px-1 -ml-1", isYearPickerOpen ? "bg-blue-600 text-white" : "text-slate-500 hover:text-blue-600 hover:bg-blue-50")}>
                       {year} <ChevronDown size={12} className={cn("transition-transform", isYearPickerOpen && "rotate-180")} />
                     </button>
                   </div>
@@ -364,10 +364,10 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                     <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest leading-tight">Time</span>
                   </div>
                   <div className="flex flex-col gap-2">
-                    <select className="w-full h-9 rounded-lg border border-slate-200 bg-blue-50/[0.15] text-xs px-2 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" value={hours} onChange={(e) => handleTimeChange(Number(e.target.value), minutes)} aria-label="Hour">
+                    <select className="w-full h-9 rounded-lg border border-slate-200 bg-blue-50/[0.15] text-xs px-2 outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" value={hours} onChange={(e) => handleTimeChange(Number(e.target.value), minutes)} aria-label="Hour">
                       {Array.from({ length: 24 }, (_, i) => <option key={i} value={i}>{String(i).padStart(2, '0')}</option>)}
                     </select>
-                    <select className="w-full h-9 rounded-lg border border-slate-200 bg-blue-50/[0.15] text-xs px-2 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" value={minutes} onChange={(e) => handleTimeChange(hours, Number(e.target.value))} aria-label="Minute">
+                    <select className="w-full h-9 rounded-lg border border-slate-200 bg-blue-50/[0.15] text-xs px-2 outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" value={minutes} onChange={(e) => handleTimeChange(hours, Number(e.target.value))} aria-label="Minute">
                       {Array.from({ length: 60 }, (_, i) => <option key={i} value={i}>{String(i).padStart(2, '0')}</option>)}
                     </select>
                   </div>
@@ -383,13 +383,13 @@ export const DatePicker: React.FC<DatePickerProps> = ({
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="flex-1">
-                    <select className="w-full h-9 rounded-lg border border-slate-200 bg-blue-50/[0.15] text-xs px-2 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" value={hours} onChange={(e) => handleTimeChange(Number(e.target.value), minutes)}>
+                    <select className="w-full h-9 rounded-lg border border-slate-200 bg-blue-50/[0.15] text-xs px-2 outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" value={hours} onChange={(e) => handleTimeChange(Number(e.target.value), minutes)}>
                       {Array.from({ length: 24 }, (_, i) => <option key={i} value={i}>{String(i).padStart(2, '0')}</option>)}
                     </select>
                   </div>
                   <span className="text-slate-300 font-bold">:</span>
                   <div className="flex-1">
-                    <select className="w-full h-9 rounded-lg border border-slate-200 bg-blue-50/[0.15] text-xs px-2 outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" value={minutes} onChange={(e) => handleTimeChange(hours, Number(e.target.value))}>
+                    <select className="w-full h-9 rounded-lg border border-slate-200 bg-blue-50/[0.15] text-xs px-2 outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400" value={minutes} onChange={(e) => handleTimeChange(hours, Number(e.target.value))}>
                       {Array.from({ length: 60 }, (_, i) => <option key={i} value={i}>{String(i).padStart(2, '0')}</option>)}
                     </select>
                   </div>

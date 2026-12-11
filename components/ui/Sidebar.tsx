@@ -174,11 +174,11 @@ export const Sidebar: React.FC = () => {
     <aside className="w-60 h-screen bg-white border-r border-slate-200/60 flex flex-col fixed left-0 top-0 z-30">
       <div className="p-5 flex flex-col h-full">
         <div className="flex items-center gap-2.5 mb-7 px-2">
-          <Link to="/" className="flex-shrink-0 hover:opacity-80 transition-colors" aria-label="S&M Hub home">
+          <Link to="/" className="shrink-0 hover:opacity-80 transition-colors" aria-label="S&M Hub home">
             <img
               src="/aureole-logo.png"
               alt="Aureole"
-              className="w-10 h-10 rounded object-contain"
+              className="w-10 h-10 rounded-sm object-contain"
             />
           </Link>
           <AppSwitcher currentName="S&M Hub" />
@@ -190,7 +190,7 @@ export const Sidebar: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowChangelog(true)}
-            className="text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded px-2 py-0.5 hover:bg-blue-100 transition-colors"
+            className="text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-sm px-2 py-0.5 hover:bg-blue-100 transition-colors"
             title="View changelog"
           >
             {appVersion}

@@ -21,6 +21,8 @@ import {
   Settings,
   Users,
   Tag,
+  CalendarDays,
+  Plus,
 } from 'lucide-react';
 import { useApp } from '../App';
 import { VersionsSettings } from '../components/ui/VersionsSettings';
@@ -50,7 +52,10 @@ import {
   TableCell,
   SegmentToggle,
 } from '../UI';
-import { Select } from '../components/ui/Select';
+import { Select } from '../components/befui/adapters';
+import { Button as BefButton } from '../components/befui/button';
+import { Badge as BefBadge } from '../components/befui/badge';
+import { Segmented } from '../components/befui/segmented';
 
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { refreshUserInfo, selectUser, selectEmployee, selectHasPermission } from '../store/slices/authSlice';
@@ -61,6 +66,13 @@ import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 
 type SettingsTab = 'Profile' | 'Audit Logs' | 'Versions' | 'Visibility';
+
+const TAB_DESCRIPTIONS: Record<SettingsTab, string> = {
+  Profile: 'Your account and connected services.',
+  'Audit Logs': 'Who did what, and when.',
+  Versions: 'App versions and release notes.',
+  Visibility: 'Who can see past-quarter progress.',
+};
 
 export const SettingsPage: React.FC = () => {
   const { showToast } = useApp();
@@ -297,26 +309,19 @@ export const SettingsPage: React.FC = () => {
                 </div>
               </div>
               
-              <div className="flex-1 space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-5">
+              <div className="min-w-0 flex-1 space-y-3">
+                <div>
+                  <h3 className="truncate text-xl font-semibold tracking-tight text-bf-foreground">{displayName || '—'}</h3>
+                  <p className="text-sm text-slate-600">{displayRole || '—'}</p>
+                </div>
+                <div className="grid grid-cols-1 gap-x-12 gap-y-3 md:grid-cols-2">
                   <div className="space-y-0.5">
-                    <Label className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">Full Name</Label>
-                    <div className="text-sm font-semibold text-slate-900">{displayName || '—'}</div>
+                    <p className="text-xs font-medium text-slate-600">Email address</p>
+                    <p className="truncate text-sm font-semibold text-bf-foreground">{displayEmail || '—'}</p>
                   </div>
-                  <div className="space-y-0.5">
-                    <Label className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">Email Address</Label>
-                    <div className="text-sm font-semibold text-slate-900">{displayEmail || '—'}</div>
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">Designation</Label>
-                    <div className="text-sm font-semibold text-slate-900">{displayRole || '—'}</div>
-                  </div>
-                  <div className="space-y-0.5">
-                    <Label className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">Status</Label>
-                    <div className="flex items-center gap-1.5">
-                       <div className="size-1.5 rounded-full bg-emerald-500" />
-                       <span className="text-xs text-emerald-600">Active</span>
-                    </div>
+                  <div className="space-y-1">
+                    <p className="text-xs font-medium text-slate-600">Status</p>
+                    <BefBadge variant="success" dot>Active</BefBadge>
                   </div>
                 </div>
               </div>
@@ -326,16 +331,16 @@ export const SettingsPage: React.FC = () => {
 
             {/* Connections Section */}
             <div className="space-y-5 pt-2">
-              <h4 className="text-[11px] font-semibold uppercase tracking-tight text-slate-900 border-l-2 border-blue-500/30 pl-3">Integrations</h4>
+              <h4 className="text-base font-semibold text-bf-foreground">Integrations</h4>
               
               <div className="flex items-center justify-between py-2">
                 <div className="flex items-center gap-4">
-                  <div className="size-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 border border-slate-200">
+                  <div className="size-10 rounded-bf-lg bg-bf-primary-soft flex items-center justify-center text-bf-primary">
                     <Globe size={18} />
                   </div>
                   <div>
-                    <div className="text-[11px] font-semibold uppercase tracking-tight text-slate-900">Gmail Account</div>
-                    <div className="text-sm font-semibold text-slate-400">Connect to send automated follow-up emails.</div>
+                    <div className="text-sm font-semibold text-bf-foreground">Gmail Account</div>
+                    <div className="text-sm text-slate-600">Connect to send automated follow-up emails.</div>
                   </div>
                 </div>
                 
@@ -344,35 +349,34 @@ export const SettingsPage: React.FC = () => {
                 ) : emailConnection?.connected ? (
                   <div className="flex items-center gap-4">
                     <div className="text-right">
-                       <div className="text-xs text-emerald-600">Authenticated</div>
-                       <div className="text-xs font-semibold text-slate-400">{emailConnection.email}</div>
+                       <BefBadge variant="success" dot>Authenticated</BefBadge>
+                       <div className="mt-0.5 text-xs text-slate-600">{emailConnection.email}</div>
                     </div>
-                    <Button variant="outline" size="xs" onClick={handleDisconnectEmail} isLoading={disconnectEmailLoading} className="h-8 px-3 border-slate-200">
-                      Disconnect
-                    </Button>
+                    <BefButton variant="outline" size="sm" onClick={handleDisconnectEmail} loading={disconnectEmailLoading}>
+                      <Unlink size={14} />Disconnect
+                    </BefButton>
                   </div>
                 ) : (
-                  <Button variant="secondary" size="sm" onClick={handleConnectEmail} isLoading={connectEmailLoading} className="h-8 text-xs px-4 font-semibold rounded-lg">
-                    Connect Account
-                  </Button>
+                  <BefButton size="sm" onClick={handleConnectEmail} loading={connectEmailLoading}>
+                    <Link2 size={14} />Connect account
+                  </BefButton>
                 )}
               </div>
 
               {canSyncHRMS && (
                 <div className="flex items-center justify-between py-2">
                   <div className="flex items-center gap-4">
-                    <div className="size-10 rounded-xl bg-slate-50 flex items-center justify-center text-slate-400 border border-slate-200">
+                    <div className="size-10 rounded-bf-lg bg-bf-primary-soft flex items-center justify-center text-bf-primary">
                       <Users size={18} />
                     </div>
                     <div>
-                      <div className="text-[11px] font-semibold uppercase tracking-tight text-slate-900">HRMS Employees</div>
-                      <div className="text-sm font-semibold text-slate-400">Refresh employee metadata for marketing team members.</div>
+                      <div className="text-sm font-semibold text-bf-foreground">HRMS Employees</div>
+                      <div className="text-sm text-slate-600">Refresh employee metadata for marketing team members.</div>
                     </div>
                   </div>
-                  <Button
+                  <BefButton
                     variant="outline"
                     size="sm"
-                    className="h-8 border-dashed text-slate-500 hover:text-blue-600 hover:border-blue-200 font-semibold uppercase tracking-wide text-xs"
                     onClick={async () => {
                       setIsSyncingHRMS(true);
                       setSyncResults(null);
@@ -399,11 +403,10 @@ export const SettingsPage: React.FC = () => {
                         setIsSyncingHRMS(false);
                       }
                     }}
-                    isLoading={isSyncingHRMS}
-                    leftIcon={<RefreshCw size={14} />}
+                    loading={isSyncingHRMS}
                   >
-                    Sync Employees
-                  </Button>
+                    <RefreshCw size={14} />Sync employees
+                  </BefButton>
                 </div>
               )}
 
@@ -435,15 +438,9 @@ export const SettingsPage: React.FC = () => {
                                 {`${emp.first_name} ${emp.last_name}`.trim() || emp.email || emp.username || `ID ${emp.hrms_employee_id}`}
                               </td>
                               <td className="px-4 py-2">
-                                <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-widest border ${
-                                  emp.role === 'domain_head' ? 'bg-blue-50 text-blue-700 border-blue-200' :
-                                  emp.role === 'domain_coordinator' ? 'bg-purple-50 text-purple-700 border-purple-200' :
-                                  emp.role === 'region_head' ? 'bg-amber-50 text-amber-700 border-amber-200' :
-                                  emp.role === 'region_coordinator' ? 'bg-orange-50 text-orange-700 border-orange-200' :
-                                  'bg-slate-50 text-slate-600 border-slate-200'
-                                }`}>
-                                  {emp.role ? emp.role.replace('_', ' ') : '—'}
-                                </span>
+                                <BefBadge variant={emp.role === 'domain_head' || emp.role === 'domain_coordinator' ? 'info' : emp.role === 'region_head' || emp.role === 'region_coordinator' ? 'warning' : 'default'} className="capitalize">
+                                  {emp.role ? emp.role.split('_').join(' ') : '—'}
+                                </BefBadge>
                               </td>
                               <td className="px-4 py-2 text-slate-500">
                                 {[emp.domain_name, emp.region_name].filter(Boolean).join(' / ') || '—'}
@@ -466,13 +463,12 @@ export const SettingsPage: React.FC = () => {
             {/* Sync Section */}
             <div className="flex items-center justify-between pt-2">
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-tight text-slate-900">Permissions Sync</div>
-                <div className="text-sm font-semibold text-slate-400">Force refresh your access tokens and permissions.</div>
+                <div className="text-sm font-semibold text-bf-foreground">Permissions Sync</div>
+                <div className="text-sm text-slate-600">Force refresh your access tokens and permissions.</div>
               </div>
-              <Button
+              <BefButton
                 variant="outline"
                 size="sm"
-                className="h-8 border-dashed text-slate-500 hover:text-blue-600 hover:border-blue-200 font-semibold uppercase tracking-wide text-xs"
                 onClick={async () => {
                    setIsRefreshingPermissions(true);
                    try {
@@ -482,16 +478,15 @@ export const SettingsPage: React.FC = () => {
                      setIsRefreshingPermissions(false);
                    }
                 }}
-                isLoading={isRefreshingPermissions}
-                leftIcon={<RefreshCw size={14} />}
+                loading={isRefreshingPermissions}
               >
-                Clear Cache
-              </Button>
+                <RefreshCw size={14} />Clear cache
+              </BefButton>
             </div>
 
             <div className="pt-6 flex justify-end gap-3">
-               <Button variant="ghost" size="sm" onClick={() => setActiveTab('Profile')} className="text-xs font-semibold text-slate-400">Reset</Button>
-               <Button onClick={handleSave} isLoading={isSaving} size="sm" className="px-8 text-xs uppercase font-semibold tracking-wide">Save Changes</Button>
+               <BefButton variant="ghost" size="sm" onClick={() => setActiveTab('Profile')}>Reset</BefButton>
+               <BefButton onClick={handleSave} loading={isSaving} size="sm" className="px-6">Save changes</BefButton>
             </div>
           </div>
         );
@@ -555,8 +550,8 @@ export const SettingsPage: React.FC = () => {
         return (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
             <div>
-              <h4 className="text-sm font-semibold text-slate-900 border-l-2 border-blue-500/30 pl-3">Past Quarter Progress Visibility</h4>
-              <p className="text-xs text-slate-500 mt-1">
+              <h4 className="text-base font-semibold text-bf-foreground">Past quarter progress visibility</h4>
+              <p className="mt-1 text-sm text-slate-600">
                 Assign users who can see actual achieved data for each past quarter.
               </p>
             </div>
@@ -568,6 +563,8 @@ export const SettingsPage: React.FC = () => {
                 onChange={(v) => setVisibilityQuarter(String(v || 'Q1'))}
                 options={quarterOpts}
                 searchable={false}
+                clearable={false}
+                icon={<CalendarDays />}
               />
             </div>
 
@@ -581,10 +578,9 @@ export const SettingsPage: React.FC = () => {
                   containerClassName="flex-1 shadow-none"
                   inputSize="sm"
                 />
-                <Button
-                  variant="secondary"
+                <BefButton
                   size="sm"
-                  className="text-xs shrink-0"
+                  className="shrink-0"
                   onClick={async () => {
                     const ids = visibilitySelectedUserIds;
                     if (!ids.length) return;
@@ -616,8 +612,8 @@ export const SettingsPage: React.FC = () => {
                     setVisibilitySearch('');
                   }}
                 >
-                  Add {visibilitySelectedUserIds.length ? `(${visibilitySelectedUserIds.length})` : ''}
-                </Button>
+                  <Plus size={14} />Add {visibilitySelectedUserIds.length ? `(${visibilitySelectedUserIds.length})` : ''}
+                </BefButton>
               </div>
 
               <div className="border border-slate-200 rounded-xl overflow-hidden">
@@ -651,7 +647,7 @@ export const SettingsPage: React.FC = () => {
                                 prev.includes(u.id) ? prev.filter((id) => id !== u.id) : [...prev, u.id]
                               );
                             }}
-                            className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                            className="size-4 rounded-sm border-slate-300 accent-[var(--color-bf-primary)]"
                           />
                           <div className="w-7 h-7 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] font-bold shrink-0 uppercase">
                             {u.first_name?.[0]}{u.last_name?.[0]}
@@ -660,12 +656,10 @@ export const SettingsPage: React.FC = () => {
                             <span className="text-sm font-semibold text-slate-800 truncate">
                               {[u.first_name, u.last_name].filter(Boolean).join(' ') || u.username || `#${u.id}`}
                             </span>
-                            <span className="shrink-0 text-[10px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
-                              {getVisibilityRoleLabel(u)}
-                            </span>
+                            <BefBadge className="shrink-0">{getVisibilityRoleLabel(u)}</BefBadge>
                           </div>
                           {alreadyAssigned && (
-                            <span className="text-[10px] font-semibold text-emerald-600">Assigned</span>
+                            <BefBadge variant="success">Assigned</BefBadge>
                           )}
                         </label>
                       );
@@ -697,16 +691,12 @@ export const SettingsPage: React.FC = () => {
                       return (
                         <div key={`${a.quarter}-${uid}`} className="flex items-center justify-between px-4 py-2.5">
                           <div className="flex items-center gap-3 min-w-0">
-                            <span className="shrink-0 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
-                              {a.quarter}
-                            </span>
+                            <BefBadge variant="info" className="shrink-0 font-semibold">{a.quarter}</BefBadge>
                             <span className="text-sm font-semibold text-slate-800 truncate">
                               {displayName}
                             </span>
                             {displayRole && (
-                              <span className="shrink-0 text-[10px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">
-                                {displayRole}
-                              </span>
+                              <BefBadge className="shrink-0">{displayRole}</BefBadge>
                             )}
                           </div>
                           <button
@@ -734,22 +724,12 @@ export const SettingsPage: React.FC = () => {
             </div>
 
             <div className="flex justify-end gap-3 pt-2 border-t border-slate-100">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setVisibilityAssignments([])}
-                className="text-xs font-semibold text-slate-400"
-              >
-                Clear All
-              </Button>
-              <Button
-                onClick={handleSaveVisibility}
-                isLoading={visibilitySaving}
-                size="sm"
-                className="px-8 text-xs uppercase font-semibold tracking-wide"
-              >
+              <BefButton variant="ghost" size="sm" onClick={() => setVisibilityAssignments([])}>
+                Clear all
+              </BefButton>
+              <BefButton onClick={handleSaveVisibility} loading={visibilitySaving} size="sm" className="px-6">
                 Save
-              </Button>
+              </BefButton>
             </div>
           </div>
         );
@@ -781,47 +761,25 @@ export const SettingsPage: React.FC = () => {
 
   return (
     <PageLayout
-      title={activeTab}
-      description={tabs.find(t => t.label === activeTab)?.label + " settings"}
+      title="Settings"
+      description={TAB_DESCRIPTIONS[activeTab]}
       breadcrumbs={breadcrumbs}
     >
       <div className="w-full space-y-4">
-        {/* Horizontal Navigation Control */}
-        <div className="flex items-center justify-between gap-4 py-1 border-b border-slate-100 mb-2">
-          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar scroll-smooth">
-            {tabs.filter(t => (t.label !== 'Audit Logs' || canViewAuditLogs) && (t.label !== 'Versions' || canSyncHRMS) && (t.label !== 'Visibility' || canManageVisibility)).map((item) => (
-              <button
-                key={item.label}
-                onClick={() => setActiveTab(item.label)}
-                className={cn(
-                  "flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all duration-300 relative group whitespace-nowrap active:scale-[0.98]",
-                  activeTab === item.label 
-                    ? "text-blue-600 font-semibold" 
-                    : "text-slate-500 hover:text-slate-900"
-                )}
-              >
-                {activeTab === item.label && (
-                   <motion.div 
-                     layoutId="horizontal-active-indicator"
-                     className="absolute inset-0 bg-blue-50 rounded-xl -z-10"
-                     transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
-                   />
-                )}
-                <item.icon size={15} className={cn("transition-transform group-hover:scale-110", activeTab === item.label ? "text-blue-600" : "opacity-40")} />
-                <span className="text-xs font-medium uppercase tracking-wide">{item.label}</span>
-                {activeTab === item.label && (
-                   <motion.div 
-                     layoutId="underline"
-                     className="absolute bottom-0 left-4 right-4 h-0.5 bg-blue-600 rounded-full"
-                   />
-                )}
-              </button>
-            ))}
-          </div>
+        {/* Tabs (befui segmented control) */}
+        <div className="max-w-full overflow-x-auto no-scrollbar">
+          <Segmented<SettingsTab>
+            value={activeTab}
+            onValueChange={setActiveTab}
+            className="min-w-max"
+            options={tabs
+              .filter(t => (t.label !== 'Audit Logs' || canViewAuditLogs) && (t.label !== 'Versions' || canSyncHRMS) && (t.label !== 'Visibility' || canManageVisibility))
+              .map(t => ({ value: t.label, label: <><t.icon size={14} aria-hidden="true" />{t.label}</> }))}
+          />
         </div>
 
         <main className="w-full">
-          <Card className="rounded-2xl shadow-sm border-slate-200 overflow-hidden">
+          <Card className="rounded-2xl shadow-xs border-slate-200 overflow-hidden">
             <CardContent className="p-4 md:p-6 lg:p-8">
                {renderContent()}
             </CardContent>

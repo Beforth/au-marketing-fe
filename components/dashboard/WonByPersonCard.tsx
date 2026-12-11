@@ -42,7 +42,7 @@ export const WonByPersonCard: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [period, quarter]);
 
-  const tab = (on: boolean, disabled = false) => `rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${on ? 'bg-white text-slate-900 shadow-sm' : disabled ? 'text-slate-300 cursor-not-allowed' : 'text-slate-500 hover:text-slate-800'}`;
+  const tab = (on: boolean, disabled = false) => `rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${on ? 'bg-white text-slate-900 shadow-xs' : disabled ? 'text-slate-300 cursor-not-allowed' : 'text-slate-500 hover:text-slate-800'}`;
   const top = data?.people[0]?.won_value || 1;
   const periodText = period === 'month'
     ? now.toLocaleString('en-GB', { month: 'long', year: 'numeric' })

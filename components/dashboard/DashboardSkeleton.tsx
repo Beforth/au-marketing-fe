@@ -2,7 +2,7 @@ import React from 'react';
 import { Shimmer, ListSkeleton, ChartSkeleton } from './Skeleton';
 
 const Box: React.FC<{ className?: string; children?: React.ReactNode }> = ({ className, children }) => (
-  <div className={`rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden ${className ?? ''}`}>{children}</div>
+  <div className={`rounded-2xl bg-white border border-slate-200 shadow-xs overflow-hidden ${className ?? ''}`}>{children}</div>
 );
 
 const Header = () => (
@@ -30,10 +30,10 @@ const Kpi = () => (
  */
 export const DashboardSkeleton: React.FC = () => (
   <div className="max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4" role="status" aria-label="Loading dashboard">
-    <div className="md:col-span-2 lg:col-span-6 h-64 rounded-2xl bg-gradient-to-br from-blue-600/80 via-blue-700/80 to-indigo-800/80 p-6 space-y-3">
-      <div className="h-3 w-48 rounded bg-white/20" />
-      <div className="h-7 w-72 rounded bg-white/25" />
-      <div className="h-3 w-56 rounded bg-white/20" />
+    <div className="md:col-span-2 lg:col-span-6 h-64 rounded-2xl bg-linear-to-br from-blue-600/80 via-blue-700/80 to-indigo-800/80 p-6 space-y-3">
+      <div className="h-3 w-48 rounded-sm bg-white/20" />
+      <div className="h-7 w-72 rounded-sm bg-white/25" />
+      <div className="h-3 w-56 rounded-sm bg-white/20" />
       <div className="flex gap-2 pt-4">
         {[0, 1, 2].map((i) => <div key={i} className="h-8 w-24 rounded-full bg-white/20" />)}
       </div>

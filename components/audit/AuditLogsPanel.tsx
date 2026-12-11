@@ -1,15 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { RefreshCw, SearchX } from 'lucide-react';
+import { RefreshCw, SearchX, CalendarDays, Layers, Activity, UserRound, Plus, Pencil, Trash2, Download, Eye, LogIn, LogOut, ShieldAlert, Trophy, Hash, Target, Contact, Building2, Package, FileText, Paperclip, Settings, KeyRound, Tag, ListChecks, Factory, FileClock } from 'lucide-react';
 import { DataTable, Column } from '../ui/DataTable';
 import { SearchInput } from '../ui/SearchInput';
-import { Select } from '../ui/Select';
-import { DatePicker } from '../ui/DatePicker';
-import { Button } from '../ui/Button';
+import { Select, DatePicker } from '../befui/adapters';
+import { Button as BefButton } from '../befui/button';
+import { Badge as BefBadge } from '../befui/badge';
 import { marketingAPI, AuditLog, AuditLogFilterOptions } from '../../lib/marketing-api';
 import { cn } from '../../lib/utils';
 import { useRestorableState } from '../../hooks/useListMemory';
-import { dayLabel, highlightParts, searchWords, splitAuditDetails, timeLabel, withoutIds } from '../../lib/audit-details';
+import { dayLabel, highlightParts, searchWords, splitAuditDetails, timeLabel, withoutIds, withoutLeadingAction } from '../../lib/audit-details';
 
 /**
  * Settings → Audit Logs.
@@ -34,11 +34,41 @@ const rangeFor = (days: number) => {
 };
 const PRESETS = [{ key: 'today', label: 'Today', days: 1 }, { key: '7', label: 'Last 7 days', days: 7 }, { key: '30', label: 'Last 30 days', days: 30 }];
 
+// How each action looks in the Action column: past-tense word, icon, colour.
+type BadgeVariant = 'success' | 'info' | 'danger' | 'warning' | 'outline' | 'primary';
+const ACTION_META: Record<string, { label: string; icon: React.ElementType; variant: BadgeVariant }> = {
+  create: { label: 'Created', icon: Plus, variant: 'success' },
+  edit: { label: 'Edited', icon: Pencil, variant: 'info' },
+  update: { label: 'Edited', icon: Pencil, variant: 'info' },
+  delete: { label: 'Deleted', icon: Trash2, variant: 'danger' },
+  won: { label: 'Won', icon: Trophy, variant: 'success' },
+  lost: { label: 'Lost', icon: Trash2, variant: 'danger' },
+  download: { label: 'Downloaded', icon: Download, variant: 'primary' },
+  view: { label: 'Opened', icon: Eye, variant: 'outline' },
+  login: { label: 'Logged in', icon: LogIn, variant: 'success' },
+  logout: { label: 'Logged out', icon: LogOut, variant: 'outline' },
+  login_failed: { label: 'Failed login', icon: ShieldAlert, variant: 'danger' },
+  manual_quote: { label: 'Typed quote no.', icon: Hash, variant: 'warning' },
+};
+const actionMeta = (action: string) => {
+  const a = (action || '').toLowerCase();
+  const hit = ACTION_META[a];
+  if (hit) return hit;
+  return { label: humanize(a) || '—', icon: Activity, variant: (a.includes('delete') || a.includes('remove') ? 'danger' : a.includes('create') || a.includes('add') ? 'success' : 'info') as BadgeVariant };
+};
+
+// Small icon per kind of record, shown inside the grey type tag in Log Details.
+const ENTITY_ICON: Record<string, React.ElementType> = {
+  lead: Target, contact: Contact, customer: Building2, organization: Building2, plant: Factory, order: Package,
+  quotation: FileText, attachment: Paperclip, event_file: Paperclip, setting: Settings, auth: KeyRound,
+  price_book: Tag, task: ListChecks, activity: FileClock,
+};
+
 const Marked: React.FC<{ text: string; words: string[] }> = ({ text, words }) => (
   <>
     {highlightParts(text, words).map((p, i) =>
       p.hit
-        ? <mark key={i} className="rounded bg-amber-100 px-0.5 text-slate-900">{p.text}</mark>
+        ? <mark key={i} className="rounded-sm bg-amber-100 px-0.5 text-slate-900">{p.text}</mark>
         : <React.Fragment key={i}>{p.text}</React.Fragment>
     )}
   </>
@@ -172,7 +202,7 @@ export const AuditLogsPanel: React.FC = () => {
         const name = log.employee_name || 'System';
         return (
           <div className="flex items-center gap-2">
-            <div className="size-6 rounded-full bg-slate-100 border border-slate-200 text-slate-600 flex items-center justify-center font-bold text-[11px] uppercase shrink-0">
+            <div className="size-7 rounded-full bg-bf-primary-soft text-bf-primary flex items-center justify-center font-bold text-xs uppercase shrink-0">
               {name.slice(0, 1).toUpperCase()}
             </div>
             <span className="text-xs font-semibold text-slate-800 truncate max-w-[150px] leading-tight" title={name}><Marked text={name} words={words} /></span>
@@ -183,22 +213,12 @@ export const AuditLogsPanel: React.FC = () => {
     {
       key: 'action',
       label: 'Action',
-      width: 110,
-      align: 'center',
+      width: 150,
+      align: 'left',
       render: (log) => {
-        const a = log.action?.toLowerCase() || '';
-        const isDanger = a.includes('delete') || a.includes('remove');
-        const isSuccess = a.includes('create') || a.includes('add') || a.includes('won') || a.includes('convert');
-        return (
-          <span className={cn(
-            'inline-flex items-center justify-center px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider border',
-            isDanger ? 'bg-rose-50 text-rose-700 border-rose-200'
-              : isSuccess ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                : 'bg-blue-50 text-blue-700 border-blue-200'
-          )}>
-            {log.action}
-          </span>
-        );
+        const m = actionMeta(log.action);
+        const Icon = m.icon;
+        return <BefBadge variant={m.variant} className="gap-1 whitespace-nowrap font-semibold"><Icon size={12} aria-hidden="true" />{m.label}</BefBadge>;
       }
     },
     {
@@ -206,14 +226,19 @@ export const AuditLogsPanel: React.FC = () => {
       label: 'Log Details',
       render: (log) => (
         <div className="flex items-start gap-2 max-w-full">
-          <span className="shrink-0 inline-flex items-center px-1.5 py-0.5 bg-slate-100 text-slate-700 border border-slate-200 rounded text-[11px] font-bold uppercase tracking-wider mt-0.5">
-            {log.entity_type ? log.entity_type.split('_').join(' ') : 'System'}
-          </span>
+          {(() => {
+            const Icon = ENTITY_ICON[log.entity_type] || Layers;
+            return (
+              <BefBadge variant="default" className="mt-0.5 w-28 shrink-0 justify-start gap-1.5 rounded-bf-sm px-2 font-semibold uppercase tracking-wide text-bf-foreground/80">
+                <Icon aria-hidden="true" /><span className="truncate">{log.entity_type ? log.entity_type.split('_').join(' ') : 'System'}</span>
+              </BefBadge>
+            );
+          })()}
           <div className="min-w-0">
             {log.entity_label && (
               <p className="text-xs font-semibold text-slate-800 leading-normal">
                 {(log.entity_type === 'lead' || log.entity_type === 'quotation') && log.entity_id ? (
-                  <Link to={`/leads/${log.entity_id}/edit`} title="Open this lead" className="rounded hover:text-blue-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                  <Link to={`/leads/${log.entity_id}/edit`} title="Open this lead" className="rounded-sm hover:text-blue-700 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500">
                     <Marked text={log.entity_label} words={words} />
                   </Link>
                 ) : <Marked text={log.entity_label} words={words} />}
@@ -222,12 +247,12 @@ export const AuditLogsPanel: React.FC = () => {
             {(() => {
               // "<what happened> — <change>; <change>" → the summary, then the changes as a list.
               const { summary: rawSummary, changes: rawChanges } = splitAuditDetails(log.details);
-              const summary = withoutIds(rawSummary);
+              const summary = withoutIds(withoutLeadingAction(rawSummary, log.entity_label));
               const changes = rawChanges.map(withoutIds);
               return (
                 <>
                   <span className="text-xs text-slate-600 font-medium leading-normal break-words whitespace-normal" title={log.details || ''}>
-                    <Marked text={summary || '—'} words={words} />
+                    <Marked text={summary || (log.entity_label ? '' : '—')} words={words} />
                   </span>
                   {changes.length > 0 && (
                     <ul className="mt-1 space-y-0.5">
@@ -258,12 +283,12 @@ export const AuditLogsPanel: React.FC = () => {
           containerClassName="w-auto flex-1 min-w-[140px] shadow-none"
           inputSize="sm"
         />
-        <div className="w-36">
+        <div className="w-44">
           <Select
             inputSize="sm"
             searchable={false}
             options={[{ value: 'all', label: 'Any time' }, ...PRESETS.map(p => ({ value: p.key, label: p.label })), { value: 'custom', label: 'Pick dates' }]}
-            value={rangeValue} onChange={v => pickRange(String(v ?? 'all'))} placeholder="Any time" />
+            value={rangeValue} onChange={v => pickRange(String(v ?? 'all'))} placeholder="Any time" icon={<CalendarDays />} clearable={false} />
         </div>
         {rangeValue === 'custom' && (
           <>
@@ -271,19 +296,19 @@ export const AuditLogsPanel: React.FC = () => {
             <div className="w-36"><DatePicker value={to} onChange={v => setTo(v || '')} placeholder="To date" inputSize="sm" minDate={from || undefined} /></div>
           </>
         )}
-        <div className="w-32">
+        <div className="w-40">
           <Select inputSize="sm" options={[{ value: '', label: 'All types' }, ...options.entity_types.map(t => ({ value: t, label: humanize(t) }))]}
-            value={entityType} onChange={v => setEntityType(v ? String(v) : '')} placeholder="All types" />
+            value={entityType} onChange={v => setEntityType(v ? String(v) : '')} placeholder="All types" icon={<Layers />} />
         </div>
-        <div className="w-28">
-          <Select inputSize="sm" searchable={false} options={[{ value: '', label: 'All actions' }, ...options.actions.map(a => ({ value: a, label: humanize(a) }))]}
-            value={action} onChange={v => setAction(v ? String(v) : '')} placeholder="All actions" />
+        <div className="w-40">
+          <Select inputSize="sm" searchable={false} options={[{ value: '', label: 'All actions' }, ...options.actions.map(a => ({ value: a, label: actionMeta(a).label }))]}
+            value={action} onChange={v => setAction(v ? String(v) : '')} placeholder="All actions" icon={<Activity />} />
         </div>
-        <div className="w-36">
+        <div className="w-44">
           <Select inputSize="sm" options={[{ value: '', label: 'All users' }, ...options.users.map(u => ({ value: String(u.id), label: u.name }))]}
-            value={employeeId} onChange={v => setEmployeeId(v ? String(v) : '')} placeholder="All users" searchable />
+            value={employeeId} onChange={v => setEmployeeId(v ? String(v) : '')} placeholder="All users" searchable icon={<UserRound />} />
         </div>
-        {anyFilter && <Button variant="ghost" size="sm" onClick={clearFilters}>Clear</Button>}
+        {anyFilter && <BefButton variant="ghost" size="sm" onClick={clearFilters}>Clear</BefButton>}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -291,21 +316,21 @@ export const AuditLogsPanel: React.FC = () => {
           {loading && page === 1 ? 'Loading…'
             : debouncedSearch ? <><span className="font-semibold text-slate-800">{total}</span> {total === 1 ? 'result' : 'results'} for “{debouncedSearch}”</>
               : <>Showing <span className="font-semibold text-slate-800">{logs.length}</span> of <span className="font-semibold text-slate-800">{total}</span> entries</>}
-          <span className="text-slate-500"> · press <kbd className="rounded border border-slate-300 bg-slate-50 px-1 font-mono text-[11px]">/</kbd> to search</span>
+          <span className="text-slate-600"> · press <kbd className="rounded-sm border border-slate-300 bg-slate-50 px-1 font-mono text-[11px]">/</kbd> to search</span>
         </p>
         <div className="flex items-center gap-1.5">
-          <Button variant="ghost" size="sm" disabled={loading} onClick={refresh} leftIcon={<RefreshCw size={13} className={loading ? 'animate-spin' : ''} />}>
-            Refresh
-          </Button>
+          <BefButton variant="ghost" size="sm" disabled={loading} onClick={refresh}>
+            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />Refresh
+          </BefButton>
         </div>
       </div>
 
       {loaded && !loading && logs.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-12 text-center">
+        <div className="rounded-bf-lg border border-dashed border-bf-border bg-white py-14 text-center">
           <SearchX className="mx-auto text-slate-400" size={28} aria-hidden="true" />
           <p className="mt-2 text-sm font-medium text-slate-800">No entries match</p>
           <p className="text-xs text-slate-600">Try fewer words, or clear the filters.</p>
-          {anyFilter && <Button className="mt-3" variant="outline" size="sm" onClick={clearFilters}>Clear</Button>}
+          {anyFilter && <BefButton className="mt-3" variant="outline" size="sm" onClick={clearFilters}>Clear</BefButton>}
         </div>
       ) : (
         <DataTable<AuditLog>

@@ -275,7 +275,7 @@ export const ServiceVisitReportPage: React.FC = () => {
         <div className="mt-4">
           <label className="block text-sm font-medium text-slate-700 mb-1.5">What the engineer did</label>
           <textarea
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             rows={3}
             value={engNotes}
             onChange={(e) => setEngNotes(e.target.value)}
@@ -430,7 +430,7 @@ export const ServiceVisitReportPage: React.FC = () => {
         <>
         <label className="block text-sm font-medium text-slate-700 mb-1.5">Summary <span className="text-rose-500">*</span></label>
         <textarea
-          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
           rows={5}
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
@@ -440,7 +440,7 @@ export const ServiceVisitReportPage: React.FC = () => {
         <details className="mt-3">
           <summary className="text-sm text-slate-600 cursor-pointer">Customer machine-software data (optional)</summary>
           <textarea
-            className="w-full mt-2 px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full mt-2 px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             rows={4}
             value={imported}
             onChange={(e) => setImported(e.target.value)}

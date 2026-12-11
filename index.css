@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+/* Tailwind 4 changed a few defaults. These rules keep the Tailwind 3 look the app was built with. */
+@layer base {
+  /* v3: plain `border` was light grey; v4 made it the text colour. */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+
+  /* v4 buttons show the arrow cursor; v3 showed the hand. */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* v3 placeholders were grey-400; v4 uses the text colour at 50%. */
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-gray-400);
+  }
+}
+
+/*
+  Tailwind 3 spacing between children (space-x / space-y).
+  v4 changed this: it adds the gap below each child and no longer overrides a child's own margin.
+  Pages were laid out with the v3 behaviour, so it is restored here to keep every page identical.
+  The `--tw-space-*-reverse: off` lines make v4's own rule produce no margin, so only the v3 rule applies.
+*/
+@utility space-y-* {
+  & > :not(:last-child) {
+    --tw-space-y-reverse: off;
+  }
+  & > :not([hidden]) ~ :not([hidden]) {
+    margin-top: calc(var(--spacing) * --value(number));
+  }
+}
+@utility space-x-* {
+  & > :not(:last-child) {
+    --tw-space-x-reverse: off;
+  }
+  & > :not([hidden]) ~ :not([hidden]) {
+    margin-left: calc(var(--spacing) * --value(number));
+  }
+}
+
+/*
+  befui components (components/befui). Everything here is namespaced `bf-` so it cannot change any existing page:
+  colours, corner radii, shadows and animations only exist as bf-* classes used by the befui files.
+*/
+:root {
+  --bf-control-h: 2.5rem;
+  --bf-control-h-sm: 2rem;
+  --bf-control-h-lg: 2.75rem;
+  --bf-press: 0.97;
+  --bf-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --bf-ease-spring: linear(0, 0.4 8%, 0.85 20%, 1.06 32%, 1.02 46%, 1 60%, 1);
+  --bf-dur-fast: 150ms;
+  --bf-dur-base: 250ms;
+  --bf-dur-medium: 500ms;
+  --bf-dur-slow: 700ms;
+  --bf-dur-spring: 400ms;
+}
+@theme {
+  --color-bf-background: #ffffff;
+  --color-bf-foreground: #0f172a;
+  --color-bf-card: #ffffff;
+  --color-bf-card-foreground: #0f172a;
+  --color-bf-popover: #ffffff;
+  --color-bf-popover-foreground: #0f172a;
+  --color-bf-primary: #2563eb;
+  --color-bf-primary-foreground: #ffffff;
+  --color-bf-secondary: #f1f5f9;
+  --color-bf-secondary-foreground: #0f172a;
+  --color-bf-muted: #f8fafc;
+  --color-bf-muted-foreground: #4a5a70;
+  --color-bf-accent: #eff6ff;
+  --color-bf-accent-foreground: #1d4ed8;
+  --color-bf-border: #e2e8f0;
+  --color-bf-input: #e2e8f0;
+  --color-bf-ring: #3b82f6;
+  --color-bf-destructive: #e11d48;
+  --color-bf-success: #047857;
+  --color-bf-warning: #d97706;
+  --color-bf-info: #2563eb;
+  --color-bf-primary-soft: color-mix(in srgb, var(--color-bf-primary) 10%, transparent);
+  --color-bf-primary-ring: color-mix(in srgb, var(--color-bf-primary) 35%, transparent);
+  --radius-bf-sm: 6px;
+  --radius-bf-md: 8px;
+  --radius-bf-lg: 10px;
+  --radius-bf-xl: 14px;
+  --shadow-bf-xs: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 1px rgb(15 23 42 / 0.03);
+  --shadow-bf-sm: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 1px rgb(15 23 42 / 0.03);
+  --shadow-bf-md: 0 1px 2px rgb(15 23 42 / 0.05), 0 4px 8px -2px rgb(15 23 42 / 0.07), 0 2px 4px -2px rgb(15 23 42 / 0.04);
+  --shadow-bf-lg: 0 2px 4px rgb(15 23 42 / 0.05), 0 12px 24px -6px rgb(15 23 42 / 0.12), 0 4px 8px -4px rgb(15 23 42 / 0.06);
+  --shadow-bf-xl: 0 2px 4px rgb(15 23 42 / 0.05), 0 12px 24px -6px rgb(15 23 42 / 0.12), 0 4px 8px -4px rgb(15 23 42 / 0.06);
+  --animate-bf-in: bf-fade-in var(--bf-dur-fast) ease-out;
+  --animate-bf-pop: bf-pop var(--bf-dur-spring) var(--bf-ease-spring);
+  --animate-bf-pop-out: bf-pop-out var(--bf-dur-fast) cubic-bezier(0.4, 0, 1, 1) both;
+  --animate-bf-fade-out: bf-fade-out var(--bf-dur-fast) ease-in both;
+  --animate-bf-delayed-in: bf-fade-in var(--bf-dur-fast) ease-out 150ms both;
+}
+@keyframes bf-fade-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes bf-pop { from { opacity: 0; transform: scale(0.97) translateY(2px) } to { opacity: 1; transform: none } }
+@keyframes bf-pop-out { to { opacity: 0; transform: scale(0.97) } }
+@keyframes bf-fade-out { to { opacity: 0 } }
+
+/* Toast (components/ui/Toast.tsx) */
+@keyframes toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes toast-progress { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* Hides the scrollbar but keeps scrolling (tab strips). */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

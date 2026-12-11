@@ -1,5 +1,5 @@
 /**
- * Orders list – orders created from won leads. Kanban (default) and Table view, same as Leads.
+ * Orders list – orders created from won leads. A table with a quick-view drawer; the Pipeline column shows how far each order is (terms, drawing, advance, work order, jobs).
  */
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRestorableState, useScrollMemory } from '../hooks/useListMemory';
@@ -21,11 +21,13 @@ import { FilterPopover } from '../components/ui/FilterPopover';
 import { getStoredMarketingScope } from '../lib/marketing-scope';
 import { format, startOfMonth, endOfMonth } from 'date-fns';
 import { periodRange } from '../lib/period-ranges';
-import { User, Search, Plus, MoreHorizontal, Settings2, LayoutGrid, List, Trash2, ChevronRight, ChevronLeft, ArrowRight, FileText, Upload, Eye, Trophy, XCircle, Phone, Mail, Calendar } from 'lucide-react';
+import { Pencil, User, Search, Plus, MoreHorizontal, Settings2, LayoutGrid, List, Trash2, ChevronRight, ChevronLeft, ArrowRight, FileText, Upload, Eye, Trophy, XCircle, Phone, Mail, Calendar } from 'lucide-react';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
 import { PageLayout } from '../components/layout/PageLayout';
+import { OrderPipeline, STAGE_LABEL } from '../components/orders/OrderPipeline';
+import { OrderDrawer } from '../components/orders/OrderDrawer';
 import { marketingAPI, type ReportScopeResponse, type Order, type OrderStatusOption, type OrderStatusGroup, type Lead, leadDisplayName, leadDisplayCompany, leadDisplayEmail } from '../lib/marketing-api';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '../lib/marketing-api';
 
@@ -65,133 +67,6 @@ const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
   cancelled: { bg: 'bg-rose-100/50', text: 'text-rose-700' },
 };
 
-interface OrderKanbanCardProps {
-  order: Order;
-  isDraggable: boolean;
-  isDragging: boolean;
-  isUpdating: boolean;
-  canDelete: boolean;
-  onDragStart: (e: React.DragEvent) => void;
-  onDragEnd: () => void;
-  onCardDragOver: (e: React.DragEvent) => void;
-  onCardDrop: (e: React.DragEvent) => void;
-  onClick: () => void;
-  onDeleteClick: (e: React.MouseEvent) => void;
-}
-
-/** A single Order kanban card. All contact/Won-date info is shown inline (no hover needed) so both kanban columns below render from this one definition and can't drift apart. */
-const OrderKanbanCard: React.FC<OrderKanbanCardProps> = ({
-  order: o,
-  isDraggable,
-  isDragging,
-  isUpdating,
-  canDelete,
-  onDragStart,
-  onDragEnd,
-  onCardDragOver,
-  onCardDrop,
-  onClick,
-  onDeleteClick,
-}) => {
-  const phone = getOrderLeadPhone(o);
-  const email = o.lead ? leadDisplayEmail(o.lead) : undefined;
-  const wonDate = o.lead?.closed_at;
-
-  return (
-    <div
-      draggable={isDraggable}
-      onDragStart={onDragStart}
-      onDragEnd={onDragEnd}
-      onDragOver={onCardDragOver}
-      onDrop={onCardDrop}
-      onClick={onClick}
-      className={`rounded-lg border border-slate-200 bg-white p-4 shadow-sm transition-all hover:shadow-md cursor-pointer ${isDraggable ? 'cursor-grab active:cursor-grabbing' : ''} ${isDragging ? 'opacity-50' : ''} ${isUpdating ? 'animate-pulse' : ''}`}
-    >
-      <div className="flex items-start justify-between gap-1">
-        <div className="font-semibold text-blue-600 text-base truncate min-w-0">{o.series || `#${o.id}`}</div>
-        {canDelete && (
-          <button
-            type="button"
-            onClick={onDeleteClick}
-            className="shrink-0 p-0.5 rounded hover:bg-rose-100 text-slate-400 hover:text-rose-600"
-            title="Delete order"
-          >
-            <Trash2 size={14} strokeWidth={2} />
-          </button>
-        )}
-      </div>
-      {o.status_option && (
-        <div className="mt-1">
-          <span className="inline-block text-xs px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">{o.status_option.label}</span>
-        </div>
-      )}
-      {o.lead && (
-        <>
-          <div className="text-sm text-slate-700 truncate mt-1.5">
-            {leadDisplayName(o.lead)}
-          </div>
-          {leadDisplayCompany(o.lead) && (
-            <div className="text-xs text-slate-500 truncate mt-0.5">{leadDisplayCompany(o.lead)}</div>
-          )}
-          {o.lead.quotation_numbers && o.lead.quotation_numbers.length > 0 && (
-            <div
-              className="text-xs text-slate-600 mt-1 truncate"
-              title={`Quotation${o.lead.quotation_numbers.length > 1 ? 's' : ''}: ${o.lead.quotation_numbers.join(', ')}`}
-            >
-              Quote: <span className="font-medium">{o.lead.quotation_numbers[0]}</span>
-              {o.lead.quotation_numbers.length > 1 && <span className="text-slate-400"> +{o.lead.quotation_numbers.length - 1} more</span>}
-            </div>
-          )}
-        </>
-      )}
-      {(phone || email) && (
-        <div className="grid grid-cols-2 gap-x-2 mt-1.5">
-          {phone && (
-            <div className="flex items-center gap-1.5 text-xs text-slate-700 font-medium min-w-0">
-              <Phone size={11} className="text-slate-400 shrink-0" />
-              <span className="truncate">{phone}</span>
-            </div>
-          )}
-          {email && (
-            <div className="flex items-center gap-1.5 text-xs text-slate-700 font-medium min-w-0">
-              <Mail size={11} className="text-slate-400 shrink-0" />
-              <span className="truncate">{email}</span>
-            </div>
-          )}
-        </div>
-      )}
-      {o.order_value != null && (
-        <div className="text-sm font-semibold text-slate-800 mt-1.5">₹{Number(o.order_value).toLocaleString()}</div>
-      )}
-      {wonDate && (
-        <div className="flex items-center gap-1.5 text-xs text-emerald-700 bg-emerald-50 px-2 py-1 rounded border border-emerald-200 mt-1.5 w-fit">
-          <Calendar size={12} className="shrink-0 text-emerald-600" />
-          <span>Won: <strong>{new Date(wonDate).toLocaleDateString(undefined, { dateStyle: 'medium' })}</strong></span>
-        </div>
-      )}
-      {o.expected_delivery_at && (
-        <div className="text-xs text-slate-500 mt-1">
-          Delivery: {new Date(o.expected_delivery_at).toLocaleDateString(undefined, { dateStyle: 'short' })}
-        </div>
-      )}
-      {o.assigned_to_username && (
-        <div className="text-xs text-slate-500 mt-0.5">Assigned: {o.assigned_to_username}</div>
-      )}
-      {o.created_at && (
-        <div className="text-xs text-slate-400 mt-0.5">Created: {new Date(o.created_at).toLocaleDateString(undefined, { dateStyle: 'short' })}</div>
-      )}
-      {o.last_activity_date && (
-        <div className="text-xs text-slate-500 mt-0.5">
-          Last inquiry: {new Date(o.last_activity_date).toLocaleDateString(undefined, { dateStyle: 'short' })} {new Date(o.last_activity_date).toLocaleTimeString(undefined, { timeStyle: 'short' })}
-        </div>
-      )}
-      {o.notes && (
-        <div className="text-xs text-slate-500 mt-1 truncate" title={o.notes}>{o.notes}</div>
-      )}
-    </div>
-  );
-};
-
 export const OrdersPage: React.FC = () => {
   const { showToast } = useApp();
   const navigate = useNavigate();
@@ -207,7 +82,7 @@ export const OrdersPage: React.FC = () => {
     });
   };
   const viewParam = searchParams.get('view');
-  const viewMode: ViewMode = viewParam === 'table' || viewParam === 'kanban' ? viewParam : 'kanban';
+  const viewMode: ViewMode = 'table'; // Orders are a table with a quick-view drawer (no kanban)
   const setViewMode = (mode: ViewMode) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -227,7 +102,8 @@ export const OrdersPage: React.FC = () => {
   const [pageSize, setPageSize] = useRestorableState('orders:pageSize', DEFAULT_PAGE_SIZE);
   const [loading, setLoading] = useState(true);
   useScrollMemory('orders', !loading);
-  const [statusFilter, setStatusFilter] = useRestorableState<number | ''>('orders:statusFilter', '');
+  const [stageFilter, setStageFilter] = useRestorableState<string>('orders:stageFilter', '');
+  const [viewOrder, setViewOrder] = useState<Order | null>(null);
   const [searchTerm, setSearchTerm] = useRestorableState('orders:searchTerm', '');
   // Filters — same set (and behaviour) as the Leads board: Only mine, Hide Empty, employee, date range.
   const [createdByMeOnly, setCreatedByMeOnly] = useRestorableState('orders:createdByMeOnly', false);
@@ -306,12 +182,10 @@ export const OrdersPage: React.FC = () => {
   const loadOrders = useCallback(async () => {
     setLoading(true);
     try {
-      const isKanban = viewMode === 'kanban';
       const res = await marketingAPI.getOrders({
-        page: isKanban ? 1 : page,
-        page_size: isKanban ? 100 : pageSize,
-        no_limit: isKanban || undefined,
-        status_id: isKanban ? undefined : (statusFilter === '' ? undefined : statusFilter),
+        page,
+        page_size: pageSize,
+        stage: stageFilter || undefined,
         date_from: isHeadOrAdmin && appliedDateFrom ? appliedDateFrom : undefined,
         date_to: isHeadOrAdmin && appliedDateTo ? appliedDateTo : undefined,
         assigned_to: selectedAssignedToIds.length > 0 ? selectedAssignedToIds : undefined,
@@ -328,7 +202,7 @@ export const OrdersPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [viewMode, page, pageSize, statusFilter, isHeadOrAdmin, appliedDateFrom, appliedDateTo, selectedAssignedToIds, createdByMeOnly, showToast]);
+  }, [viewMode, page, pageSize, stageFilter, isHeadOrAdmin, appliedDateFrom, appliedDateTo, selectedAssignedToIds, createdByMeOnly, showToast]);
 
   const loadLostLeads = useCallback(async () => {
     setLostLeadsLoading(true);
@@ -721,24 +595,26 @@ export const OrdersPage: React.FC = () => {
   const columns: Column<Order>[] = [
     {
       key: 'series',
-      label: 'Order Ref',
+      label: 'Order',
       render: (o) => (
-        <span className="text-sm font-medium text-blue-600">
-          {o.series || `#${o.id}`}
-        </span>
+        <div className="leading-tight">
+          <div className="text-sm font-semibold text-blue-600">{o.series || `#${o.id}`}</div>
+          <div className="text-xs text-slate-500">{o.created_at ? new Date(o.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' }) : ''}</div>
+        </div>
       ),
     },
     {
       key: 'lead',
-      label: 'From Lead',
+      label: 'From lead',
       render: (o) => {
         const lead = o.lead;
         if (!lead) return '—';
-        const name = leadDisplayName(lead);
+        const company = leadDisplayCompany(lead);
         return (
-          <span className="text-sm text-slate-700">
-            {lead.series ? `${lead.series} – ` : ''}{name}
-          </span>
+          <div className="min-w-0 leading-tight">
+            <div className="truncate text-sm font-medium text-slate-800">{leadDisplayName(lead)}</div>
+            <div className="truncate text-xs text-slate-500">{[lead.series, company].filter(Boolean).join(' · ')}</div>
+          </div>
         );
       },
     },
@@ -746,37 +622,47 @@ export const OrdersPage: React.FC = () => {
       key: 'order_value',
       label: 'Value',
       align: 'right',
-      render: (o) => (
-        <span className="text-sm font-medium tabular-nums">
-          {o.order_value != null ? `₹${Number(o.order_value).toLocaleString()}` : '—'}
-        </span>
-      ),
+      render: (o) => <span className="text-sm font-semibold tabular-nums text-slate-900">{o.order_value != null ? `₹${Number(o.order_value).toLocaleString('en-IN')}` : '—'}</span>,
     },
     {
-      key: 'expected_delivery_at',
-      label: 'Expected delivery',
-      render: (o) => (
-        <span className="text-sm text-slate-500">
-          {o.expected_delivery_at
-            ? new Date(o.expected_delivery_at).toLocaleDateString()
-            : '—'}
-        </span>
-      ),
+      key: 'assigned_to_username',
+      label: 'Assigned to',
+      render: (o) => o.assigned_to_username ? (
+        <div className="flex items-center gap-2">
+          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-blue-50 text-[10px] font-semibold text-blue-700">{getInitials(o.assigned_to_username)}</span>
+          <span className="truncate text-sm text-slate-700">{o.assigned_to_username}</span>
+        </div>
+      ) : <span className="text-sm text-slate-400">Unassigned</span>,
     },
     {
       key: 'status',
       label: 'Status',
-      align: 'center',
+      sortable: false,
       render: (o) => {
-        const opt = o.status_option;
-        const label = opt?.label ?? o.status ?? '—';
-        const color = opt?.hex_color || '#64748b';
+        const hex = o.status_option?.hex_color || '#64748b';
         return (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium" style={{ backgroundColor: color, color: '#fff', border: 'none' }}>
-            {label}
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold" style={{ backgroundColor: `${hex}1a`, color: hex }}>
+            <span className="size-1.5 rounded-full" style={{ backgroundColor: hex }} />
+            {o.status_option?.label ?? o.status ?? '—'}
           </span>
         );
       },
+    },
+    {
+      key: 'stage',
+      label: 'Pipeline',
+      sortable: false,
+      render: (o) => (
+        <div className="space-y-1">
+          <OrderPipeline order={o} compact />
+          <div className="text-xs text-slate-500">{o.stage === 'complete' ? 'All steps done' : `Next: ${STAGE_LABEL[o.stage ?? 'terms']}`}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'updated_at',
+      label: 'Updated',
+      render: (o) => <span className="whitespace-nowrap text-sm text-slate-500">{o.updated_at ? new Date(o.updated_at).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—'}</span>,
     },
     {
       key: 'actions',
@@ -785,11 +671,18 @@ export const OrdersPage: React.FC = () => {
       align: 'right',
       render: (o) => (
         <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-          <Tooltip content="View details">
-            <Button variant="ghost" size="xs" className="w-8 h-8 p-0 text-blue-500 hover:text-blue-600 hover:bg-transparent transition-colors" onClick={() => navigate(`/orders/${o.id}`)}>
+          <Tooltip content="Quick view">
+            <Button variant="ghost" size="xs" className="w-8 h-8 p-0 text-blue-500 hover:text-blue-600 hover:bg-transparent transition-colors" onClick={() => setViewOrder(o)}>
               <Eye size={15} strokeWidth={2} />
             </Button>
           </Tooltip>
+          {canEdit && (
+            <Tooltip content="Edit order">
+              <Button variant="ghost" size="xs" className="w-8 h-8 p-0 text-slate-500 hover:text-slate-700 hover:bg-transparent transition-colors" onClick={() => navigate(`/orders/${o.id}`)}>
+                <Pencil size={15} strokeWidth={2} />
+              </Button>
+            </Tooltip>
+          )}
           {canDelete && (
             <Tooltip content="Delete order">
               <Button
@@ -811,7 +704,7 @@ export const OrdersPage: React.FC = () => {
   return (
     <PageLayout
       title="Orders"
-      description={ordersTab === 'won' ? 'Orders created from won leads. Manage status and inquiry log per order.' : 'Lost leads and their enquiry logs (including reason for loss).'}
+      description={ordersTab === 'won' ? 'Orders created from won leads. Click an order for a quick view.' : 'Lost leads and their enquiry logs (including reason for loss).'}
       breadcrumbs={breadcrumbs}
     >
       <div className="space-y-3">
@@ -828,22 +721,12 @@ export const OrdersPage: React.FC = () => {
           />
           {ordersTab === 'won' && (
             <>
-              <SegmentToggle<ViewMode>
-                value={viewMode}
-                onChange={setViewMode}
-                options={[
-                  { value: 'kanban', label: 'Kanban', icon: LayoutGrid },
-                  { value: 'table', label: 'Table', icon: List },
-                ]}
-                className="h-9 min-w-[200px]"
-                layoutId="orders-view-mode"
-              />
               <SearchInput
                 placeholder="Search by order ref, lead name, company, email..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 onClear={() => setSearchTerm('')}
-                containerClassName="max-w-md"
+                containerClassName="max-w-md min-w-56 flex-1"
               />
               {((isScopeLoading && reportScope?.can_select_employee) || (reportScope && reportScope.employees.length > 0)) && (
                 <>
@@ -852,27 +735,13 @@ export const OrdersPage: React.FC = () => {
                     onClick={() => setCreatedByMeOnly((v) => !v)}
                     className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-all border ${
                       createdByMeOnly
-                        ? 'bg-blue-50 text-blue-700 border-blue-200 shadow-sm'
+                        ? 'bg-blue-50 text-blue-700 border-blue-200 shadow-xs'
                         : 'bg-slate-50 text-slate-500 border-slate-200 hover:text-slate-700 hover:border-slate-300'
                     }`}
                   >
                     <User size={12} />
                     Only mine
                   </button>
-                  {viewMode === 'kanban' && (
-                    <button
-                      type="button"
-                      onClick={() => setHideEmptyColumns((v) => !v)}
-                      className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-all border ${
-                        hideEmptyColumns
-                          ? 'bg-blue-50 text-blue-700 border-blue-200 shadow-sm'
-                          : 'bg-slate-50 text-slate-500 border-slate-200 hover:text-slate-700 hover:border-slate-300'
-                      }`}
-                    >
-                      <LayoutGrid size={12} />
-                      Hide Empty
-                    </button>
-                  )}
                   <div ref={employeeFilterRef} className="flex items-center gap-1.5 ml-1">
                     {isScopeLoading ? (
                       <div className="flex items-center gap-1 animate-pulse">
@@ -886,7 +755,7 @@ export const OrdersPage: React.FC = () => {
                             const emp = reportScope?.employees.find((e) => e.id === eid);
                             return (
                               <Tooltip key={eid} content={emp?.name ?? `Employee ${eid}`}>
-                                <div className="w-7 h-7 rounded-full border-2 border-white bg-blue-50 text-blue-700 flex items-center justify-center text-[9px] font-bold shadow-sm ring-1 ring-slate-100">
+                                <div className="w-7 h-7 rounded-full border-2 border-white bg-blue-50 text-blue-700 flex items-center justify-center text-[9px] font-bold shadow-xs ring-1 ring-slate-100">
                                   {emp ? getInitials(emp.name) : '?'}
                                 </div>
                               </Tooltip>
@@ -897,7 +766,7 @@ export const OrdersPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setShowEmployeeFilterPopover((v) => !v)}
-                            className="w-7 h-7 rounded-full border border-dashed border-slate-300 text-slate-400 hover:border-blue-400 hover:text-blue-600 flex items-center justify-center transition-all bg-white hover:shadow-sm"
+                            className="w-7 h-7 rounded-full border border-dashed border-slate-300 text-slate-400 hover:border-blue-400 hover:text-blue-600 flex items-center justify-center transition-all bg-white hover:shadow-xs"
                           >
                             <Plus size={12} strokeWidth={2.5} />
                           </button>
@@ -908,7 +777,7 @@ export const OrdersPage: React.FC = () => {
                 </>
               )}
               {isHeadOrAdmin && (
-                <div className="flex items-center gap-2 flex-shrink-0">
+                <div className="flex items-center gap-2 shrink-0">
                   {isScopeLoading ? (
                     <div className="w-[140px] h-8 bg-slate-100 rounded-lg animate-pulse" />
                   ) : (
@@ -945,29 +814,16 @@ export const OrdersPage: React.FC = () => {
                   )}
                 </div>
               )}
-              {viewMode === 'table' && (
-                <select
-                  className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
-                  value={statusFilter}
-                  onChange={(e) => {
-                    setStatusFilter(e.target.value === '' ? '' : Number(e.target.value));
-                    setPage(1);
-                  }}
-                >
-                  <option value="">All statuses</option>
-                  {statuses.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <Button variant="outline" size="sm" onClick={openOrderStatusModal} leftIcon={<Settings2 size={14} strokeWidth={2.5} />}>
-                Manage statuses
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => navigate('/orders/new')} leftIcon={<Plus size={14} strokeWidth={3} />}>
-                New Order (from lead)
-              </Button>
+              <select
+                className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                value={stageFilter}
+                onChange={(e) => { setStageFilter(e.target.value); setPage(1); }}
+              >
+                <option value="">All stages</option>
+                {Object.entries(STAGE_LABEL).map(([k, label]) => (
+                  <option key={k} value={k}>{k === 'complete' ? 'Complete' : `Waiting for: ${label}`}</option>
+                ))}
+              </select>
             </>
           )}
         </div>
@@ -1001,12 +857,12 @@ export const OrdersPage: React.FC = () => {
           <div className="p-2 min-w-[200px] max-h-[280px] overflow-y-auto">
             <p className="text-xs font-medium text-slate-600 mb-2">Filter by assigned employee</p>
             {reportScope && reportScope.employees.map((emp) => (
-              <label key={emp.id} className="flex items-center gap-2 py-1.5 cursor-pointer hover:bg-slate-50 rounded px-1">
+              <label key={emp.id} className="flex items-center gap-2 py-1.5 cursor-pointer hover:bg-slate-50 rounded-sm px-1">
                 <input
                   type="checkbox"
                   checked={selectedAssignedToIds.includes(emp.id)}
                   onChange={() => setSelectedAssignedToIds((prev) => (prev.includes(emp.id) ? prev.filter((id) => id !== emp.id) : [...prev, emp.id]))}
-                  className="rounded border-slate-300 text-blue-600"
+                  className="rounded-sm border-slate-300 text-blue-600"
                 />
                 <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] font-medium shrink-0">
                   {getInitials(emp.name)}
@@ -1090,177 +946,6 @@ export const OrdersPage: React.FC = () => {
               </>
             )}
           </Card>
-        ) : viewMode === 'kanban' ? (
-          <>
-            {loading ? (
-              <div className="py-12 text-center text-slate-500">Loading orders...</div>
-            ) : displayOrders.length === 0 ? (
-              <div className="py-24 text-center">
-                <p className="text-slate-900 font-semibold">No orders found</p>
-                <p className="text-slate-500 text-sm mt-2">
-                  Create an order from a won lead, or adjust filters.
-                </p>
-                <Button className="mt-4" size="sm" onClick={() => navigate('/orders/new')} leftIcon={<Plus size={14} />}>
-                  New Order
-                </Button>
-              </div>
-            ) : statusGroupsForBoard.length === 0 ? (
-              <div className="py-12 text-center text-slate-500">
-                No order statuses configured. Use &quot;Manage statuses&quot; to add groups and statuses.
-              </div>
-            ) : (
-              <div className="flex flex-row gap-4 overflow-x-auto pb-4 min-h-[calc(100vh-220px)] -mx-[var(--ui-padding)] px-4" onDragOver={handleBoardDragOver}>
-                {(ordersByStatus['']?.length ?? 0) > 0 && (
-                  <div
-                    key="no-status"
-                    className={`flex flex-shrink-0 flex-col rounded-xl border border-slate-200 overflow-hidden transition-all ${collapsedGroups.has('nogroup') ? 'w-14' : 'p-4'}`}
-                    style={{ backgroundColor: 'rgba(241,245,249,0.5)' }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => toggleGroupCollapsed('nogroup')}
-                      className={`flex items-center gap-2 border-b border-slate-200 pb-2 mb-3 w-full text-left ${collapsedGroups.has('nogroup') ? 'flex-col justify-center py-4 px-1 min-h-[120px]' : 'border-b border-slate-200 pb-2'}`}
-                    >
-                      {collapsedGroups.has('nogroup') ? (
-                        <>
-                          <ChevronLeft size={18} className="text-slate-500 rotate-90" />
-                          <span className="text-xs font-semibold text-slate-600 leading-none" style={{ writingMode: 'vertical-rl' }}>No status</span>
-                          <span className="text-[11px] font-bold text-slate-500 leading-none">{ordersByStatus[''].length}</span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="text-sm font-semibold text-slate-700">— No group —</span>
-                          <span className="text-xs text-slate-400">(1 status • {ordersByStatus[''].length} orders)</span>
-                          <ChevronRight size={16} className="text-slate-400 ml-auto" />
-                        </>
-                      )}
-                    </button>
-                    {!collapsedGroups.has('nogroup') && (
-                    <div className="flex gap-4 overflow-x-auto pb-2" onDragOver={handleBoardDragOver}>
-                      <div
-                        className={`flex-shrink-0 w-80 h-[calc(100vh-260px)] rounded-xl border-2 overflow-hidden flex flex-col transition-colors ${dragOverStatusId === 'none' ? 'border-blue-500 bg-blue-50/30' : 'border-slate-200 bg-slate-50/50'}`}
-                        onDragOver={(e) => handleColumnDragOver(e, 'none')}
-                        onDragLeave={handleColumnDragLeave}
-                        onDrop={(e) => handleColumnDrop(e, null)}
-                      >
-                        <div className={`flex-shrink-0 px-3 py-2.5 border-b border-slate-200 flex items-center justify-between font-semibold text-sm uppercase tracking-wide ${DEFAULT_STATUS_COLOR.bg} ${DEFAULT_STATUS_COLOR.text}`}>
-                          <span>No status</span>
-                          <span className="text-xs opacity-80">({ordersByStatus[''].length})</span>
-                        </div>
-                        <div
-                          className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2 space-y-2 scrollbar-hide"
-                          onDragOver={(e) => handleColumnDragOver(e, 'none')}
-                          onDrop={(e) => handleColumnDrop(e, null)}
-                        >
-                          {ordersByStatus[''].map((o) => (
-                            <OrderKanbanCard
-                              key={o.id}
-                              order={o}
-                              isDraggable={canEdit && !isWonOrLostOrderStatus(o.status_id ?? null)}
-                              isDragging={draggedOrderId === o.id}
-                              isUpdating={updatingOrderId === o.id}
-                              canDelete={canDelete}
-                              onDragStart={(e) => handleOrderDragStart(e, o)}
-                              onDragEnd={handleOrderDragEnd}
-                              onCardDragOver={(e) => { e.preventDefault(); e.stopPropagation(); handleColumnDragOver(e, 'none'); }}
-                              onCardDrop={(e) => { e.preventDefault(); e.stopPropagation(); handleColumnDrop(e, null); }}
-                              onClick={() => canEdit && !didDragRef.current && navigate(`/orders/${o.id}`)}
-                              onDeleteClick={(e) => { e.stopPropagation(); setDeleteOrderId(o.id); }}
-                            />
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                    )}
-                  </div>
-                )}
-                {statusGroupsForBoard.map(({ groupId, groupLabel, statuses: statusesInGroup }) => {
-                  const group = groupId !== 'none' ? orderStatusGroups.find((g) => g.id === groupId) : null;
-                  const groupBgStyle = group?.hex_color && /^#[0-9A-Fa-f]{6}$/.test(group.hex_color) ? { backgroundColor: `${group.hex_color}18` } : undefined;
-                  const collapseKey = groupId === 'none' ? 'nogroup' : `group-${groupId}`;
-                  const isCollapsed = collapsedGroups.has(collapseKey);
-                  const groupOrderCount = statusesInGroup.reduce((sum, s) => sum + (ordersByStatus[s.code]?.length ?? 0), 0);
-                  const visibleStatuses = hideEmptyColumns ? statusesInGroup.filter((s) => (ordersByStatus[s.code]?.length ?? 0) > 0) : statusesInGroup;
-                  if (hideEmptyColumns && visibleStatuses.length === 0) return null;
-                  return (
-                  <div
-                    key={groupId === 'none' ? 'nogroup' : groupId}
-                    className={`flex flex-shrink-0 flex-col rounded-xl border border-slate-200 overflow-hidden transition-all ${isCollapsed ? 'w-14' : 'p-4'}`}
-                    style={groupBgStyle ?? { backgroundColor: 'rgba(241,245,249,0.5)' }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => toggleGroupCollapsed(collapseKey)}
-                      className={`flex items-center gap-2 w-full text-left ${isCollapsed ? 'flex-col justify-center py-4 px-1 min-h-[120px] border-b-0' : 'mb-3 border-b border-slate-200 pb-2'}`}
-                    >
-                      {isCollapsed ? (
-                        <>
-                          <ChevronLeft size={18} className="text-slate-500 rotate-90" />
-                          <span className="text-xs font-semibold text-slate-600 leading-none" style={{ writingMode: 'vertical-rl' }}>{groupLabel}</span>
-                          <span className="text-[11px] font-bold text-slate-500 leading-none">{groupOrderCount}</span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="text-sm font-semibold text-slate-700">{groupLabel}</span>
-                          <span className="text-xs text-slate-400">({statusesInGroup.length} status{statusesInGroup.length !== 1 ? 'es' : ''} • {groupOrderCount} orders)</span>
-                          <ChevronRight size={16} className="text-slate-400 ml-auto" />
-                        </>
-                      )}
-                    </button>
-                    {!isCollapsed && (
-                    <div className="flex gap-4 overflow-x-auto pb-2" onDragOver={handleBoardDragOver}>
-                      {visibleStatuses.map((status) => {
-                        const columnOrders = ordersByStatus[status.code] || [];
-                        const useStatusHex = status.hex_color && /^#[0-9A-Fa-f]{6}$/.test(status.hex_color);
-                        const statusColor = !useStatusHex ? (STATUS_COLORS[status.code] || DEFAULT_STATUS_COLOR) : null;
-                        return (
-                          <div
-                            key={status.id}
-                            className={`flex-shrink-0 w-80 h-[calc(100vh-260px)] rounded-xl border-2 overflow-hidden flex flex-col transition-colors ${dragOverStatusId === status.id ? 'border-blue-500 bg-blue-50/30' : 'border-slate-200 bg-slate-50/50'}`}
-                            onDragOver={(e) => handleColumnDragOver(e, status.id)}
-                            onDragLeave={handleColumnDragLeave}
-                            onDrop={(e) => handleColumnDrop(e, status.id)}
-                          >
-                            <div
-                              className={`flex-shrink-0 px-3 py-2.5 border-b border-slate-200 flex items-center justify-between font-semibold text-sm uppercase tracking-wide ${statusColor ? `${statusColor.bg} ${statusColor.text}` : ''}`}
-                              style={useStatusHex ? { backgroundColor: status.hex_color!, color: getContrastColor(status.hex_color!) } : undefined}
-                            >
-                              <span>{status.label}</span>
-                              <span className="text-xs opacity-80">({columnOrders.length})</span>
-                            </div>
-                            <div
-                              className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-2 space-y-2 scrollbar-hide"
-                              onDragOver={(e) => handleColumnDragOver(e, status.id)}
-                              onDrop={(e) => handleColumnDrop(e, status.id)}
-                            >
-                              {columnOrders.map((o) => (
-                                <OrderKanbanCard
-                                  key={o.id}
-                                  order={o}
-                                  isDraggable={canEdit && !isWonOrLostOrderStatus(o.status_id ?? null)}
-                                  isDragging={draggedOrderId === o.id}
-                                  isUpdating={updatingOrderId === o.id}
-                                  canDelete={canDelete}
-                                  onDragStart={(e) => handleOrderDragStart(e, o)}
-                                  onDragEnd={handleOrderDragEnd}
-                                  onCardDragOver={(e) => { e.preventDefault(); e.stopPropagation(); handleColumnDragOver(e, status.id); }}
-                                  onCardDrop={(e) => { e.preventDefault(); e.stopPropagation(); handleColumnDrop(e, status.id); }}
-                                  onClick={() => canEdit && !didDragRef.current && navigate(`/orders/${o.id}`)}
-                                  onDeleteClick={(e) => { e.stopPropagation(); setDeleteOrderId(o.id); }}
-                                />
-                              ))}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                    )}
-                  </div>
-                  );
-                })}
-              </div>
-            )}
-          </>
         ) : (
           <Card noPadding contentClassName="py-0" className="overflow-hidden">
             {loading ? (
@@ -1282,7 +967,7 @@ export const OrdersPage: React.FC = () => {
                   data={displayOrders}
                   columns={columns}
                   rowKey={(o) => String(o.id)}
-                  onRowClick={(o) => navigate(`/orders/${o.id}`)}
+                  onRowClick={(o) => setViewOrder(o)}
                   dense={true}
                   showVerticalLines={true}
                 />
@@ -1303,294 +988,11 @@ export const OrdersPage: React.FC = () => {
         )}
       </div>
 
-      <Modal
-        isOpen={showOrderStatusModal}
-        onClose={() => {
-          setShowOrderStatusModal(false);
-          setEditingGroup(null);
-          setEditingStatus(null);
-          setAddingGroup(false);
-          setGroupForm({ code: '', label: '', expected_duration_days: undefined, display_order: 0, is_active: true, hex_color: '' });
-          setStatusForm({ code: '', label: '', display_order: 0, group_id: undefined, is_active: true, is_final: false, hex_color: '', attachment_required_on_kanban_change: false });
-        }}
-        title="Order status groups & statuses"
-        contentClassName="max-w-4xl"
-      >
-        <div className="max-h-[85vh] overflow-y-auto overflow-x-hidden pr-1">
-          <h4 className="text-sm font-semibold text-slate-700 mb-1">1. Status groups</h4>
-          <p className="text-xs text-slate-500 mb-2">Create groups first, then add statuses to each group.</p>
-          <div className="overflow-x-auto border border-slate-200 rounded-lg mb-4">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-slate-500 border-b border-slate-200 bg-slate-50">
-                  <th className="px-2 py-1.5">Code</th>
-                  <th className="px-2 py-1.5">Label</th>
-                  <th className="px-2 py-1.5">Days</th>
-                  <th className="px-2 py-1.5">Order</th>
-                  <th className="px-2 py-1.5">Active</th>
-                  <th className="px-2 py-1.5">Color</th>
-                  <th className="px-2 py-1.5">
-                    <Button variant="ghost" size="xs" className="text-blue-600" onClick={() => { setAddingGroup(true); setEditingGroup(null); setGroupForm({ code: '', label: '', expected_duration_days: undefined, display_order: orderStatusGroups.length, is_active: true, hex_color: '' }); }} leftIcon={<Plus size={12} />}>Create group</Button>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {addingGroup && (
-                  <tr className="border-b border-slate-100 bg-slate-50/80">
-                    <td className="px-2 py-1"><input className="h-8 w-full max-w-[8rem] rounded border border-slate-200 bg-white px-2 text-sm font-mono" placeholder="e.g. production" value={groupForm.code} onChange={(e) => setGroupForm((f) => ({ ...f, code: e.target.value }))} /></td>
-                    <td className="px-2 py-1"><input className="h-8 w-full max-w-[8rem] rounded border border-slate-200 bg-white px-2 text-sm" placeholder="e.g. Production" value={groupForm.label} onChange={(e) => setGroupForm((f) => ({ ...f, label: e.target.value }))} /></td>
-                    <td className="px-2 py-1"><input type="number" className="h-8 w-14 rounded border border-slate-200 bg-white px-2 text-sm" placeholder="—" value={groupForm.expected_duration_days ?? ''} onChange={(e) => setGroupForm((f) => ({ ...f, expected_duration_days: e.target.value === '' ? undefined : parseInt(e.target.value, 10) || 0 }))} /></td>
-                    <td className="px-2 py-1"><input type="number" className="h-8 w-14 rounded border border-slate-200 bg-white px-2 text-sm" value={groupForm.display_order} onChange={(e) => setGroupForm((f) => ({ ...f, display_order: parseInt(e.target.value, 10) || 0 }))} /></td>
-                    <td className="px-2 py-1"><label className="flex h-8 cursor-pointer items-center gap-1.5 text-sm"><input type="checkbox" checked={groupForm.is_active} onChange={(e) => setGroupForm((f) => ({ ...f, is_active: e.target.checked }))} className="rounded border-slate-300 text-blue-600" /><span>Active</span></label></td>
-                    <td className="px-2 py-1"><div className="flex items-center gap-1.5"><input type="color" className="h-8 w-10 cursor-pointer rounded border border-slate-200 bg-white p-0.5" value={groupForm.hex_color && /^#[0-9A-Fa-f]{6}$/.test(groupForm.hex_color) ? groupForm.hex_color : '#3b82f6'} onChange={(e) => setGroupForm((f) => ({ ...f, hex_color: e.target.value }))} /><input className="h-8 w-20 rounded border border-slate-200 bg-white px-2 text-sm font-mono" placeholder="#3b82f6" value={groupForm.hex_color} onChange={(e) => setGroupForm((f) => ({ ...f, hex_color: e.target.value }))} /></div></td>
-                    <td className="px-2 py-1"><div className="flex gap-1"><Button size="xs" onClick={saveOrderGroup} disabled={savingGroup || !groupForm.label?.trim()}>{savingGroup ? '...' : 'Save'}</Button><Button size="xs" variant="outline" onClick={cancelOrderGroupForm}>Cancel</Button></div></td>
-                  </tr>
-                )}
-                {orderStatusGroups.map((g) =>
-                  editingGroup?.id === g.id ? (
-                    <tr key={g.id} className="bg-amber-50/50 border-b border-slate-200">
-                      <td className="px-2 py-1.5"><input className="w-full rounded border border-slate-300 px-2 py-1 text-sm font-mono" value={groupForm.code} onChange={(e) => setGroupForm((f) => ({ ...f, code: e.target.value }))} /></td>
-                      <td className="px-2 py-1.5"><input className="w-full rounded border border-slate-300 px-2 py-1 text-sm" value={groupForm.label} onChange={(e) => setGroupForm((f) => ({ ...f, label: e.target.value }))} /></td>
-                      <td className="px-2 py-1.5"><input type="number" className="w-14 rounded border border-slate-300 px-2 py-1 text-sm" value={groupForm.expected_duration_days ?? ''} onChange={(e) => setGroupForm((f) => ({ ...f, expected_duration_days: e.target.value === '' ? undefined : parseInt(e.target.value, 10) || 0 }))} /></td>
-                      <td className="px-2 py-1.5"><input type="number" className="w-14 rounded border border-slate-300 px-2 py-1 text-sm" value={groupForm.display_order} onChange={(e) => setGroupForm((f) => ({ ...f, display_order: parseInt(e.target.value, 10) || 0 }))} /></td>
-                      <td className="px-2 py-1.5"><label className="flex items-center gap-1"><input type="checkbox" checked={groupForm.is_active} onChange={(e) => setGroupForm((f) => ({ ...f, is_active: e.target.checked }))} className="rounded border-slate-300 text-blue-600" /><span className="text-xs">Active</span></label></td>
-                      <td className="px-2 py-1.5"><div className="flex items-center gap-1.5"><input type="color" className="h-8 w-10 cursor-pointer rounded border border-slate-300 bg-white p-0.5" value={groupForm.hex_color && /^#[0-9A-Fa-f]{6}$/.test(groupForm.hex_color) ? groupForm.hex_color : '#3b82f6'} onChange={(e) => setGroupForm((f) => ({ ...f, hex_color: e.target.value }))} /><input className="w-20 rounded border border-slate-300 px-2 py-1 text-sm font-mono" value={groupForm.hex_color} onChange={(e) => setGroupForm((f) => ({ ...f, hex_color: e.target.value }))} /></div></td>
-                      <td className="px-2 py-1.5"><div className="flex gap-1"><Button size="xs" onClick={saveOrderGroup} disabled={savingGroup || !groupForm.label?.trim()}>{savingGroup ? '...' : 'Save'}</Button><Button size="xs" variant="outline" onClick={cancelOrderGroupForm}>Cancel</Button></div></td>
-                    </tr>
-                  ) : (
-                    <tr key={g.id} className="border-b border-slate-100">
-                      <td className="px-2 py-1 font-mono text-slate-700">{g.code}</td>
-                      <td className="px-2 py-1">{g.label}</td>
-                      <td className="px-2 py-1">{g.expected_duration_days ?? '—'}</td>
-                      <td className="px-2 py-1">{g.display_order}</td>
-                      <td className="px-2 py-1">{g.is_active ? 'Yes' : 'No'}</td>
-                      <td className="px-2 py-1">{g.hex_color ? <span className="inline-flex items-center gap-1.5"><span className="inline-block h-5 w-5 rounded border border-slate-300 shrink-0" style={{ backgroundColor: g.hex_color }} /><span className="text-xs font-mono text-slate-600">{g.hex_color}</span></span> : '—'}</td>
-                      <td className="px-2 py-1">
-                        <Button variant="ghost" size="xs" className="text-blue-600" onClick={() => openAddOrderStatusToGroup(g.id)} leftIcon={<Plus size={12} />}>Add status</Button>
-                        <Button variant="ghost" size="xs" onClick={() => { setEditingGroup(g); setAddingGroup(false); setGroupForm({ code: g.code, label: g.label, expected_duration_days: g.expected_duration_days ?? undefined, display_order: g.display_order, is_active: g.is_active, hex_color: g.hex_color ?? '' }); }}>Edit</Button>
-                        <Button variant="ghost" size="xs" className="text-rose-600" onClick={() => setDeleteGroupId(g.id)}>Delete</Button>
-                      </td>
-                    </tr>
-                  )
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <h4 className="text-sm font-semibold text-slate-700 mb-1 mt-4">2. Statuses</h4>
-          <p className="text-xs text-slate-500 mb-2">Add statuses under each group. &quot;Final&quot; = order completed.</p>
-          <div className="border-t border-slate-200 pt-3">
-            <table className="w-full text-sm">
-              <thead className="sticky top-0 bg-white z-10 border-b border-slate-200">
-                <tr className="text-left text-slate-500">
-                  <th className="pb-2 pr-2">Code</th>
-                  <th className="pb-2 pr-2">Label</th>
-                  <th className="pb-2 pr-2">Order</th>
-                  <th className="pb-2 pr-2">Active</th>
-                  <th className="pb-2 pr-2">Final</th>
-                  <th className="pb-2 pr-2" title="Require at least one attachment when moving to this status from Kanban">Attachment compulsory</th>
-                  <th className="pb-2 pr-2">Color</th>
-                  <th className="pb-2" />
-                </tr>
-              </thead>
-              <tbody>
-                {(() => {
-                  const byGroup = new Map<number | 'none', OrderStatusOption[]>();
-                  orderStatusesFull.forEach((s) => {
-                    const key = s.group_id ?? 'none';
-                    if (!byGroup.has(key)) byGroup.set(key, []);
-                    byGroup.get(key)!.push(s);
-                  });
-                  const groupOrder = [...orderStatusGroups.filter((g) => g.is_active).map((g) => g.id), 'none' as const];
-                  return groupOrder.map((groupId) => {
-                    const statusesInGroup = byGroup.get(groupId) ?? [];
-                    if (statusesInGroup.length === 0 && groupId === 'none') return null;
-                    const groupLabel = groupId === 'none' ? '— No group —' : orderStatusGroups.find((g) => g.id === groupId)?.label ?? `Group #${groupId}`;
-                    return (
-                      <React.Fragment key={groupId === 'none' ? 'nogroup' : groupId}>
-                        <tr className="bg-slate-100/80"><td colSpan={8} className="py-1.5 px-2 text-xs font-semibold text-slate-600 uppercase tracking-wider">{groupLabel}</td></tr>
-                        {statusForm.group_id === groupId && !editingStatus && (
-                          <tr className="border-b border-slate-100 bg-slate-50/80">
-                            <td className="py-2 pr-2"><input className="h-8 w-full max-w-[7rem] rounded border border-slate-200 bg-white px-2 text-sm font-mono" placeholder="Code" value={statusForm.code} onChange={(e) => setStatusForm((f) => ({ ...f, code: e.target.value }))} /></td>
-                            <td className="py-2 pr-2"><input className="h-8 w-full max-w-[8rem] rounded border border-slate-200 bg-white px-2 text-sm" placeholder="Label" value={statusForm.label} onChange={(e) => setStatusForm((f) => ({ ...f, label: e.target.value }))} /></td>
-                            <td className="py-2 pr-2"><input type="number" className="h-8 w-14 rounded border border-slate-200 bg-white px-2 text-sm" value={statusForm.display_order} onChange={(e) => setStatusForm((f) => ({ ...f, display_order: parseInt(e.target.value, 10) || 0 }))} /></td>
-                            <td className="py-2 pr-2"><label className="flex h-8 cursor-pointer items-center gap-1.5 text-sm"><input type="checkbox" checked={statusForm.is_active} onChange={(e) => setStatusForm((f) => ({ ...f, is_active: e.target.checked }))} className="rounded border-slate-300 text-blue-600" /><span>Active</span></label></td>
-                            <td className="py-2 pr-2"><label className="flex h-8 cursor-pointer items-center gap-1.5 text-sm"><input type="checkbox" checked={statusForm.is_final} onChange={(e) => setStatusForm((f) => ({ ...f, is_final: e.target.checked }))} className="rounded border-slate-300 text-blue-600" /><span>Final</span></label></td>
-                            <td className="py-2 pr-2"><label className="flex h-8 cursor-pointer items-center gap-1.5 text-sm"><input type="checkbox" checked={statusForm.attachment_required_on_kanban_change} onChange={(e) => setStatusForm((f) => ({ ...f, attachment_required_on_kanban_change: e.target.checked }))} className="rounded border-slate-300 text-blue-600" /><span>Yes</span></label></td>
-                            <td className="py-2 pr-2"><div className="flex items-center gap-1.5"><input type="color" className="h-8 w-10 cursor-pointer rounded border border-slate-200 bg-white p-0.5" value={statusForm.hex_color && /^#[0-9A-Fa-f]{6}$/.test(statusForm.hex_color) ? statusForm.hex_color : '#3b82f6'} onChange={(e) => setStatusForm((f) => ({ ...f, hex_color: e.target.value }))} /><input className="h-8 w-20 rounded border border-slate-200 bg-white px-2 text-sm font-mono" placeholder="#3b82f6" value={statusForm.hex_color} onChange={(e) => setStatusForm((f) => ({ ...f, hex_color: e.target.value }))} /></div></td>
-                            <td className="py-2"><div className="flex gap-1"><Button size="xs" onClick={saveOrderStatus} disabled={savingStatus || !statusForm.label?.trim()}>{savingStatus ? '...' : 'Save'}</Button><Button size="xs" variant="outline" onClick={() => { setEditingStatus(null); setStatusForm({ code: '', label: '', display_order: 0, group_id: undefined, is_active: true, is_final: false, hex_color: '', attachment_required_on_kanban_change: false }); }}>Cancel</Button></div></td>
-                          </tr>
-                        )}
-                        {statusesInGroup.length === 0 && statusForm.group_id !== groupId ? (
-                          <tr><td colSpan={8} className="py-2 px-2 text-slate-400 text-xs italic">No statuses yet. Click &quot;Add status&quot; next to the group.</td></tr>
-                        ) : (
-                          statusesInGroup.map((s) =>
-                            editingStatus?.id === s.id ? (
-                              <tr key={s.id} className="border-b border-slate-100 bg-slate-50/80">
-                                <td className="py-2 pr-2"><input className="h-8 w-full max-w-[7rem] rounded border border-slate-200 bg-white px-2 text-sm font-mono" value={statusForm.code} onChange={(e) => setStatusForm((f) => ({ ...f, code: e.target.value }))} /></td>
-                                <td className="py-2 pr-2"><input className="h-8 w-full max-w-[8rem] rounded border border-slate-200 bg-white px-2 text-sm" value={statusForm.label} onChange={(e) => setStatusForm((f) => ({ ...f, label: e.target.value }))} /></td>
-                                <td className="py-2 pr-2"><input type="number" className="h-8 w-14 rounded border border-slate-200 bg-white px-2 text-sm" value={statusForm.display_order} onChange={(e) => setStatusForm((f) => ({ ...f, display_order: parseInt(e.target.value, 10) || 0 }))} /></td>
-                                <td className="py-2 pr-2"><label className="flex h-8 cursor-pointer items-center gap-1.5 text-sm"><input type="checkbox" checked={statusForm.is_active} onChange={(e) => setStatusForm((f) => ({ ...f, is_active: e.target.checked }))} className="rounded border-slate-300 text-blue-600" /><span>Active</span></label></td>
-                                <td className="py-2 pr-2"><label className="flex h-8 cursor-pointer items-center gap-1.5 text-sm"><input type="checkbox" checked={statusForm.is_final} onChange={(e) => setStatusForm((f) => ({ ...f, is_final: e.target.checked }))} className="rounded border-slate-300 text-blue-600" /><span>Final</span></label></td>
-                                <td className="py-2 pr-2"><label className="flex h-8 cursor-pointer items-center gap-1.5 text-sm"><input type="checkbox" checked={statusForm.attachment_required_on_kanban_change} onChange={(e) => setStatusForm((f) => ({ ...f, attachment_required_on_kanban_change: e.target.checked }))} className="rounded border-slate-300 text-blue-600" /><span>Yes</span></label></td>
-                                <td className="py-2 pr-2"><div className="flex items-center gap-1.5"><input type="color" className="h-8 w-10 cursor-pointer rounded border border-slate-200 bg-white p-0.5" value={statusForm.hex_color && /^#[0-9A-Fa-f]{6}$/.test(statusForm.hex_color) ? statusForm.hex_color : '#3b82f6'} onChange={(e) => setStatusForm((f) => ({ ...f, hex_color: e.target.value }))} /><input className="h-8 w-20 rounded border border-slate-200 bg-white px-2 text-sm font-mono" value={statusForm.hex_color} onChange={(e) => setStatusForm((f) => ({ ...f, hex_color: e.target.value }))} /></div></td>
-                                <td className="py-2"><div className="flex gap-1"><Button size="xs" onClick={saveOrderStatus} disabled={savingStatus || !statusForm.label?.trim()}>{savingStatus ? '...' : 'Save'}</Button><Button size="xs" variant="outline" onClick={() => { setEditingStatus(null); setStatusForm({ code: '', label: '', display_order: 0, group_id: undefined, is_active: true, is_final: false, hex_color: '', attachment_required_on_kanban_change: false }); }}>Cancel</Button></div></td>
-                              </tr>
-                            ) : (
-                              <tr key={s.id} className="border-b border-slate-100">
-                                <td className="py-2 pr-2 font-mono text-slate-700">{s.code}</td>
-                                <td className="py-2 pr-2">{s.label}</td>
-                                <td className="py-2 pr-2">{s.display_order}</td>
-                                <td className="py-2 pr-2">{s.is_active ? 'Yes' : 'No'}</td>
-                                <td className="py-2 pr-2">{s.is_final ? 'Yes' : '—'}</td>
-                                <td className="py-2 pr-2">{s.attachment_required_on_kanban_change ? 'Yes' : '—'}</td>
-                                <td className="py-2 pr-2">{s.hex_color ? <span className="inline-flex items-center gap-1.5"><span className="inline-block h-5 w-5 rounded border border-slate-300 shrink-0" style={{ backgroundColor: s.hex_color }} /><span className="text-xs font-mono text-slate-600">{s.hex_color}</span></span> : '—'}</td>
-                                <td className="py-2"><Button variant="ghost" size="xs" onClick={() => openEditOrderStatus(s)}>Edit</Button><Button variant="ghost" size="xs" className="text-rose-600" onClick={() => setDeleteStatusId(s.id)}>Delete</Button></td>
-                              </tr>
-                            )
-                          )
-                        )}
-                      </React.Fragment>
-                    );
-                  });
-                })()}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </Modal>
-
-      <Modal
-        isOpen={statusChangePending != null}
-        onClose={() => {
-          setStatusChangePending(null);
-          setStatusChangeForm({ title: '', description: '' });
-          setStatusChangeAttachments([{ id: crypto.randomUUID(), file: null, title: '' }]);
-        }}
-        title="Change order status"
-        footer={
-          <div className="flex justify-end gap-2 w-full">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setStatusChangePending(null);
-                setStatusChangeForm({ title: '', description: '' });
-                setStatusChangeAttachments([{ id: crypto.randomUUID(), file: null, title: '' }]);
-              }}
-              disabled={statusChangeSubmitting}
-            >
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              onClick={handleConfirmStatusChange}
-              disabled={
-                statusChangeSubmitting ||
-                (pendingIsLost && statusChangeForm.description.trim().length < 100) ||
-                (pendingStatusRequiresAttachment && !statusChangeAttachments.some((a) => a.file))
-              }
-            >
-              {statusChangeSubmitting ? 'Saving...' : 'Confirm & change status'}
-            </Button>
-          </div>
-        }
-      >
-        {statusChangePending && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm">
-              <div>
-                <span className="text-slate-500 block text-xs font-medium mb-0.5">From status</span>
-                <span className="font-medium text-slate-800">
-                  {statuses.find((s) => s.id === statusChangePending.currentStatusId)?.label ?? 'No status'}
-                </span>
-              </div>
-              <ArrowRight size={20} className="text-slate-400 mt-4" aria-hidden="true" />
-              <div>
-                <span className="text-slate-500 block text-xs font-medium mb-0.5">To status</span>
-                <span className="font-medium text-slate-800">
-                  {statuses.find((s) => s.id === statusChangePending.newStatusId)?.label ?? 'No status'}
-                </span>
-              </div>
-            </div>
-
-            <p className="text-xs text-slate-500 -mt-1">
-              This move is saved automatically in the order's log with today's date and time. Add a title, description or files only if you want to explain it further.
-            </p>
-
-            <Input
-              label="Title (optional)"
-              placeholder="e.g. Customer approved the drawing"
-              value={statusChangeForm.title}
-              onChange={(e) => setStatusChangeForm((f) => ({ ...f, title: e.target.value }))}
-            />
-
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Description {pendingIsLost ? '* (at least 100 characters)' : '(optional)'}</label>
-              <textarea
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm min-h-[100px] focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder={pendingIsLost ? 'Explain why this order was lost (at least 100 characters)...' : 'Add any details about this status change...'}
-                value={statusChangeForm.description}
-                onChange={(e) => setStatusChangeForm((f) => ({ ...f, description: e.target.value }))}
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">File attachments {pendingStatusRequiresAttachment ? '*' : '(optional)'}</label>
-              <p className="text-xs text-slate-500 mb-2">
-                {pendingStatusRequiresAttachment ? 'At least one attachment is required to change to this status.' : 'You can attach files for this status change.'}
-              </p>
-              <div className="space-y-2">
-                {statusChangeAttachments.map((row) => (
-                  <div key={row.id} className="flex flex-wrap items-center gap-2">
-                    <label className="flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-50 shrink-0">
-                      <Upload size={12} />
-                      <span className="truncate max-w-[180px]">{row.file ? row.file.name : 'Choose file'}</span>
-                      <input
-                        type="file"
-                        accept=".pdf,.doc,.docx,.xls,.xlsx,image/*"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          setStatusChangeAttachments((prev) => prev.map((r) => (r.id === row.id ? { ...r, file: file ?? null } : r)));
-                        }}
-                      />
-                    </label>
-                    <input
-                      className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs min-w-[120px] flex-1 max-w-[220px]"
-                      placeholder="Attachment title"
-                      value={row.title}
-                      onChange={(e) => setStatusChangeAttachments((prev) => prev.map((r) => (r.id === row.id ? { ...r, title: e.target.value } : r)))}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setStatusChangeAttachments((prev) => (prev.length > 1 ? prev.filter((r) => r.id !== row.id) : prev))}
-                      className="p-1.5 rounded text-slate-400 hover:bg-slate-200 hover:text-rose-600"
-                      title="Remove"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  className="text-xs text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1"
-                  onClick={() => setStatusChangeAttachments((prev) => [...prev, { id: crypto.randomUUID(), file: null, title: '' }])}
-                >
-                  <Plus size={12} /> Add file
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </Modal>
-
-      <ConfirmModal isOpen={deleteGroupId !== null} onClose={() => setDeleteGroupId(null)} onConfirm={confirmDeleteOrderGroup} title="Delete group?" message="Remove this status group? Statuses in it must be moved or deleted first." confirmLabel="Delete" variant="danger" />
-      <ConfirmModal isOpen={deleteStatusId !== null} onClose={() => setDeleteStatusId(null)} onConfirm={confirmDeleteOrderStatus} title="Delete status?" message="Remove this status? Orders using it must be reassigned first." confirmLabel="Delete" variant="danger" />
       <ConfirmModal isOpen={deleteOrderId !== null} onClose={() => setDeleteOrderId(null)} onConfirm={confirmDeleteOrder} title="Delete order?" message={(() => {
         const v = orders.find((o) => o.id === deleteOrderId)?.order_value;
         return v ? `This order will be permanently removed, and its value (₹${Number(v).toLocaleString('en-IN')}) will be taken off the target. This action cannot be undone.` : 'This order will be permanently removed. This action cannot be undone.';
       })()} confirmLabel="Delete" variant="danger" />
+      <OrderDrawer order={viewOrder} onClose={() => setViewOrder(null)} onOpen={(id) => navigate(`/orders/${id}`)} />
     </PageLayout>
   );
 };

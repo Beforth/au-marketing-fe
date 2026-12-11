@@ -283,7 +283,7 @@ export const EventsListPage: React.FC = () => {
           <div className="flex items-center gap-2">
           <select aria-label="Financial year" value={year}
             onChange={(e) => { setYear(e.target.value); setSelected([]); setPage(1); }}
-            className="py-2 px-3 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+            className="py-2 px-3 border border-slate-300 rounded-lg text-sm bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-500">
             <option value="">All years</option>
             {years.map((y) => <option key={y} value={y}>FY {y}</option>)}
           </select>
@@ -294,7 +294,7 @@ export const EventsListPage: React.FC = () => {
               placeholder="Search events..."
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             />
           </div>
           </div>

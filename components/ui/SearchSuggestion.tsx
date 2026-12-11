@@ -1,5 +1,5 @@
 import React from 'react';
-import { User, LucideIcon } from 'lucide-react';
+import { User, X, LucideIcon } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 interface SearchSuggestionProps<T> {
@@ -20,6 +20,10 @@ interface SearchSuggestionProps<T> {
   loadingMore?: boolean;
 }
 
+const TITLE_WORDS = /^(mr|mrs|ms|miss|dr|prof|shri|smt)\.?$/i;
+const initialsOf = (name: string) =>
+  name.split(/\s+/).filter((w) => w && !TITLE_WORDS.test(w)).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || '?';
+
 export function SearchSuggestion<T>({
   items,
   onSelect,
@@ -31,22 +35,51 @@ export function SearchSuggestion<T>({
   onLoadMore,
   loadingMore
 }: SearchSuggestionProps<T>) {
-  if (items.length === 0) return null;
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [dismissed, setDismissed] = React.useState(false);
+  // New search results bring the box back; closing only lasts until the list changes.
+  const itemsKey = items.map((it) => renderItem(it).id).join('|');
+  React.useEffect(() => { setDismissed(false); }, [itemsKey]);
+  React.useEffect(() => {
+    if (dismissed || items.length === 0) return;
+    const onDown = (e: MouseEvent) => {
+      const box = ref.current;
+      // a click inside the field this box belongs to (its parent) keeps it open; anywhere else closes it
+      if (box && !box.parentElement?.contains(e.target as Node)) setDismissed(true);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setDismissed(true); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [dismissed, items.length]);
+
+  if (items.length === 0 || dismissed) return null;
 
   return (
-    <div className={cn(
-      "absolute left-0 right-0 top-full z-[50] mt-1 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden flex flex-col animate-in fade-in slide-in-from-top-1 duration-150 ring-1 ring-black/5",
-      containerClassName
-    )}>
+    <div
+      ref={ref}
+      className={cn(
+        "absolute left-0 right-0 top-full z-[50] mt-1.5 flex flex-col overflow-hidden rounded-bf-lg border border-bf-border bg-white shadow-bf-md animate-in fade-in slide-in-from-top-1 duration-150",
+        containerClassName
+      )}
+    >
       {/* Header */}
-      <div className="px-3 py-1.5 border-b border-blue-100 bg-blue-50/40 flex items-center gap-2">
-        <Icon size={14} className="text-blue-500" />
-        <span className="text-[10px] text-blue-600 font-bold uppercase tracking-wider">{title}</span>
+      <div className="flex items-center gap-2 border-b border-bf-border bg-bf-primary-soft/60 py-2 pl-3 pr-2">
+        <Icon size={14} className="text-bf-primary" />
+        <span className="flex-1 text-[13px] font-medium text-bf-foreground">{title}</span>
+        <button
+          type="button"
+          onMouseDown={(e) => { e.preventDefault(); e.stopPropagation(); setDismissed(true); }}
+          aria-label="Close suggestions"
+          className="grid size-6 place-items-center rounded-bf-sm text-bf-muted-foreground transition-colors hover:bg-white hover:text-bf-foreground"
+        >
+          <X size={14} />
+        </button>
       </div>
 
       {/* Suggestions List */}
       <div
-        className="max-h-56 overflow-auto py-0.5 bg-white"
+        className="max-h-56 overflow-auto bg-white p-1"
         onScroll={onLoadMore ? (e) => {
           const el = e.currentTarget;
           if (el.scrollHeight - el.scrollTop - el.clientHeight < 24) onLoadMore();
@@ -64,35 +97,27 @@ export function SearchSuggestion<T>({
                 onSelect(item);
               }}
               className={cn(
-                "w-full px-4 py-2 text-left hover:bg-blue-50/50 flex items-center gap-3 transition-colors group border-b border-slate-50 last:border-0",
+                "group flex w-full items-center gap-3 rounded-bf-md px-2.5 py-2 text-left transition-colors hover:bg-bf-primary-soft/60",
                 className
               )}
             >
-              <div className="flex-1 min-w-0 flex items-center justify-between gap-4">
-                <div className="min-w-0 flex flex-col">
-                  <span className="font-bold text-[13px] text-slate-900 truncate group-hover:text-blue-700 transition-colors leading-tight">
-                    {itemTitle}
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-bf-primary-soft text-xs font-semibold text-bf-primary">
+                {initialsOf(itemTitle)}
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-[13px] font-medium leading-tight text-bf-foreground">{itemTitle}</span>
+                {(subtitle || rightText) && (
+                  <span className="truncate text-xs leading-normal text-bf-muted-foreground">
+                    {[subtitle, rightText].filter(Boolean).join(' · ')}
                   </span>
-                  {subtitle && (
-                    <span className="text-[11px] text-blue-400 font-medium truncate leading-normal">
-                      {subtitle}
-                    </span>
-                  )}
-                </div>
-                
-                {rightText && (
-                  <div className="shrink-0">
-                    <span className="text-[11px] font-bold text-slate-600 tabular-nums">
-                      {rightText}
-                    </span>
-                  </div>
                 )}
               </div>
             </button>
           );
         })}
-        {loadingMore && <div className="px-4 py-2 text-[11px] text-slate-400">Loading more…</div>}
+        {loadingMore && <div className="px-3 py-2 text-xs text-bf-muted-foreground">Loading more…</div>}
       </div>
+      <p className="border-t border-bf-border bg-slate-50/60 px-3 py-1.5 text-xs text-bf-muted-foreground">None of these? Keep typing, or click outside to close.</p>
     </div>
   );
 }

@@ -199,7 +199,7 @@ export const ServiceComplaintsPage: React.FC = () => {
         ) : null
       }
     >
-      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm px-5 py-3 mb-4 flex flex-wrap items-center gap-3">
+      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs px-5 py-3 mb-4 flex flex-wrap items-center gap-3">
         <SearchInput
           placeholder="Filter by number, title, customer, plant, assignee..."
           value={search}
@@ -252,7 +252,7 @@ export const ServiceComplaintsPage: React.FC = () => {
           {COLUMNS.map((col) => (
             <div
               key={col.status}
-              className={`flex-shrink-0 w-72 bg-slate-50 rounded-2xl border flex flex-col max-h-[calc(100vh-260px)] transition-colors ${dragOverStatus === col.status ? 'border-blue-400 bg-blue-50/50' : 'border-slate-200/80'}`}
+              className={`shrink-0 w-72 bg-slate-50 rounded-2xl border flex flex-col max-h-[calc(100vh-260px)] transition-colors ${dragOverStatus === col.status ? 'border-blue-400 bg-blue-50/50' : 'border-slate-200/80'}`}
               onDragOver={(e) => { e.preventDefault(); setDragOverStatus(col.status); }}
               onDragLeave={() => setDragOverStatus((s) => (s === col.status ? null : s))}
               onDrop={(e) => {
@@ -264,13 +264,13 @@ export const ServiceComplaintsPage: React.FC = () => {
                 if (c) applyMove(c, col.status);
               }}
             >
-              <div className="flex-shrink-0 px-3 py-2.5 border-b border-slate-200 flex items-center justify-between">
+              <div className="shrink-0 px-3 py-2.5 border-b border-slate-200 flex items-center justify-between">
                 <span className="font-semibold text-sm uppercase tracking-wide text-slate-600">{col.label}</span>
                 <span className="flex items-center gap-1">
                   <span className="text-xs text-slate-400">({byStatus[col.status].length})</span>
                   {col.status === 'open' && canCreate && (
                     <Tooltip content="Add complaint to Open">
-                      <button type="button" onClick={() => setNewOpen(true)} className="p-1 rounded hover:bg-slate-200 transition-colors text-slate-500">
+                      <button type="button" onClick={() => setNewOpen(true)} className="p-1 rounded-sm hover:bg-slate-200 transition-colors text-slate-500">
                         <Plus size={16} strokeWidth={2.5} />
                       </button>
                     </Tooltip>
@@ -285,7 +285,7 @@ export const ServiceComplaintsPage: React.FC = () => {
                     onDragStart={() => setDraggingId(c.id)}
                     onDragEnd={() => { setDraggingId(null); setDragOverStatus(null); }}
                     onClick={() => navigate(`/service/complaints/${c.id}`)}
-                    className={`bg-white rounded-xl border border-slate-200 p-3 cursor-pointer hover:border-blue-300 hover:shadow-sm transition-all ${draggingId === c.id ? 'opacity-40' : ''} ${movingId === c.id ? 'opacity-60 pointer-events-none' : ''}`}
+                    className={`bg-white rounded-xl border border-slate-200 p-3 cursor-pointer hover:border-blue-300 hover:shadow-xs transition-all ${draggingId === c.id ? 'opacity-40' : ''} ${movingId === c.id ? 'opacity-60 pointer-events-none' : ''}`}
                   >
                     <div className="flex items-center justify-between gap-2 mb-1">
                       <span className="text-sm font-semibold text-slate-900">{c.display_number}</span>

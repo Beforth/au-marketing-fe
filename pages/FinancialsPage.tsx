@@ -179,7 +179,7 @@ export const FinancialsPage: React.FC = () => {
                   />
                 )}
                 <div
-                  className={`w-full ${d.a === 0 ? 'bg-slate-100' : 'bg-blue-600/30 group-hover/bar:bg-blue-600'} rounded-sm transition-all duration-300 cursor-pointer z-10`}
+                  className={`w-full ${d.a === 0 ? 'bg-slate-100' : 'bg-blue-600/30 group-hover/bar:bg-blue-600'} rounded-xs transition-all duration-300 cursor-pointer z-10`}
                   style={{ height: d.a > 0 ? `${d.a}%` : '4px' }}
                 ></div>
                 <span className="text-[7px] font-semibold text-slate-300 uppercase tracking-tighter mt-1">W{i + 1}</span>
@@ -192,7 +192,7 @@ export const FinancialsPage: React.FC = () => {
             <Input
               variant="white"
               inputSize="sm"
-              className="max-w-xs rounded-full shadow-sm"
+              className="max-w-xs rounded-full shadow-xs"
               placeholder="Filter ledger entries..."
               value={globalSearch}
               onChange={(e) => setGlobalSearch(e.target.value)}

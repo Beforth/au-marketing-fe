@@ -103,7 +103,7 @@ const ODVisitTable: React.FC<{ plan: ODPlanReportItem | null }> = ({ plan }) => 
             return (
               <tr key={e.id}>
                 <td className={`${cell} whitespace-nowrap text-slate-700`}>{day.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</td>
-                <td className={`${cell} whitespace-nowrap`}><span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${(ENTRY_STYLE[e.entry_type] ?? ENTRY_STYLE.visit).cls}`}>{(ENTRY_STYLE[e.entry_type] ?? ENTRY_STYLE.visit).label}</span></td>
+                <td className={`${cell} whitespace-nowrap`}><span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm ${(ENTRY_STYLE[e.entry_type] ?? ENTRY_STYLE.visit).cls}`}>{(ENTRY_STYLE[e.entry_type] ?? ENTRY_STYLE.visit).label}</span></td>
                 <td className={cell}>
                   <div className="font-medium text-slate-800">{e.where_place || companyLine || e.contact_name || '—'}</div>
                   {e.where_place && companyLine && <div className="text-xs text-slate-500">{companyLine}</div>}
@@ -114,7 +114,7 @@ const ODVisitTable: React.FC<{ plan: ODPlanReportItem | null }> = ({ plan }) => 
                 <td className={`${cell} text-xs text-slate-500 max-w-[220px]`}>{e.notes || ''}</td>
                 <td className={`${cell} whitespace-nowrap`}>
                   {e.entry_type === 'visit' && (
-                    <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${e.is_unplanned ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'}`}>{e.is_unplanned ? 'Unplanned' : 'Planned'}</span>
+                    <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm ${e.is_unplanned ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'}`}>{e.is_unplanned ? 'Unplanned' : 'Planned'}</span>
                   )}
                 </td>
               </tr>
@@ -170,9 +170,9 @@ const ODPlanCalendar: React.FC<{ plan: ODPlanReportItem | null; year: number; mo
       </div>
       <div className="flex flex-wrap gap-3 mt-3 text-xs text-slate-500">
         {Object.entries(ENTRY_STYLE).map(([k, v]) => (
-          <span key={k}><span className={`inline-block w-2.5 h-2.5 rounded mr-1 align-middle ${v.cls.split(' ')[0]}`} />{v.label}</span>
+          <span key={k}><span className={`inline-block w-2.5 h-2.5 rounded-sm mr-1 align-middle ${v.cls.split(' ')[0]}`} />{v.label}</span>
         ))}
-        <span><span className="inline-block w-2.5 h-2.5 rounded mr-1 align-middle bg-amber-100 border border-dashed border-amber-400" />Unplanned visit</span>
+        <span><span className="inline-block w-2.5 h-2.5 rounded-sm mr-1 align-middle bg-amber-100 border border-dashed border-amber-400" />Unplanned visit</span>
       </div>
     </div>
   );
@@ -232,7 +232,7 @@ const ExpectedOrderBlock: React.FC<{ year: number; month: number; reports: Expec
                     </div>
                     <div className="text-xs text-slate-500 truncate">{l.company || '—'}{l.lead_status_label ? ` · ${l.lead_status_label}` : ''}</div>
                   </div>
-                  <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${BUCKET[b].badge}`}>{BUCKET[b].label}</span>
+                  <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm ${BUCKET[b].badge}`}>{BUCKET[b].label}</span>
                   <button type="button" className="text-slate-400 hover:text-blue-600" onClick={() => onOpenLead(l.lead_id)} aria-label="Open lead"><ExternalLink size={14} /></button>
                 </div>
               );
@@ -261,7 +261,7 @@ const LeadList: React.FC<{ title: string; description: string; items: MISLeadIte
               </div>
               <div className="text-xs text-slate-500 truncate">{l.company || '—'}{l.at ? ` · ${new Date(l.at).toLocaleDateString()}` : ''}</div>
             </div>
-            {l.planned != null && <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${l.planned ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>{l.planned ? 'Planned' : 'Not planned'}</span>}
+            {l.planned != null && <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm ${l.planned ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>{l.planned ? 'Planned' : 'Not planned'}</span>}
             {l.value != null && <div className="text-sm font-semibold text-slate-700">{formatINRShort(l.value)}</div>}
           </button>
         ))}
@@ -365,7 +365,7 @@ const lastActiveText = (iso: string | null) => {
 };
 
 const Tick: React.FC<{ on: boolean }> = ({ on }) => (
-  <span className={`inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${on ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-50 text-rose-500'}`}>{on ? 'Filed' : 'No'}</span>
+  <span className={`inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm ${on ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-50 text-rose-500'}`}>{on ? 'Filed' : 'No'}</span>
 );
 
 const PLAN_STATUS: Record<MISPlanStatus, { label: string; cls: string }> = {
@@ -377,7 +377,7 @@ const PLAN_STATUS: Record<MISPlanStatus, { label: string; cls: string }> = {
 const PlanChip: React.FC<{ status?: MISPlanStatus }> = ({ status }) => {
   if (!status || status === 'pending') return <span className="inline-block text-xs text-slate-400 whitespace-nowrap">Not due yet</span>;
   const st = PLAN_STATUS[status] ?? PLAN_STATUS.pending;
-  return <span className={`inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded whitespace-nowrap ${st.cls}`}>{st.label}</span>;
+  return <span className={`inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm whitespace-nowrap ${st.cls}`}>{st.label}</span>;
 };
 
 const TargetBar: React.FC<{ row: MISTeamRow }> = ({ row }) => {
@@ -460,7 +460,7 @@ const TeamOverview: React.FC<{
         <div className="relative">
           <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find employee"
-            className="pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg w-56 focus:outline-none focus:border-blue-400" />
+            className="pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg w-56 focus:outline-hidden focus:border-blue-400" />
         </div>
         {regionOptions.length > 1 && (
           <div className="w-52">
@@ -543,8 +543,8 @@ const TeamOverview: React.FC<{
                       </td>
                       <td className={cell}>
                         <div className="flex flex-wrap gap-1 max-w-[260px]">
-                          {flags.slice(0, 2).map((f) => <span key={f} className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 whitespace-nowrap">{f}</span>)}
-                          {flags.length > 2 && <span title={flags.join('\n')} className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-50 text-amber-600 border border-amber-200 whitespace-nowrap">+{flags.length - 2} more</span>}
+                          {flags.slice(0, 2).map((f) => <span key={f} className="text-[10px] font-semibold px-1.5 py-0.5 rounded-sm bg-amber-100 text-amber-700 whitespace-nowrap">{f}</span>)}
+                          {flags.length > 2 && <span title={flags.join('\n')} className="text-[10px] font-semibold px-1.5 py-0.5 rounded-sm bg-amber-50 text-amber-600 border border-amber-200 whitespace-nowrap">+{flags.length - 2} more</span>}
                           {flags.length === 0 && <span className="text-slate-300">—</span>}
                         </div>
                       </td>
@@ -883,7 +883,7 @@ export const ReportsPage: React.FC = () => {
           <p className="text-sm text-slate-500 mt-2">Required permission: marketing.view_report</p>
         </div>
       ) : (
-        <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-5 sm:p-6">
+        <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-5 sm:p-6">
           <div className="flex flex-wrap items-center gap-3 pb-2">
             {canCreateReport && (
               <>

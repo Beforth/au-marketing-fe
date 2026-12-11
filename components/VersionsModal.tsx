@@ -50,7 +50,7 @@ export const VersionsModal: React.FC<VersionsModalProps> = ({ isOpen, onClose })
       }
       if (part.startsWith('`') && part.endsWith('`')) {
         return (
-          <code key={idx} className="px-1 py-0.5 rounded bg-slate-100 border border-slate-200 text-[11px] font-mono text-slate-800">
+          <code key={idx} className="px-1 py-0.5 rounded-sm bg-slate-100 border border-slate-200 text-[11px] font-mono text-slate-800">
             {part.slice(1, -1)}
           </code>
         );
@@ -160,7 +160,7 @@ export const VersionsModal: React.FC<VersionsModalProps> = ({ isOpen, onClose })
                   </span>
                   <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1">
                     <Calendar size={12} className="text-slate-300" />
-                    {v.release_date} {idx === 0 && <span className="text-blue-500 font-extrabold text-[9px] bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded ml-1 tracking-widest">LATEST</span>}
+                    {v.release_date} {idx === 0 && <span className="text-blue-500 font-extrabold text-[9px] bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-sm ml-1 tracking-widest">LATEST</span>}
                   </span>
                 </div>
 

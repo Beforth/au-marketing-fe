@@ -150,7 +150,7 @@ export const LeadsByRegionPage: React.FC = () => {
       }
     >
       {/* Filters */}
-      <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-4 mb-4">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-xs p-4 mb-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
           <Select
             label="Period"
@@ -221,7 +221,7 @@ export const LeadsByRegionPage: React.FC = () => {
             { label: 'Won leads', value: String(data.totals.won_count) },
             { label: 'Won value', value: formatINRShort(data.totals.won_value), cls: 'text-emerald-700' },
           ].map(k => (
-            <div key={k.label} className="bg-white border border-slate-200 rounded-xl shadow-sm px-4 py-3">
+            <div key={k.label} className="bg-white border border-slate-200 rounded-xl shadow-xs px-4 py-3">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{k.label}</p>
               <p className={`text-xl font-bold tabular-nums mt-1 ${k.cls || 'text-slate-900'}`}>{k.value}</p>
             </div>
@@ -250,7 +250,7 @@ export const LeadsByRegionPage: React.FC = () => {
               const isOpen = open.has(key);
               const wonShare = data.totals.won_value > 0 ? Math.round((g.won_value / data.totals.won_value) * 100) : 0;
               return (
-                <div key={key} className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+                <div key={key} className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
                   <button
                     type="button"
                     onClick={() => toggle(key)}

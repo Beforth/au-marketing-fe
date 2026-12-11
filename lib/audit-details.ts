@@ -52,3 +52,21 @@ export function timeLabel(d: Date, withSeconds = false): string {
     d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', ...(withSeconds ? { second: '2-digit' } : {}), hour12: true }),
   ).toLowerCase();
 }
+
+
+/**
+ * The Action column already says "Created"/"Edited"/…, so details no longer repeat it:
+ * "Created Lead: ZZ Test (Number: n/a)" → "Number: n/a" (the lead's name is already shown above the line).
+ * Text that does not start with a verb + "Thing:" is left exactly as it is.
+ */
+const LEADING_ACTION = /^(Created|Updated|Deleted|Edited|Added|Removed|Changed|Uploaded|Registered|Downloaded|Opened|Completed)\s+[^:]{1,45}:\s+/;
+export function withoutLeadingAction(summary: string, entityLabel?: string | null): string {
+  const m = LEADING_ACTION.exec(summary);
+  if (!m) return summary;
+  let rest = summary.slice(m[0].length).trim();
+  const label = (entityLabel || '').trim();
+  if (label && rest.toLowerCase().startsWith(label.toLowerCase())) {
+    rest = rest.slice(label.length).trim().replace(/^\((.*)\)$/, '$1');
+  }
+  return rest;
+}
