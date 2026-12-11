@@ -45,7 +45,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
   return (
     <div className={cn('space-y-1.5 w-full font-sans', containerClassName)}>
       {label && (
-        <label className="text-xs font-semibold text-slate-800 ml-0.5">
+        <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5">
           {label}
           {props.required && <span className="text-red-500 ml-1">*</span>}
         </label>
@@ -61,7 +61,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
           ref={ref}
           value={value}
           className={cn(
-            'w-full border rounded-lg outline-none transition-colors placeholder:text-slate-400 focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500',
+            'w-full border rounded-lg outline-hidden transition-colors placeholder:text-slate-500 focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500',
             variants[variant],
             sizes[inputSize],
             icon && 'pl-10',
@@ -85,7 +85,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
           {rightElement}
         </div>
       </div>
-      {hint && !error && <p className="text-[11px] text-slate-400 ml-0.5">{hint}</p>}
+      {hint && !error && <p className="text-xs text-slate-500 ml-0.5">{hint}</p>}
       {error && (
         <p className="text-[11px] text-rose-500 font-medium ml-0.5 animate-in fade-in slide-in-from-top-1">
           {error}

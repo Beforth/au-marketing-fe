@@ -176,12 +176,12 @@ export const ExpectedOrderNewPage: React.FC = () => {
                 />
               </div>
               <label className="flex items-center gap-2 text-sm text-slate-600 cursor-pointer select-none">
-                <input type="checkbox" checked={closingSoon} onChange={(e) => setClosingSoon(e.target.checked)} className="rounded border-slate-300 text-blue-600" />
+                <input type="checkbox" checked={closingSoon} onChange={(e) => setClosingSoon(e.target.checked)} className="rounded-sm border-slate-300 text-blue-600" />
                 Closing within 30 days
               </label>
               <div className="flex-1" />
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={selectable.length > 0 && selectable.every((l) => selectedIds.has(l.id))} onChange={toggleAll} className="rounded border-slate-300 text-blue-600" />
+                <input type="checkbox" checked={selectable.length > 0 && selectable.every((l) => selectedIds.has(l.id))} onChange={toggleAll} className="rounded-sm border-slate-300 text-blue-600" />
                 <span className="text-sm font-medium text-slate-700">Select all ({selectable.length})</span>
               </label>
             </div>
@@ -230,7 +230,7 @@ export const ExpectedOrderNewPage: React.FC = () => {
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded" style={{ background: `${color}22`, color }}>{lead.status_option?.label ?? '—'}</span>
+                      <span className="inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm" style={{ background: `${color}22`, color }}>{lead.status_option?.label ?? '—'}</span>
                       {lead.potential_value ? <div className="text-sm font-semibold text-slate-800 mt-1">{formatINRShort(Number(lead.potential_value))}</div> : null}
                       {lead.quote_value ? <div className="text-[11px] text-slate-500">Quoted {formatINRShort(Number(lead.quote_value))}</div> : null}
                       {planned && <div className="mt-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700">In next month's plan</div>}

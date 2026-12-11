@@ -39,7 +39,7 @@ export function BudgetBars({ items, format = rupees, warnAt = 0.8, showMoney = t
             key={it.label}
             tabIndex={0}
             aria-label={`${it.label}: ${showMoney ? `${format(it.spent)} of ${format(it.budget)}, ` : ''}${over ? `${pct}% over budget` : `${pct}% used`}`}
-            className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-4"
+            className="rounded-lg outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-4"
             style={{ opacity: on ? 1 : 0, transform: on ? 'none' : 'translateY(8px)', transition: `opacity 500ms ${ease} ${delay}ms, transform 500ms ${ease} ${delay}ms` }}
           >
             <div aria-hidden className="flex items-center justify-between gap-3">

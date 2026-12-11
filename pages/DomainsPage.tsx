@@ -219,21 +219,21 @@ const getQuarterStatus = (achievedVal: number, targetVal: number, state: 'past' 
     return {
       label: `+${formatTargetAmount(achievedVal - targetVal)} over target`,
       dotClass: "bg-teal-500 scale-125 shadow-[0_0_4px_rgba(20,184,166,0.6)]",
-      badgeClass: "bg-teal-50 text-teal-700 border-teal-200 font-extrabold shadow-sm glint-badge"
+      badgeClass: "bg-teal-50 text-teal-700 border-teal-200 font-extrabold shadow-xs glint-badge"
     };
   }
   if (targetVal > 0 && achievedVal >= targetVal) {
     return {
       label: "Achieved",
       dotClass: "bg-emerald-500 scale-125 shadow-[0_0_4px_rgba(16,185,129,0.6)]",
-      badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200 font-extrabold shadow-sm"
+      badgeClass: "bg-emerald-50 text-emerald-700 border-emerald-200 font-extrabold shadow-xs"
     };
   }
   if (state === 'active') {
     return {
       label: "Active",
       dotClass: "bg-blue-500 scale-110 animate-pulse",
-      badgeClass: "bg-blue-50 text-blue-700 border-blue-200 font-bold shadow-sm"
+      badgeClass: "bg-blue-50 text-blue-700 border-blue-200 font-bold shadow-xs"
     };
   }
   if (state === 'past') {
@@ -362,10 +362,10 @@ const areRulesMatching = (rulesA: any, rulesB: any) => {
 const getPresetStyle = (color: string, isActive: boolean, isModified: boolean) => {
   if (isActive) {
     const activeMap: Record<string, string> = {
-      rose:    'border-rose-600 bg-rose-50/80 text-rose-800 ring-2 ring-rose-500/20 shadow-sm scale-[1.01]',
-      blue:  'border-blue-600 bg-blue-50/80 text-blue-800 ring-2 ring-blue-500/20 shadow-sm scale-[1.01]',
-      emerald: 'border-emerald-600 bg-emerald-50/80 text-emerald-800 ring-2 ring-emerald-500/20 shadow-sm scale-[1.01]',
-      amber:   'border-amber-600 bg-amber-50/80 text-amber-800 ring-2 ring-amber-500/20 shadow-sm scale-[1.01]',
+      rose:    'border-rose-600 bg-rose-50/80 text-rose-800 ring-2 ring-rose-500/20 shadow-xs scale-[1.01]',
+      blue:  'border-blue-600 bg-blue-50/80 text-blue-800 ring-2 ring-blue-500/20 shadow-xs scale-[1.01]',
+      emerald: 'border-emerald-600 bg-emerald-50/80 text-emerald-800 ring-2 ring-emerald-500/20 shadow-xs scale-[1.01]',
+      amber:   'border-amber-600 bg-amber-50/80 text-amber-800 ring-2 ring-amber-500/20 shadow-xs scale-[1.01]',
     };
     return activeMap[color] || activeMap.blue;
   }
@@ -1268,7 +1268,7 @@ export const DomainsPage: React.FC = () => {
                   : `${roleLabel} Target (FY ${targetYear}-${targetYear + 1})`;
 
               return (
-                <Card className="p-3 border border-slate-150 bg-gradient-to-br from-white to-slate-50/40 shadow-sm transition-all duration-300 hover:shadow-md mb-4">
+                <Card className="p-3 border border-slate-150 bg-linear-to-br from-white to-slate-50/40 shadow-xs transition-all duration-300 hover:shadow-md mb-4">
                   <div>
                     <div className="flex flex-row items-center justify-between gap-2 mb-2">
                       <div className="flex items-center gap-2">
@@ -1288,7 +1288,7 @@ export const DomainsPage: React.FC = () => {
                       <div className="relative w-1/4 h-full border-r border-slate-200/50 last:border-0 overflow-hidden">
                         <div
                           className={cn(
-                            "h-full bg-gradient-to-r transition-all duration-300 ease-out shadow-md",
+                            "h-full bg-linear-to-r transition-all duration-300 ease-out shadow-md",
                             getSegmentGradient(effectiveQ1Achieved, q1Target, pct)
                           )}
                           style={{ width: `${Math.min(100, q1Target > 0 ? (effectiveQ1Achieved / q1Target) * 100 : 0)}%` }}
@@ -1299,7 +1299,7 @@ export const DomainsPage: React.FC = () => {
                       <div className="relative w-1/4 h-full border-r border-slate-200/50 last:border-0 overflow-hidden">
                         <div
                           className={cn(
-                            "h-full bg-gradient-to-r transition-all duration-300 ease-out shadow-md",
+                            "h-full bg-linear-to-r transition-all duration-300 ease-out shadow-md",
                             getSegmentGradient(effectiveQ2Achieved, q2Target, pct)
                           )}
                           style={{ width: `${Math.min(100, q2Target > 0 ? (effectiveQ2Achieved / q2Target) * 100 : 0)}%` }}
@@ -1310,7 +1310,7 @@ export const DomainsPage: React.FC = () => {
                       <div className="relative w-1/4 h-full border-r border-slate-200/50 last:border-0 overflow-hidden">
                         <div
                           className={cn(
-                            "h-full bg-gradient-to-r transition-all duration-300 ease-out shadow-md",
+                            "h-full bg-linear-to-r transition-all duration-300 ease-out shadow-md",
                             getSegmentGradient(effectiveQ3Achieved, q3Target, pct)
                           )}
                           style={{ width: `${Math.min(100, q3Target > 0 ? (effectiveQ3Achieved / q3Target) * 100 : 0)}%` }}
@@ -1321,7 +1321,7 @@ export const DomainsPage: React.FC = () => {
                       <div className="relative w-1/4 h-full overflow-hidden">
                         <div
                           className={cn(
-                            "h-full bg-gradient-to-r transition-all duration-300 ease-out shadow-md",
+                            "h-full bg-linear-to-r transition-all duration-300 ease-out shadow-md",
                             getSegmentGradient(effectiveQ4Achieved, q4Target, pct)
                           )}
                           style={{ width: `${Math.min(100, q4Target > 0 ? (effectiveQ4Achieved / q4Target) * 100 : 0)}%` }}
@@ -1329,7 +1329,7 @@ export const DomainsPage: React.FC = () => {
                       </div>
 
                       {/* 3D Glass Reflection Highlight overlaying the entire container */}
-                      <div className="absolute inset-0 bg-gradient-to-b from-white/20 via-white/5 to-transparent pointer-events-none rounded-full h-[40%] z-20" />
+                      <div className="absolute inset-0 bg-linear-to-b from-white/20 via-white/5 to-transparent pointer-events-none rounded-full h-[40%] z-20" />
                       
                       {/* Inner Dividers for quarters (only for Yearly view) */}
                       {viewMode === 'yearly' && (
@@ -1366,7 +1366,7 @@ export const DomainsPage: React.FC = () => {
                               q1Info.dotClass
                             )} />
                             <span className={cn(
-                              "px-1.5 py-0.5 rounded transition-all duration-300 border whitespace-nowrap",
+                              "px-1.5 py-0.5 rounded-sm transition-all duration-300 border whitespace-nowrap",
                               q1Info.badgeClass
                             )}>
                               Q1: {formatTargetAmount(q1Target)} ({q1Info.label})
@@ -1380,7 +1380,7 @@ export const DomainsPage: React.FC = () => {
                               q2Info.dotClass
                             )} />
                             <span className={cn(
-                              "px-1.5 py-0.5 rounded transition-all duration-300 border whitespace-nowrap",
+                              "px-1.5 py-0.5 rounded-sm transition-all duration-300 border whitespace-nowrap",
                               q2Info.badgeClass
                             )}>
                               Q2: {formatTargetAmount(q2Target)} ({q2Info.label})
@@ -1394,7 +1394,7 @@ export const DomainsPage: React.FC = () => {
                               q3Info.dotClass
                             )} />
                             <span className={cn(
-                              "px-1.5 py-0.5 rounded transition-all duration-300 border whitespace-nowrap",
+                              "px-1.5 py-0.5 rounded-sm transition-all duration-300 border whitespace-nowrap",
                               q3Info.badgeClass
                             )}>
                               Q3: {formatTargetAmount(q3Target)} ({q3Info.label})
@@ -1484,7 +1484,7 @@ export const DomainsPage: React.FC = () => {
                   : `${qRoleLabel} Quotation Target (FY ${targetYear}-${targetYear + 1})`;
 
               return (
-                <Card className="p-3 border border-sky-150 bg-gradient-to-br from-sky-50/40 to-white shadow-sm transition-all duration-300 hover:shadow-md mb-4">
+                <Card className="p-3 border border-sky-150 bg-linear-to-br from-sky-50/40 to-white shadow-xs transition-all duration-300 hover:shadow-md mb-4">
                   <div>
                     <div className="flex flex-row items-center justify-between gap-2 mb-2">
                       <div className="flex items-center gap-2">
@@ -1504,7 +1504,7 @@ export const DomainsPage: React.FC = () => {
                       <div className="relative w-1/4 h-full border-r border-slate-200/50 last:border-0 overflow-hidden">
                         <div
                           className={cn(
-                            "h-full bg-gradient-to-r transition-all duration-300 ease-out shadow-md",
+                            "h-full bg-linear-to-r transition-all duration-300 ease-out shadow-md",
                             getSegmentGradient(effectiveQ1QuoteVal, qQ1Target * 4, quotePct)
                           )}
                           style={{ width: `${Math.min(100, qQ1Target > 0 ? (effectiveQ1QuoteVal / (qQ1Target * 4)) * 100 : 0)}%` }}
@@ -1515,7 +1515,7 @@ export const DomainsPage: React.FC = () => {
                       <div className="relative w-1/4 h-full border-r border-slate-200/50 last:border-0 overflow-hidden">
                         <div
                           className={cn(
-                            "h-full bg-gradient-to-r transition-all duration-300 ease-out shadow-md",
+                            "h-full bg-linear-to-r transition-all duration-300 ease-out shadow-md",
                             getSegmentGradient(effectiveQ2QuoteVal, qQ2Target * 4, quotePct)
                           )}
                           style={{ width: `${Math.min(100, qQ2Target > 0 ? (effectiveQ2QuoteVal / (qQ2Target * 4)) * 100 : 0)}%` }}
@@ -1526,7 +1526,7 @@ export const DomainsPage: React.FC = () => {
                       <div className="relative w-1/4 h-full border-r border-slate-200/50 last:border-0 overflow-hidden">
                         <div
                           className={cn(
-                            "h-full bg-gradient-to-r transition-all duration-300 ease-out shadow-md",
+                            "h-full bg-linear-to-r transition-all duration-300 ease-out shadow-md",
                             getSegmentGradient(effectiveQ3QuoteVal, qQ3Target * 4, quotePct)
                           )}
                           style={{ width: `${Math.min(100, qQ3Target > 0 ? (effectiveQ3QuoteVal / (qQ3Target * 4)) * 100 : 0)}%` }}
@@ -1537,7 +1537,7 @@ export const DomainsPage: React.FC = () => {
                       <div className="relative w-1/4 h-full overflow-hidden">
                         <div
                           className={cn(
-                            "h-full bg-gradient-to-r transition-all duration-300 ease-out shadow-md",
+                            "h-full bg-linear-to-r transition-all duration-300 ease-out shadow-md",
                             getSegmentGradient(effectiveQ4QuoteVal, qQ4Target * 4, quotePct)
                           )}
                           style={{ width: `${Math.min(100, qQ4Target > 0 ? (effectiveQ4QuoteVal / (qQ4Target * 4)) * 100 : 0)}%` }}
@@ -1545,7 +1545,7 @@ export const DomainsPage: React.FC = () => {
                       </div>
 
                       {/* Glass reflection */}
-                      <div className="absolute inset-0 bg-gradient-to-b from-white/20 via-white/5 to-transparent pointer-events-none rounded-full h-[40%] z-20" />
+                      <div className="absolute inset-0 bg-linear-to-b from-white/20 via-white/5 to-transparent pointer-events-none rounded-full h-[40%] z-20" />
 
                       {/* Inner Dividers */}
                       {viewMode === 'yearly' && (
@@ -1576,19 +1576,19 @@ export const DomainsPage: React.FC = () => {
                         <div className="absolute inset-0 text-[9px] font-bold text-sky-400">
                           <div key={`qq1-${qq1Info.label}`} className="absolute left-[25%] -translate-x-1/2 flex flex-col items-center group cursor-help transition-all duration-300">
                             <div className={cn("w-1.5 h-1.5 rounded-full mb-1 transition-all duration-300", qq1Info.dotClass)} />
-                            <span className={cn("px-1.5 py-0.5 rounded transition-all duration-300 border whitespace-nowrap", qq1Info.badgeClass)}>
+                            <span className={cn("px-1.5 py-0.5 rounded-sm transition-all duration-300 border whitespace-nowrap", qq1Info.badgeClass)}>
                               Q1: {formatTargetAmount(effectiveQ1QuoteVal)} / {formatTargetAmount(qQ1Target * 4)} ({qq1Info.label})
                             </span>
                           </div>
                           <div key={`qq2-${qq2Info.label}`} className="absolute left-[50%] -translate-x-1/2 flex flex-col items-center group cursor-help transition-all duration-300">
                             <div className={cn("w-1.5 h-1.5 rounded-full mb-1 transition-all duration-300", qq2Info.dotClass)} />
-                            <span className={cn("px-1.5 py-0.5 rounded transition-all duration-300 border whitespace-nowrap", qq2Info.badgeClass)}>
+                            <span className={cn("px-1.5 py-0.5 rounded-sm transition-all duration-300 border whitespace-nowrap", qq2Info.badgeClass)}>
                               Q2: {formatTargetAmount(effectiveQ2QuoteVal)} / {formatTargetAmount(qQ2Target * 4)} ({qq2Info.label})
                             </span>
                           </div>
                           <div key={`qq3-${qq3Info.label}`} className="absolute left-[75%] -translate-x-1/2 flex flex-col items-center group cursor-help transition-all duration-300">
                             <div className={cn("w-1.5 h-1.5 rounded-full mb-1 transition-all duration-300", qq3Info.dotClass)} />
-                            <span className={cn("px-1.5 py-0.5 rounded transition-all duration-300 border whitespace-nowrap", qq3Info.badgeClass)}>
+                            <span className={cn("px-1.5 py-0.5 rounded-sm transition-all duration-300 border whitespace-nowrap", qq3Info.badgeClass)}>
                               Q3: {formatTargetAmount(effectiveQ3QuoteVal)} / {formatTargetAmount(qQ3Target * 4)} ({qq3Info.label})
                             </span>
                           </div>
@@ -1628,7 +1628,7 @@ export const DomainsPage: React.FC = () => {
                     return (
                       <div
                         key={domain.id}
-                        className={`bg-white border border-slate-200 rounded-xl shadow-sm px-4 py-3 ${domainIdx < filteredDomains.length - 1 ? 'mb-4' : ''}`}
+                        className={`bg-white border border-slate-200 rounded-xl shadow-xs px-4 py-3 ${domainIdx < filteredDomains.length - 1 ? 'mb-4' : ''}`}
                       >
                         {/* Level 0: Domain (root) */}
                         <div className="tree-node flex items-center gap-2 py-2 pr-2 rounded-md hover:bg-slate-50/80 group">

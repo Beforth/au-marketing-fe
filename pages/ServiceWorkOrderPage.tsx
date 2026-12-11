@@ -1191,7 +1191,7 @@ export const ServiceWorkOrderPage: React.FC = () => {
                     disabled={readOnly || !saved}
                     title={saved ? 'Tick once the customer confirms this is ready' : 'Save the work order first'}
                     onChange={() => saved && togglePrereq(p)}
-                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 disabled:opacity-40 shrink-0"
+                    className="rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500 disabled:opacity-40 shrink-0"
                   />
                   {isEditing && !saved ? (
                     <div className="flex-1 min-w-0">
@@ -1274,7 +1274,7 @@ export const ServiceWorkOrderPage: React.FC = () => {
       {isEditing && (
       <Sec editing title="Notes">
         <textarea
-          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
           rows={3}
           value={notes}
           disabled={readOnly}
@@ -1297,7 +1297,7 @@ export const ServiceWorkOrderPage: React.FC = () => {
             : 'The work order goes back to Prepared so it can be corrected. Why are you sending it back?'}
         </p>
         <textarea
-          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
           rows={3}
           value={sendBackReason}
           onChange={(e) => setSendBackReason(e.target.value)}
@@ -1326,7 +1326,7 @@ export const ServiceWorkOrderPage: React.FC = () => {
       {/* Sticky save bar */}
       {canManage && isEditing && (
         <div className="sticky bottom-4 z-10">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/95 backdrop-blur px-4 py-3 shadow-lg">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/95 backdrop-blur-sm px-4 py-3 shadow-lg">
             <p className="text-xs text-slate-500">
               {wo
                 ? 'Parts and checklist items are only stored when you click Save.'

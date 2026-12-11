@@ -119,13 +119,13 @@ export const ServiceContractsPage: React.FC = () => {
         ) : null
       }
     >
-      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm px-5 h-14 mb-4 flex items-center">
+      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs px-5 py-2 min-h-14 mb-4 flex flex-wrap items-center gap-y-2">
         <SearchInput
           placeholder="Filter by number, customer, plant, or type..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onClear={() => setSearch('')}
-          containerClassName="max-w-md shadow-none"
+          containerClassName="max-w-md min-w-56 flex-1 shadow-none"
         />
       </div>
 

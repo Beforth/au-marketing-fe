@@ -121,7 +121,7 @@ export const FollowUpsDueList: React.FC<FollowUpsDueListProps> = ({ followUps: f
               subtitle={[f.series, when(f.next_follow_up_at)].filter(Boolean).join(' · ')}
               trailing={(
                 <>
-                  <span className={`text-[10px] font-semibold uppercase tracking-wide rounded px-1.5 py-0.5 ${f.source === 'auto' ? 'bg-violet-50 text-violet-700' : 'bg-slate-100 text-slate-500'}`} title={f.source === 'auto' ? 'Due by the status group "every N days" rule' : 'Date set on the lead'}>
+                  <span className={`text-[10px] font-semibold uppercase tracking-wide rounded-sm px-1.5 py-0.5 ${f.source === 'auto' ? 'bg-violet-50 text-violet-700' : 'bg-slate-100 text-slate-500'}`} title={f.source === 'auto' ? 'Due by the status group "every N days" rule' : 'Date set on the lead'}>
                     {f.source === 'auto' ? 'Auto' : 'Manual'}
                   </span>
                   <StatusBadge status={tone} label={f.due_label} pulse={tone === 'danger'} />
@@ -156,7 +156,7 @@ export const FollowUpsDueList: React.FC<FollowUpsDueListProps> = ({ followUps: f
           value={note}
           onChange={(e) => setNote(e.target.value)}
           placeholder="e.g. Asked for revised price; call back after their review on Friday"
-          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
         />
         <p className="mt-2 text-xs text-slate-500">Adds a "call" entry to this lead's enquiry log. To change the follow-up date too, use Reschedule.</p>
       </Modal>
@@ -177,7 +177,7 @@ export const FollowUpsDueList: React.FC<FollowUpsDueListProps> = ({ followUps: f
           type="datetime-local"
           value={nextAt}
           onChange={(e) => setNextAt(e.target.value)}
-          className="w-full h-10 rounded-lg border border-slate-200 px-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+          className="w-full h-10 rounded-lg border border-slate-200 px-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
         />
         <p className="mt-2 text-xs text-slate-500">Sets a one-time follow-up (any repeating reminder on this lead is replaced).</p>
       </Modal>

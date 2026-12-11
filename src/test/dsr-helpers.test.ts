@@ -150,7 +150,7 @@ describe('history table helpers', () => {
 });
 
 describe('hours from start/end time (guide §3.2, §9.3 note C)', () => {
-  it('computes hours rounded to 0.1', () => {
+  it('computes hours rounded-sm to 0.1', () => {
     expect(hoursBetween('09:00', '17:30')).toBe(8.5);
     expect(hoursBetween('09:00', '09:20')).toBe(0.3);
     expect(hoursBetween('09:00:00', '10:00:00')).toBe(1);

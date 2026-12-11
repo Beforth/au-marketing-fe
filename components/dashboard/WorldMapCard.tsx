@@ -19,7 +19,7 @@ const Pills: React.FC<{ options: { value: string; label: string }[]; value: stri
     {options.map((o) => (
       <button
         key={o.value} type="button" role="tab" aria-selected={value === o.value} onClick={() => onChange(o.value)}
-        className={cn('rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors', value === o.value ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-800')}
+        className={cn('rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors', value === o.value ? 'bg-white text-blue-700 shadow-xs' : 'text-slate-500 hover:text-slate-800')}
       >{o.label}</button>
     ))}
   </div>

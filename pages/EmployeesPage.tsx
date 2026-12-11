@@ -299,7 +299,7 @@ export const EmployeesPage: React.FC = () => {
         <Input
           variant="white"
           inputSize="sm"
-          className="rounded-full shadow-sm"
+          className="rounded-full shadow-xs"
           icon={<Search size={14} strokeWidth={2.5} />}
           placeholder="Search by name or email..."
           value={searchTerm}

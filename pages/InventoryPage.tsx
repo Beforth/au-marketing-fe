@@ -134,7 +134,7 @@ export const InventoryPage: React.FC = () => {
               <Input
                 variant="white"
                 inputSize="sm"
-                className="max-w-xs rounded-full shadow-sm"
+                className="max-w-xs rounded-full shadow-xs"
                 placeholder="Search SKU indices..."
                 value={globalSearch}
                 onChange={(e) => setGlobalSearch(e.target.value)}
@@ -159,7 +159,7 @@ export const InventoryPage: React.FC = () => {
           >
             <div className="space-y-4 py-1">
               <div className="flex items-start gap-3">
-                <div className="p-2 bg-white rounded-lg border border-amber-200 text-amber-500 flex-shrink-0 shadow-sm animate-pulse">
+                <div className="p-2 bg-white rounded-lg border border-amber-200 text-amber-500 shrink-0 shadow-xs animate-pulse">
                   <AlertTriangle size={16} strokeWidth={2.5} />
                 </div>
                 <div>

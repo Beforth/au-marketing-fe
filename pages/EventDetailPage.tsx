@@ -443,8 +443,8 @@ export const EventDetailPage: React.FC = () => {
                 {file.is_selected ? 'Remove Final' : 'Mark as Final'}
               </Button>
             )}
-            <button type="button" onClick={() => handleViewFile(file.id)} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded" title="Preview" aria-label={`Preview revision ${file.revision_no}`}><Eye size={14} /></button>
-            <button type="button" onClick={() => handleDownloadFile(file.id, file.file_name)} className="p-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded" title="Download" aria-label={`Download revision ${file.revision_no}`}><Download size={14} /></button>
+            <button type="button" onClick={() => handleViewFile(file.id)} className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-sm" title="Preview" aria-label={`Preview revision ${file.revision_no}`}><Eye size={14} /></button>
+            <button type="button" onClick={() => handleDownloadFile(file.id, file.file_name)} className="p-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-sm" title="Download" aria-label={`Download revision ${file.revision_no}`}><Download size={14} /></button>
           </div>
         </div>
       ))}
@@ -580,7 +580,7 @@ export const EventDetailPage: React.FC = () => {
                       const updated = [...(event.space_booking_installments || [])];
                       updated[idx] = { ...updated[idx], paid: e.target.checked };
                       setEvent({ ...event, space_booking_installments: updated });
-                    }} disabled={isEnded || !canEdit} className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500" />
+                    }} disabled={isEnded || !canEdit} className="w-4 h-4 text-blue-600 border-slate-300 rounded-sm focus:ring-blue-500" />
                     Paid
                   </label>
                   {(event.space_invoices || []).filter((f) => f.entry_index === entry.id).map((f) => (

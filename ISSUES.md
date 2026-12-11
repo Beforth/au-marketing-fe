@@ -287,6 +287,16 @@ So every exhibition's reported total spend was understated by the entire cost of
 
 ## Quote Numbers / Enquiry Log
 
+### 2026-12-11 — Same quote number (031) saved on two different leads
+
+**What was reported:** Premchand Reddy K's lead and, the next day, Elangovan Rajavelu's lead both got quote number 031 (`AP/QUOTE-N/031.12/2026/…`).
+
+**Root cause:** in plain words — the quote counter works like a ticket machine, and Premchand's 031 never came from it. It was saved as ordinary text, so the machine still thought 031 was free and gave it out again the next day. The server log showed a "Generate" preview just before Premchand's lead was saved, but the lead was saved with the number as text and no series (no GENERATE audit line, counter unchanged) — exactly what happens when the number is entered through "Use manual number instead". Reproduced locally: Generate then Save and Generate then "+ Add to list" then Save both take a real number from the counter; Generate then "Use manual number instead" then typing the same text saves it without touching the counter. The counter itself is safe: two saves at the same moment got 001 and 002 (row lock).
+
+**Fix:** no code block on typing, because the team enters backdated quotes by hand. Added a bold line beside the manual number ("use manual only for backdated entries — for new quotes use Generate") and a note under the Create Lead title that the generated number is only a preview (`pages/LeadFormPage.tsx`). Also made Create Lead save all-or-nothing in one commit (`au-marketing-api/app/routers/leads.py`, end of `create_lead`), and the form now stays on the new lead and shows the real quote number.
+
+**Status:** fixed locally, not yet committed. The older duplicate pairs already in production (e.g. Revin Labs, Synthokem, Eugia, Ambumed, Appidi) are not changed and need fixing by hand. A counter check that skips numbers already in use was offered and left out for now.
+
 ### 2026-11-17 — Two "Generate" buttons could use up numbers without saving them
 
 **What was reported:** follow-up to the APEQ 4 → 10 jump: other places could still lose or waste numbers.

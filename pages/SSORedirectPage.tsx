@@ -52,7 +52,7 @@ export const SSORedirectPage: React.FC = () => {
       <div className="min-h-screen flex items-center justify-center p-4 bg-white">
         <div className="w-full max-w-sm space-y-6 text-center">
           <div className="flex items-center gap-2 p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm text-left">
-            <AlertCircle className="w-5 h-5 flex-shrink-0" />
+            <AlertCircle className="w-5 h-5 shrink-0" />
             <span>{error}</span>
           </div>
           <button

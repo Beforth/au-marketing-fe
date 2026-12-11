@@ -391,7 +391,7 @@ export function WorldMap({
     </defs>
   );
 
-  const btn = 'grid h-7 w-7 place-items-center rounded-md border border-slate-200 bg-white/80 text-sm text-slate-700 backdrop-blur transition-colors hover:bg-slate-100 disabled:opacity-40 disabled:hover:bg-white/80';
+  const btn = 'grid h-7 w-7 place-items-center rounded-md border border-slate-200 bg-white/80 text-sm text-slate-700 backdrop-blur-sm transition-colors hover:bg-slate-100 disabled:opacity-40 disabled:hover:bg-white/80';
   const zoomed = k > 1;
 
   return (
@@ -413,7 +413,7 @@ export function WorldMap({
           role="img"
           aria-label={label}
           tabIndex={0}
-          className="size-full cursor-grab touch-none select-none outline-none focus-visible:ring-2 focus-visible:ring-blue-500 active:cursor-grabbing"
+          className="size-full cursor-grab touch-none select-none outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 active:cursor-grabbing"
           onPointerDown={down}
           onPointerUp={up}
           onKeyDown={(e) => {
@@ -463,7 +463,7 @@ export function WorldMap({
       {hover && tip && (
         <div
           role="status"
-          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium tabular-nums text-slate-800 shadow-sm"
+          className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium tabular-nums text-slate-800 shadow-xs"
           style={{ left: tip.x, top: tip.y - 10 }}
         >
           {tipText}
@@ -480,7 +480,7 @@ export function WorldMap({
               onPointerEnter={() => { setHover(d.id); setTip(null); }}
               onPointerLeave={() => setHover(null)}
               className={cn(
-                'flex w-full items-center justify-between gap-3 rounded-md px-2 py-1 text-left text-xs font-medium text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500',
+                'flex w-full items-center justify-between gap-3 rounded-md px-2 py-1 text-left text-xs font-medium text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500',
                 sel === d.id && 'bg-blue-50 text-blue-700',
               )}
             >

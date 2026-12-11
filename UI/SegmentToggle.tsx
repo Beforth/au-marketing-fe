@@ -29,7 +29,7 @@ export function SegmentToggle<T extends string | number>({
   return (
     <div
       className={cn(
-        'bg-slate-100/80 inline-flex items-center p-0.5 rounded-xl border border-slate-200/60 shadow-sm relative',
+        'bg-slate-100/80 inline-flex items-center p-0.5 rounded-xl border border-slate-200/60 shadow-xs relative',
         size === 'sm' ? 'min-w-[120px]' : 'min-w-[140px]',
         className
       )}
@@ -54,7 +54,7 @@ export function SegmentToggle<T extends string | number>({
             <motion.div
               layoutId={layoutId}
               transition={{ type: 'spring', bounce: 0, duration: 0.35 }}
-              className="absolute inset-0 bg-white shadow-sm border border-slate-200/50 rounded-[10px]"
+              className="absolute inset-0 bg-white shadow-xs border border-slate-200/50 rounded-[10px]"
             />
           )}
           <span className="relative z-20 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wide whitespace-nowrap">

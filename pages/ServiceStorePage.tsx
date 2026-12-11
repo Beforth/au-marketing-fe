@@ -237,7 +237,7 @@ export const ServiceStorePage: React.FC = () => {
                             <span>Needed at site by: {m.required_by_date || '—'}</span>
                             {(() => {
                               const t = dueTag(m.required_by_date);
-                              return t ? <span className={`inline-flex items-center rounded border px-1.5 py-px text-[11px] font-semibold ${t.className}`}>{t.text}</span> : null;
+                              return t ? <span className={`inline-flex items-center rounded-sm border px-1.5 py-px text-[11px] font-semibold ${t.className}`}>{t.text}</span> : null;
                             })()}
                           </div>
                         </div>

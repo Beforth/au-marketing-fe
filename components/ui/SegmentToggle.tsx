@@ -27,7 +27,7 @@ export function SegmentToggle<T extends string | number>({
 	return (
 		<div
 			className={cn(
-				'bg-slate-100/80 inline-flex items-center p-0 rounded-full border border-slate-200 shadow-sm relative min-w-[140px]',
+				'bg-slate-100/80 inline-flex items-center p-0 rounded-full border border-slate-200 shadow-xs relative min-w-[140px]',
 				className
 			)}
 			role="radiogroup"

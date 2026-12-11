@@ -141,8 +141,8 @@ const SummaryContent: React.FC<{ loading: boolean; summary: ReportSummaryRespons
         {Array.from({ length: 5 }).map((_, idx) => (
           <div key={idx} className="bg-slate-50 rounded-lg p-3 text-center">
             <div className="w-[18px] h-[18px] mx-auto mb-1.5 rounded-full shimmer-block" />
-            <div className="h-6 w-14 mx-auto rounded shimmer-block mb-1.5" />
-            <div className="h-2.5 w-16 mx-auto rounded shimmer-block" />
+            <div className="h-6 w-14 mx-auto rounded-sm shimmer-block mb-1.5" />
+            <div className="h-2.5 w-16 mx-auto rounded-sm shimmer-block" />
           </div>
         ))}
       </div>
@@ -828,7 +828,7 @@ export const MyTeamPage: React.FC = () => {
                     <Target size={14} /> {targetLabel}
                   </div>
                   {loadingTarget ? (
-                    <div className="h-7 w-28 rounded shimmer-block mt-0.5 mb-1" />
+                    <div className="h-7 w-28 rounded-sm shimmer-block mt-0.5 mb-1" />
                   ) : targetStats ? (
                     <>
                       <p className="text-xl font-bold text-slate-900">{formatCurrency(targetStats.monthly_target)}</p>
@@ -852,7 +852,7 @@ export const MyTeamPage: React.FC = () => {
                     <TrendingUp size={14} /> Achieved
                   </div>
                   {loadingTarget ? (
-                    <div className="h-7 w-28 rounded shimmer-block mt-0.5 mb-1" />
+                    <div className="h-7 w-28 rounded-sm shimmer-block mt-0.5 mb-1" />
                   ) : targetStats ? (
                     <>
                       <p className="text-xl font-bold text-emerald-600">{formatCurrency(targetStats.achieved_this_month)}</p>
@@ -869,7 +869,7 @@ export const MyTeamPage: React.FC = () => {
                     <Trophy size={14} /> Won
                   </div>
                   {loadingTarget ? (
-                    <div className="h-7 w-12 rounded shimmer-block mt-0.5 mb-1" />
+                    <div className="h-7 w-12 rounded-sm shimmer-block mt-0.5 mb-1" />
                   ) : (
                     <p className="text-xl font-bold text-emerald-600">{targetStats?.won_leads_count_this_month ?? '—'}</p>
                   )}
@@ -881,7 +881,7 @@ export const MyTeamPage: React.FC = () => {
                     <XCircle size={14} /> Lost
                   </div>
                   {loadingTarget ? (
-                    <div className="h-7 w-12 rounded shimmer-block mt-0.5 mb-1" />
+                    <div className="h-7 w-12 rounded-sm shimmer-block mt-0.5 mb-1" />
                   ) : (
                     <p className="text-xl font-bold text-rose-500">{targetStats?.lost_leads_count_this_month ?? '—'}</p>
                   )}
@@ -898,14 +898,14 @@ export const MyTeamPage: React.FC = () => {
                   {loadingExpected ? (
                     <div className="space-y-3">
                       <div className="border border-slate-100 rounded-lg p-3 space-y-2">
-                        <div className="h-4 rounded w-28 shimmer-block" />
-                        <div className="h-3 rounded w-16 shimmer-block" />
-                        <div className="h-4 rounded w-48 shimmer-block mt-1" />
+                        <div className="h-4 rounded-sm w-28 shimmer-block" />
+                        <div className="h-3 rounded-sm w-16 shimmer-block" />
+                        <div className="h-4 rounded-sm w-48 shimmer-block mt-1" />
                       </div>
                       <div className="border border-slate-100 rounded-lg p-3 space-y-2">
-                        <div className="h-4 rounded w-24 shimmer-block" />
-                        <div className="h-3 rounded w-20 shimmer-block" />
-                        <div className="h-4 rounded w-36 shimmer-block mt-1" />
+                        <div className="h-4 rounded-sm w-24 shimmer-block" />
+                        <div className="h-3 rounded-sm w-20 shimmer-block" />
+                        <div className="h-4 rounded-sm w-36 shimmer-block mt-1" />
                       </div>
                     </div>
                   ) : expectedOrderReports.length === 0 ? (
@@ -941,14 +941,14 @@ export const MyTeamPage: React.FC = () => {
                   {loadingOD ? (
                     <div className="space-y-3">
                       <div className="border border-slate-200 rounded-lg p-3 space-y-2">
-                        <div className="h-4 rounded w-28 shimmer-block" />
-                        <div className="h-3 rounded w-16 shimmer-block" />
-                        <div className="h-4 rounded w-48 shimmer-block mt-1" />
+                        <div className="h-4 rounded-sm w-28 shimmer-block" />
+                        <div className="h-3 rounded-sm w-16 shimmer-block" />
+                        <div className="h-4 rounded-sm w-48 shimmer-block mt-1" />
                       </div>
                       <div className="border border-slate-200 rounded-lg p-3 space-y-2">
-                        <div className="h-4 rounded w-24 shimmer-block" />
-                        <div className="h-3 rounded w-20 shimmer-block" />
-                        <div className="h-4 rounded w-36 shimmer-block mt-1" />
+                        <div className="h-4 rounded-sm w-24 shimmer-block" />
+                        <div className="h-3 rounded-sm w-20 shimmer-block" />
+                        <div className="h-4 rounded-sm w-36 shimmer-block mt-1" />
                       </div>
                     </div>
                   ) : odPlanReports.length === 0 ? (
@@ -1059,7 +1059,7 @@ export const MyTeamPage: React.FC = () => {
                       <Target size={14} /> Target
                     </div>
                     {loadingTarget ? (
-                      <div className="h-7 w-28 rounded shimmer-block mt-0.5 mb-1" />
+                      <div className="h-7 w-28 rounded-sm shimmer-block mt-0.5 mb-1" />
                     ) : (
                       <>
                         <p className="text-xl font-bold text-slate-900">
@@ -1084,7 +1084,7 @@ export const MyTeamPage: React.FC = () => {
                       <TrendingUp size={14} /> Achieved
                     </div>
                     {loadingTarget ? (
-                      <div className="h-7 w-28 rounded shimmer-block mt-0.5 mb-1" />
+                      <div className="h-7 w-28 rounded-sm shimmer-block mt-0.5 mb-1" />
                     ) : (
                       <>
                         <p className="text-xl font-bold text-emerald-600">
@@ -1104,7 +1104,7 @@ export const MyTeamPage: React.FC = () => {
                       <Trophy size={14} /> Won
                     </div>
                     {loadingTarget ? (
-                      <div className="h-7 w-12 rounded shimmer-block mt-0.5 mb-1" />
+                      <div className="h-7 w-12 rounded-sm shimmer-block mt-0.5 mb-1" />
                     ) : (
                       <>
                         <p className="text-xl font-bold text-emerald-600">
@@ -1124,7 +1124,7 @@ export const MyTeamPage: React.FC = () => {
                       <XCircle size={14} /> Lost
                     </div>
                     {loadingTarget ? (
-                      <div className="h-7 w-12 rounded shimmer-block mt-0.5 mb-1" />
+                      <div className="h-7 w-12 rounded-sm shimmer-block mt-0.5 mb-1" />
                     ) : (
                       <p className="text-xl font-bold text-rose-500">
                         {targetStats?.lost_leads_count_this_month ?? '—'}
@@ -1140,14 +1140,14 @@ export const MyTeamPage: React.FC = () => {
                   {loadingExpected ? (
                     <div className="space-y-3">
                       <div className="border border-slate-200 rounded-lg p-3 space-y-2">
-                        <div className="h-4 rounded w-28 shimmer-block" />
-                        <div className="h-3 rounded w-16 shimmer-block" />
-                        <div className="h-4 rounded w-48 shimmer-block mt-1" />
+                        <div className="h-4 rounded-sm w-28 shimmer-block" />
+                        <div className="h-3 rounded-sm w-16 shimmer-block" />
+                        <div className="h-4 rounded-sm w-48 shimmer-block mt-1" />
                       </div>
                       <div className="border border-slate-200 rounded-lg p-3 space-y-2">
-                        <div className="h-4 rounded w-24 shimmer-block" />
-                        <div className="h-3 rounded w-20 shimmer-block" />
-                        <div className="h-4 rounded w-36 shimmer-block mt-1" />
+                        <div className="h-4 rounded-sm w-24 shimmer-block" />
+                        <div className="h-3 rounded-sm w-20 shimmer-block" />
+                        <div className="h-4 rounded-sm w-36 shimmer-block mt-1" />
                       </div>
                     </div>
                   ) : expectedOrderReports.length === 0 ? (
@@ -1183,14 +1183,14 @@ export const MyTeamPage: React.FC = () => {
                   {loadingOD ? (
                     <div className="space-y-3">
                       <div className="border border-slate-200 rounded-lg p-3 space-y-2">
-                        <div className="h-4 rounded w-28 shimmer-block" />
-                        <div className="h-3 rounded w-16 shimmer-block" />
-                        <div className="h-4 rounded w-48 shimmer-block mt-1" />
+                        <div className="h-4 rounded-sm w-28 shimmer-block" />
+                        <div className="h-3 rounded-sm w-16 shimmer-block" />
+                        <div className="h-4 rounded-sm w-48 shimmer-block mt-1" />
                       </div>
                       <div className="border border-slate-200 rounded-lg p-3 space-y-2">
-                        <div className="h-4 rounded w-24 shimmer-block" />
-                        <div className="h-3 rounded w-20 shimmer-block" />
-                        <div className="h-4 rounded w-36 shimmer-block mt-1" />
+                        <div className="h-4 rounded-sm w-24 shimmer-block" />
+                        <div className="h-3 rounded-sm w-20 shimmer-block" />
+                        <div className="h-4 rounded-sm w-36 shimmer-block mt-1" />
                       </div>
                     </div>
                   ) : odPlanReports.length === 0 ? (

@@ -44,7 +44,7 @@ export const LeadStatusChart: React.FC<LeadStatusChartProps> = ({ data, title = 
   const series = [{ name: 'Leads', data: chartData.map((d) => d.count) }];
 
   return (
-    <Card title={title} description="All leads in your scope" contentClassName="p-4 min-h-0" className="min-h-0 border-slate-200 shadow-sm">
+    <Card title={title} description="All leads in your scope" contentClassName="p-4 min-h-0" className="min-h-0 border-slate-200 shadow-xs">
       {chartData.length === 0 ? (
         <div className="h-full flex items-center justify-center text-sm text-slate-400">No leads yet</div>
       ) : (

@@ -282,7 +282,7 @@ const handleExport = async () => {
       actions={actions}
       breadcrumbs={breadcrumbsBase}
     >
-      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm px-5 py-0 h-14 mb-4 flex items-center">
+      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs px-5 py-2 min-h-14 mb-4 flex flex-wrap items-center gap-y-2">
         <div className="flex items-center justify-between gap-6 w-full h-full flex-wrap lg:flex-nowrap">
           <div className="flex items-center h-full">
             <nav className="flex gap-6 h-full">
@@ -317,7 +317,7 @@ const handleExport = async () => {
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               onClear={() => setSearchTerm('')}
-              containerClassName="max-w-md shadow-none"
+              containerClassName="max-w-md min-w-56 flex-1 shadow-none"
             />
           </div>
         </div>
@@ -581,7 +581,7 @@ const handleExport = async () => {
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1.5">Notes</label>
             <textarea
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
               rows={3}
               value={form.notes || ''}
               onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}

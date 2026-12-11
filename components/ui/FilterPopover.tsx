@@ -92,7 +92,7 @@ export const FilterPopover: React.FC<FilterPopoverProps> = ({
           <h3 className="text-sm font-semibold text-slate-900">Filters</h3>
           <button
             onClick={onClose}
-            className="p-1 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-600 transition-colors"
+            className="p-1 hover:bg-slate-100 rounded-sm text-slate-400 hover:text-slate-600 transition-colors"
           >
             <X size={16} />
           </button>

@@ -101,7 +101,7 @@ export const EventAnalysis: React.FC<{ event: ExhibitionEvent; attribution: Even
               <ul className="mt-3 grid grid-cols-3 gap-2 text-xs">
                 {([['Paid', paid, 'bg-emerald-500'], ['Pending', pending, 'bg-amber-500'], ['Not scheduled', unscheduled, 'bg-slate-300']] as const).map(([l, v, c]) => (
                   <li key={l}>
-                    <span className="flex items-center gap-1.5 text-slate-500"><span className={`h-2.5 w-2.5 rounded-sm ${c}`} aria-hidden="true" />{l}</span>
+                    <span className="flex items-center gap-1.5 text-slate-500"><span className={`h-2.5 w-2.5 rounded-xs ${c}`} aria-hidden="true" />{l}</span>
                     <span className="font-semibold tabular-nums text-slate-900">{rupees(v)}</span>
                   </li>
                 ))}

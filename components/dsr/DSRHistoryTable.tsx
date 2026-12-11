@@ -55,18 +55,18 @@ function ActionsCell<T>({ row, actions }: { row: T; actions: RowActions<T> }) {
       {approve && (
         <>
           <button type="button" onClick={() => actions.onApprove(row)} title="Approve Report"
-            className="p-1 rounded text-green-600 hover:bg-green-50 transition-colors"><Check size={16} /></button>
+            className="p-1 rounded-sm text-green-600 hover:bg-green-50 transition-colors"><Check size={16} /></button>
           <button type="button" onClick={() => actions.onReject(row)} title="Reject Report"
-            className="p-1 rounded text-red-600 hover:bg-red-50 transition-colors"><X size={16} /></button>
+            className="p-1 rounded-sm text-red-600 hover:bg-red-50 transition-colors"><X size={16} /></button>
         </>
       )}
       {edit && (
         <button type="button" onClick={() => actions.onEdit(row)} title="Edit Entry"
-          className="p-1 rounded text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-colors"><Pencil size={14} /></button>
+          className="p-1 rounded-sm text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-colors"><Pencil size={14} /></button>
       )}
       {del && (
         <button type="button" onClick={() => actions.onDelete(row)} title="Delete Entry"
-          className="p-1 rounded text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"><Trash2 size={14} /></button>
+          className="p-1 rounded-sm text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"><Trash2 size={14} /></button>
       )}
     </div>
   );
@@ -140,8 +140,8 @@ export const DSRHistoryTable: React.FC<{
             <td className={`${td} text-slate-900`}>
               {(r.department || r.task_type) && (
                 <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                  {r.department && <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-100">{r.department}</span>}
-                  {r.task_type && <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">{r.task_type}</span>}
+                  {r.department && <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-100">{r.department}</span>}
+                  {r.task_type && <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-medium bg-slate-100 text-slate-700 border border-slate-200">{r.task_type}</span>}
                 </div>
               )}
               <span className="font-medium leading-snug">{r.title || dash}</span>
@@ -151,9 +151,9 @@ export const DSRHistoryTable: React.FC<{
           ) : (
             <td className={`${td} text-slate-900`}>
               <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                {r.visit_plan && <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">{r.visit_plan}</span>}
-                {r.reason_for_visit && <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-100">{r.reason_for_visit}</span>}
-                {r.appointment_status && <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] bg-slate-100 text-slate-700 border border-slate-200">{r.appointment_status}</span>}
+                {r.visit_plan && <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">{r.visit_plan}</span>}
+                {r.reason_for_visit && <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-100">{r.reason_for_visit}</span>}
+                {r.appointment_status && <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] bg-slate-100 text-slate-700 border border-slate-200">{r.appointment_status}</span>}
               </div>
               <span className="font-medium leading-snug">{r.company_name || r.title || dash}</span>
               {r.meeting_output && <p className="text-xs text-slate-600 italic mt-0.5">{r.meeting_output}</p>}

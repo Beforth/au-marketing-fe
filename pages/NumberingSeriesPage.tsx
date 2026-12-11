@@ -379,7 +379,7 @@ export const NumberingSeriesPage: React.FC = () => {
                     key={ph.value}
                     type="button"
                     onClick={() => insertPlaceholder(ph.value)}
-                    className="px-2 py-1 text-xs rounded border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
+                    className="px-2 py-1 text-xs rounded-sm border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
                   >
                     {ph.label}
                   </button>
@@ -425,7 +425,7 @@ export const NumberingSeriesPage: React.FC = () => {
                   id="series_is_active"
                   checked={formActive}
                   onChange={(e) => setFormActive(e.target.checked)}
-                  className="w-4 h-4 text-blue-600 border-slate-300 rounded focus:ring-blue-500"
+                  className="w-4 h-4 text-blue-600 border-slate-300 rounded-sm focus:ring-blue-500"
                 />
                 <label htmlFor="series_is_active" className="text-sm font-medium text-slate-700">
                   Active
@@ -478,7 +478,7 @@ export const NumberingSeriesPage: React.FC = () => {
           <Input
             variant="white"
             inputSize="sm"
-            className="rounded-full shadow-sm"
+            className="rounded-full shadow-xs"
             icon={<Search size={14} strokeWidth={2.5} />}
             placeholder="Search name, code, pattern..."
             value={search}
@@ -549,7 +549,7 @@ export const NumberingSeriesPage: React.FC = () => {
                       key: 'entity_type',
                       label: 'Used for',
                       render: (s) => (
-                        <span className="text-slate-600 text-[10px] font-semibold uppercase tracking-widest bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200/50 shadow-sm">
+                        <span className="text-slate-600 text-[10px] font-semibold uppercase tracking-widest bg-slate-100 px-2.5 py-0.5 rounded-full border border-slate-200/50 shadow-xs">
                           {s.entity_type ? s.entity_type.charAt(0).toUpperCase() + s.entity_type.slice(1) : 'Generic'}
                         </span>
                       ),

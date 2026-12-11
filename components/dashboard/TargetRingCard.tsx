@@ -58,7 +58,7 @@ const PaceBar: React.FC<{ achieved: number; target: number; day: number; daysInM
       onMouseLeave={() => setHover(null)}
       onFocus={() => setHover(key)}
       onBlur={() => setHover(null)}
-      className="group absolute -inset-y-2 z-10 flex w-5 -translate-x-1/2 cursor-pointer justify-center outline-none"
+      className="group absolute -inset-y-2 z-10 flex w-5 -translate-x-1/2 cursor-pointer justify-center outline-hidden"
       style={{ left: pct(tips[key].at) }}
     >
       <span className={`h-full w-1 rounded-full transition-all group-hover:w-1.5 group-focus-visible:w-1.5 ${color}`} />
@@ -85,12 +85,12 @@ const PaceBar: React.FC<{ achieved: number; target: number; day: number; daysInM
         <div className="absolute inset-0 overflow-hidden rounded-full">
           <span className="absolute inset-y-0 left-0 bg-slate-300/40" style={{ width: pct(projection) }} />
           <span
-            className={`absolute inset-y-0 left-0 cursor-pointer bg-gradient-to-r shadow-md transition-[width] duration-1000 ease-out ${fillGradient}`}
+            className={`absolute inset-y-0 left-0 cursor-pointer bg-linear-to-r shadow-md transition-[width] duration-1000 ease-out ${fillGradient}`}
             style={{ width: grown ? pct(achieved) : '0%' }}
             onMouseEnter={() => setHover('achieved')}
             onMouseLeave={() => setHover(null)}
           />
-          <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[40%] bg-gradient-to-b from-white/20 via-white/5 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[40%] bg-linear-to-b from-white/20 via-white/5 to-transparent" />
           <span className="pointer-events-none absolute inset-0 z-20 flex items-center justify-end pr-4 text-[9px] font-semibold text-white mix-blend-difference">{donePct.toFixed(1)}%</span>
         </div>
         {!past && marker('expected', 'bg-amber-500')}
@@ -108,7 +108,7 @@ const PaceBar: React.FC<{ achieved: number; target: number; day: number; daysInM
         )}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
-        <span className="flex items-center gap-1"><span className={`h-2 w-3 rounded-sm bg-gradient-to-r ${fillGradient}`} />Achieved</span>
+        <span className="flex items-center gap-1"><span className={`h-2 w-3 rounded-xs bg-linear-to-r ${fillGradient}`} />Achieved</span>
         {!past && <span className="flex items-center gap-1"><span className="h-3 w-0.5 rounded-full bg-amber-500" />Where you should be today</span>}
         <span className="flex items-center gap-1"><span className="h-3 w-0.5 rounded-full bg-slate-900" />Target</span>
       </div>
@@ -158,7 +158,7 @@ export const TargetRingCard: React.FC<TargetRingCardProps> = ({ target: t, achie
   const avgPerDay = achieved / elapsed;
   const projection = achieved > 0 ? (achieved / elapsed) * totalDays : 0;
 
-  const tab = (on: boolean, disabled = false) => `rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${on ? 'bg-white text-slate-900 shadow-sm' : disabled ? 'text-slate-300 cursor-not-allowed' : 'text-slate-500 hover:text-slate-800'}`;
+  const tab = (on: boolean, disabled = false) => `rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${on ? 'bg-white text-slate-900 shadow-xs' : disabled ? 'text-slate-300 cursor-not-allowed' : 'text-slate-500 hover:text-slate-800'}`;
 
   return (
     <CardShell

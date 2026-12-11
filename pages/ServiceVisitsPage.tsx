@@ -96,7 +96,7 @@ export const ServiceVisitsPage: React.FC = () => {
       description="All planned, scheduled and completed visits across contracts."
       breadcrumbs={breadcrumbs}
     >
-      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm px-5 py-3 mb-4 flex flex-wrap items-center gap-3">
+      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs px-5 py-3 mb-4 flex flex-wrap items-center gap-3">
         <SearchInput
           placeholder="Filter by title, customer, contract, plant..."
           value={search}

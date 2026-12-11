@@ -28,6 +28,10 @@ interface AsyncSelectProps {
   inputSize?: 'sm' | 'md' | 'lg';
   triggerClassName?: string;
   containerClassName?: string;
+  /** When above 0, the list stays empty until this many letters are typed (no list of everyone on open) */
+  minChars?: number;
+  /** Optional small icon shown at the left inside the box */
+  icon?: React.ReactNode;
 }
 
 export const AsyncSelect: React.FC<AsyncSelectProps> = ({
@@ -44,6 +48,8 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
   inputSize = 'md',
   triggerClassName,
   containerClassName,
+  minChars = 0,
+  icon,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -58,6 +64,7 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
   const lastSearchRef = useRef<string>('');
 
   const selectedOption = options.find(opt => opt.value === value);
+  const needsTyping = minChars > 0 && searchQuery.trim().length < minChars;
 
   /** Stable fingerprint so we resync when parent passes a new option set (e.g. regions after domain change). */
   const initialOptionsKey = useMemo(
@@ -100,14 +107,14 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
 
   // Load initial options when dropdown opens (only if we don't have any and no initial options)
   useEffect(() => {
-    if (isOpen && options.length === 0 && !searchQuery && initialOptions.length === 0) {
+    if (isOpen && !needsTyping && options.length === 0 && !searchQuery && initialOptions.length === 0) {
       performSearch('');
     }
-  }, [isOpen, options.length, searchQuery, initialOptions.length, performSearch]);
+  }, [isOpen, needsTyping, options.length, searchQuery, initialOptions.length, performSearch]);
 
   // Debounce search query - only search when query actually changes and dropdown is open
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || needsTyping) return;
 
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
@@ -129,7 +136,7 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
         clearTimeout(debounceTimerRef.current);
       }
     };
-  }, [searchQuery, isOpen, performSearch]);
+  }, [searchQuery, isOpen, needsTyping, performSearch]);
 
   // Position dropdown in portal so it is not clipped by parent overflow
   useLayoutEffect(() => {
@@ -189,7 +196,7 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
   return (
     <div className={cn('space-y-1.5 w-full', containerClassName || className)}>
       {label && (
-        <label className="text-xs font-semibold text-slate-700 ml-0.5">
+        <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5">
           {label}
           {required && <span className="text-red-500 ml-1">*</span>}
         </label>
@@ -201,7 +208,7 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
           disabled={disabled}
           className={cn(
             'w-full border rounded-lg text-left transition-all',
-            'focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm',
+            'focus:outline-hidden focus:ring-2 focus:ring-blue-500 shadow-xs',
             'bg-white border-slate-300 hover:border-slate-400 hover:bg-slate-50/30',
             inputSize === 'sm' && 'h-9 px-3 text-xs',
             inputSize === 'md' && 'h-10 px-4 text-sm font-medium',
@@ -212,6 +219,7 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
             triggerClassName
           )}
         >
+          {icon && <span className="shrink-0 text-slate-400 [&_svg]:size-4">{icon}</span>}
           <span className={cn(
             'flex-1 truncate',
             !selectedOption && 'text-slate-400'
@@ -225,7 +233,7 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
                   e.stopPropagation();
                   handleClear(e as any);
                 }}
-                className="p-0.5 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                className="p-0.5 hover:bg-slate-100 rounded-sm text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
               >
                 <X size={14} />
               </div>
@@ -261,7 +269,7 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search..."
-                  className="w-full pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50 focus:bg-white transition-all shadow-inner"
+                  className="w-full pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-blue-500 bg-slate-50 focus:bg-white transition-all shadow-inner"
                   onClick={(e) => e.stopPropagation()}
                 />
                 {isLoading && (
@@ -270,7 +278,9 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
               </div>
             </div>
             <div className="overflow-y-auto max-h-48 scrollbar-hide py-1 min-h-0">
-              {isLoading && options.length === 0 ? (
+              {needsTyping ? (
+                <div className="px-3 py-6 text-center text-sm text-slate-500">Type a name to search</div>
+              ) : isLoading && options.length === 0 ? (
                 <div className="px-3 py-8 text-sm text-slate-500 text-center">
                   <Loader2 size={24} className="animate-spin mx-auto mb-2 text-blue-500 opacity-50" />
                   <p className="text-xs uppercase tracking-widest font-semibold opacity-30">Loading options...</p>
@@ -295,7 +305,7 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
                   >
                     <span className="truncate">{option.label}</span>
                     {value === option.value && (
-                      <div className="h-2 w-2 rounded-full bg-blue-600 shadow-sm" />
+                      <div className="h-2 w-2 rounded-full bg-blue-600 shadow-xs" />
                     )}
                   </button>
                 ))

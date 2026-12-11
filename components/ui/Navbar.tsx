@@ -307,7 +307,7 @@ export const Navbar: React.FC = () => {
             <Avatar
               src={resolveHrmsMediaUrl(employee?.profile_picture || currentUser?.profile_picture)}
               name={userDisplayName}
-              className="w-8 h-8 rounded-full bg-blue-600 text-white text-xs border-2 border-white shadow-sm"
+              className="w-8 h-8 rounded-full bg-blue-600 text-white text-xs border-2 border-white shadow-xs"
             />
             <div className="hidden md:block text-right">
               <p className="text-xs font-semibold text-slate-900">{userDisplayName}</p>

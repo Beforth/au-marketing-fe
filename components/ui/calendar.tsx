@@ -256,7 +256,7 @@ export const CalendarBody = ({ features, children, onDateClick }: CalendarBodyPr
   }
 
   return (
-    <div className="grid flex-grow grid-cols-7 border-l border-slate-200">
+    <div className="grid grow grid-cols-7 border-l border-slate-200">
       {days.map((day, index) => (
         <div
           key={index}
@@ -422,13 +422,13 @@ export const CalendarItem = ({ feature, className, onClick }: CalendarItemProps)
     type="button"
     onClick={(e) => onClick?.(e)}
     className={cn(
-      'group flex items-center gap-2 w-full px-2 py-1 rounded border border-transparent hover:border-slate-200 bg-slate-50 hover:bg-white text-left transition-all duration-200 active:scale-[0.98]',
+      'group flex items-center gap-2 w-full px-2 py-1 rounded-sm border border-transparent hover:border-slate-200 bg-slate-50 hover:bg-white text-left transition-all duration-200 active:scale-[0.98]',
       className
     )}
     key={feature.id}
   >
     <div
-      className="h-1.5 w-1.5 shrink-0 rounded-full shadow-sm"
+      className="h-1.5 w-1.5 shrink-0 rounded-full shadow-xs"
       style={{
         backgroundColor: feature.status.color,
       }}
@@ -453,7 +453,7 @@ export const CalendarProvider = ({
   className,
 }: CalendarProviderProps) => (
   <CalendarContext.Provider value={{ locale, startDay }}>
-    <div className={cn('relative flex flex-col rounded-xl overflow-hidden border border-slate-200 bg-white shadow-sm', className)}>
+    <div className={cn('relative flex flex-col rounded-xl overflow-hidden border border-slate-200 bg-white shadow-xs', className)}>
       {children}
     </div>
   </CalendarContext.Provider>

@@ -37,7 +37,7 @@ export const TargetProgressBar: React.FC<TargetProgressBarProps> = ({
   const projection = achieved > 0 ? Math.round((achieved / now.getDate()) * daysInMonth) : 0;
 
   return (
-    <Card noPadding className="min-h-0 border-slate-200 shadow-sm">
+    <Card noPadding className="min-h-0 border-slate-200 shadow-xs">
       <div className="flex flex-col p-4 h-full">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
@@ -65,7 +65,7 @@ export const TargetProgressBar: React.FC<TargetProgressBarProps> = ({
 
         <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden mt-2.5">
           <div
-            className={cn('h-full rounded-full transition-all duration-500', over ? 'bg-emerald-500' : 'bg-gradient-to-r from-blue-500 to-blue-600')}
+            className={cn('h-full rounded-full transition-all duration-500', over ? 'bg-emerald-500' : 'bg-linear-to-r from-blue-500 to-blue-600')}
             style={{ width: `${Math.min(100, pct)}%` }}
           />
         </div>

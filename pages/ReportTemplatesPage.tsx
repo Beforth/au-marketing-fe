@@ -553,7 +553,7 @@ export const ReportTemplatesPage: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => openEditSection(sec)}
-                                    className="p-1.5 rounded text-slate-500 hover:bg-slate-200"
+                                    className="p-1.5 rounded-sm text-slate-500 hover:bg-slate-200"
                                     aria-label="Edit section"
                                   >
                                     <Edit3 size={14} />
@@ -561,7 +561,7 @@ export const ReportTemplatesPage: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => removeSection(sec.id)}
-                                    className="p-1.5 rounded text-slate-500 hover:bg-rose-100 hover:text-rose-600"
+                                    className="p-1.5 rounded-sm text-slate-500 hover:bg-rose-100 hover:text-rose-600"
                                     aria-label="Remove section"
                                   >
                                     <Trash2 size={14} />
@@ -578,7 +578,7 @@ export const ReportTemplatesPage: React.FC = () => {
                                     placeholder="Search in section..."
                                     value={sectionSearch[sec.id] ?? ''}
                                     onChange={(e) => setSectionSearch((prev) => ({ ...prev, [sec.id]: e.target.value }))}
-                                    className="flex-1 rounded border border-slate-200 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    className="flex-1 rounded-sm border border-slate-200 px-2 py-1.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                                   />
                                 </div>
                                 <div className="flex items-center gap-2 flex-wrap">
@@ -589,7 +589,7 @@ export const ReportTemplatesPage: React.FC = () => {
                                       ...prev,
                                       [sec.id]: { column: e.target.value, value: prev[sec.id]?.value ?? '' },
                                     }))}
-                                    className="rounded border border-slate-200 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    className="rounded-sm border border-slate-200 px-2 py-1.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                                   >
                                     <option value="">— Column —</option>
                                     {columns.map((c) => (
@@ -604,7 +604,7 @@ export const ReportTemplatesPage: React.FC = () => {
                                       ...prev,
                                       [sec.id]: { column: prev[sec.id]?.column ?? '', value: e.target.value },
                                     }))}
-                                    className="w-32 rounded border border-slate-200 px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    className="w-32 rounded-sm border border-slate-200 px-2 py-1.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                                   />
                                 </div>
                                 <span className="text-xs text-slate-500">
@@ -801,7 +801,7 @@ export const ReportTemplatesPage: React.FC = () => {
                 <p className="text-sm font-medium text-slate-700 mb-2">Assigned to</p>
                 <ul className="space-y-1">
                   {assignments.map((a) => (
-                    <li key={a.id} className="flex items-center justify-between py-1.5 px-2 rounded bg-slate-50">
+                    <li key={a.id} className="flex items-center justify-between py-1.5 px-2 rounded-sm bg-slate-50">
                       <span className="text-sm text-slate-800">
                         {assignableUsers.find((u) => u.id === a.assignee_employee_id)?.name ?? `Employee #${a.assignee_employee_id}`}
                         {a.can_edit && <span className="text-xs text-slate-500 ml-1">(can edit)</span>}

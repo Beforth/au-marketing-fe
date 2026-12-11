@@ -572,6 +572,45 @@ export interface Order {
   status?: string | null;
   lead?: Lead | null;
   last_activity_date?: string | null;
+  terms_discount_percent?: number | string | null;
+  terms_delivery_value?: number | null;
+  terms_delivery_unit?: string | null;
+  terms_transport?: string | null;
+  terms_payment_split?: Record<string, number> | null;
+  setup_drawing_approved?: boolean | null;
+  setup_advance_received?: boolean | null;
+  terms_note?: string | null;
+  terms_status?: 'pending' | 'approved' | 'sent_back' | null;
+  stage?: 'terms' | 'drawing' | 'advance' | 'work_order' | 'jobs' | 'complete' | null;
+  work_order_count?: number;
+  job_count?: number;
+  terms_approval_template?: string | null;
+  terms_approval_chain?: { level: number; approver_username?: string; approver_name?: string }[];
+  terms_current_level?: number;
+  terms_history?: { action: 'submitted' | 'approved' | 'sent_back'; level?: number | null; by_name?: string; by_username?: string; comment?: string | null; at: string }[];
+}
+
+export interface OrderSetupFile { id: number; kind: string; file_name: string; file_size?: number | null; uploaded_by?: string | null; created_at: string }
+export interface OrderSetupJob { id: number; kind: string; equipment: string; job_number: string; created_by?: string | null; created_at: string }
+export interface OrderSetupWorkOrder { id: number; company: 'ap' | 'apeq'; wo_number: string; created_by?: string | null; created_at: string; jobs: OrderSetupJob[] }
+export interface OrderSetup {
+  open: boolean;
+  drawing_approved: boolean | null;
+  advance_received: boolean | null;
+  drawing_files: OrderSetupFile[];
+  advance_files: OrderSetupFile[];
+  work_orders: OrderSetupWorkOrder[];
+  catalog: Record<string, { label: string; kinds: { code: string; label: string; equipment: string[] }[] }>;
+  series: { work_order: { code: string; name: string }[]; job_number: { code: string; name: string }[] };
+}
+
+export interface OrderTermsInput {
+  terms_discount_percent: number;
+  terms_delivery_value: number;
+  terms_delivery_unit: 'days' | 'weeks' | 'months';
+  terms_transport: 'aureole' | 'client';
+  terms_payment_split: Record<string, number>;
+  terms_note?: string;
 }
 
 export interface OrderActivityAttachment {
@@ -1465,6 +1504,7 @@ class MarketingAPIService {
     date_from?: string;
     date_to?: string;
     created_by_me?: boolean;
+    stage?: string;
     no_limit?: boolean;
   }): Promise<PaginatedResponse<Order>> {
     const queryParams = new URLSearchParams();
@@ -1478,6 +1518,7 @@ class MarketingAPIService {
     if (params?.date_from) queryParams.append('date_from', params.date_from);
     if (params?.date_to) queryParams.append('date_to', params.date_to);
     if (params?.created_by_me) queryParams.append('created_by_me', 'true');
+    if (params?.stage) queryParams.append('stage', params.stage);
     if (params?.no_limit) queryParams.append('no_limit', 'true');
     return apiClient.get<PaginatedResponse<Order>>(`/api/orders/?${queryParams.toString()}`);
   }
@@ -1530,6 +1571,58 @@ class MarketingAPIService {
 
   async updateOrder(id: number, data: UpdateOrderRequest): Promise<Order> {
     return apiClient.put<Order>(`/api/orders/${id}`, data);
+  }
+
+  async submitOrderTerms(id: number, data: OrderTermsInput): Promise<Order> {
+    return apiClient.post<Order>(`/api/orders/${id}/terms/submit`, data);
+  }
+
+  async approveOrderTerms(id: number, comment?: string): Promise<Order> {
+    return apiClient.post<Order>(`/api/orders/${id}/terms/approve`, { comment });
+  }
+
+  async sendBackOrderTerms(id: number, comment: string): Promise<Order> {
+    return apiClient.post<Order>(`/api/orders/${id}/terms/send-back`, { comment });
+  }
+
+  async getOrderSetup(id: number): Promise<OrderSetup> {
+    return apiClient.get<OrderSetup>(`/api/orders/${id}/setup`);
+  }
+
+  async saveOrderSetup(id: number, data: { drawing_approved?: boolean; advance_received?: boolean }): Promise<OrderSetup> {
+    return apiClient.put<OrderSetup>(`/api/orders/${id}/setup`, data);
+  }
+
+  async uploadOrderSetupFile(id: number, kind: 'drawing' | 'advance_invoice', files: File[]): Promise<OrderSetup> {
+    const formData = new FormData();
+    files.forEach((f) => formData.append('files', f));
+    return apiClient.postFormData<OrderSetup>(`/api/orders/${id}/setup/files?kind=${kind}`, formData);
+  }
+
+  async deleteOrderSetupFile(id: number, fileId: number): Promise<OrderSetup> {
+    return apiClient.delete<OrderSetup>(`/api/orders/${id}/setup/files/${fileId}`);
+  }
+
+  async downloadOrderSetupFile(id: number, fileId: number, fileName: string): Promise<void> {
+    const blob = await apiClient.getBlob(`/api/orders/${id}/setup/files/${fileId}/download`);
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName || 'file.pdf';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async previewOrderSeries(id: number, code: string): Promise<{ value: string }> {
+    return apiClient.get<{ value: string }>(`/api/orders/${id}/series-preview?code=${encodeURIComponent(code)}`);
+  }
+
+  async createProductionWorkOrder(id: number, company: 'ap' | 'apeq', series_code: string): Promise<OrderSetup> {
+    return apiClient.post<OrderSetup>(`/api/orders/${id}/work-orders`, { company, series_code });
+  }
+
+  async addProductionJob(id: number, woId: number, data: { kind: string; equipment?: string; series_code: string }): Promise<OrderSetup> {
+    return apiClient.post<OrderSetup>(`/api/orders/${id}/work-orders/${woId}/jobs`, data);
   }
 
   async deleteOrder(id: number): Promise<void> {

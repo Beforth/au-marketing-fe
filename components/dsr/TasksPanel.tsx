@@ -94,12 +94,12 @@ export const TasksPanel: React.FC<TasksPanelProps> = ({ token, mode, employees =
     }
   };
 
-  const filterInput = 'h-9 px-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500';
+  const filterInput = 'h-9 px-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-blue-500 focus:border-blue-500';
   const th = 'px-3 py-2.5 border-r border-slate-200';
   const td = 'px-3 py-2.5 border-r border-slate-100 align-top';
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+    <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
       <div className="bg-slate-50/80 border-b border-slate-200 p-4 flex flex-wrap items-center gap-3">
         {mode === 'assigned' && (
           <select value={employee} onChange={e => setEmployee(e.target.value)} className={`${filterInput} max-w-[16rem]`} aria-label="Employee">
@@ -173,14 +173,14 @@ export const TasksPanel: React.FC<TasksPanelProps> = ({ token, mode, employees =
                       <div className="inline-flex items-center gap-1">
                         {mode === 'mine' && !done && (
                           <button type="button" onClick={() => setCompleting(t)} title="Mark done (creates the DSR)"
-                            className="p-1 rounded text-green-600 hover:bg-green-50 transition-colors"><CircleCheck size={16} /></button>
+                            className="p-1 rounded-sm text-green-600 hover:bg-green-50 transition-colors"><CircleCheck size={16} /></button>
                         )}
                         {!done && (
                           <button type="button" onClick={() => setEditing(t)} title="Edit task"
-                            className="p-1 rounded text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-colors"><Pencil size={14} /></button>
+                            className="p-1 rounded-sm text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-colors"><Pencil size={14} /></button>
                         )}
                         <button type="button" onClick={() => setDeleting(t)} title="Delete task"
-                          className="p-1 rounded text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"><Trash2 size={14} /></button>
+                          className="p-1 rounded-sm text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"><Trash2 size={14} /></button>
                       </div>
                     </td>
                   </tr>
@@ -271,7 +271,7 @@ const TodoEditModal: React.FC<{ token: string; task: TodoTask | null; onClose: (
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold text-slate-700 ml-0.5">Task Description</label>
           <textarea rows={3} value={description} onChange={e => setDescription(e.target.value)}
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" />
+            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" />
         </div>
         <div className="grid grid-cols-2 gap-4">
           <DatePicker label="Complete By Date" value={dueDate} onChange={v => setDueDate(v || '')} placeholder="No deadline" />

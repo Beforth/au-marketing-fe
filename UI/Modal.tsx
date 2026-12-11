@@ -38,7 +38,7 @@ export function Modal({ isOpen, onClose, title, children, footer, className, siz
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
       <div 
-        className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" 
+        className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity" 
         onClick={onClose} 
       />
       <div 

@@ -175,7 +175,7 @@ export const DailyServiceReportFormPage: React.FC = () => {
                 <button
                   key={t}
                   onClick={() => setTab(t)}
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-semibold transition-all ${active ? 'bg-white text-blue-600 shadow-sm border border-slate-200/60' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'}`}
+                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-semibold transition-all ${active ? 'bg-white text-blue-600 shadow-xs border border-slate-200/60' : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'}`}
                 >
                   <Icon size={16} /> {label}
                 </button>

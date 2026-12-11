@@ -90,7 +90,7 @@ export const LoginPage: React.FC = () => {
   return (
     <div className="min-h-screen flex">
       {/* Left Section - Lottie Animation (60%) */}
-      <div className="hidden lg:flex lg:w-[60%] items-center justify-center bg-gradient-to-br from-blue-600/10 via-blue-50 to-purple-50 p-8">
+      <div className="hidden lg:flex lg:w-[60%] items-center justify-center bg-linear-to-br from-blue-600/10 via-blue-50 to-purple-50 p-8">
         <div className="w-full h-full max-w-4xl flex items-center justify-center">
           {animationData ? (
             <Lottie
@@ -126,7 +126,7 @@ export const LoginPage: React.FC = () => {
           {/* Error Message */}
           {error && (
             <div className="flex items-center gap-2 p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm animate-in fade-in">
-              <AlertCircle className="w-5 h-5 flex-shrink-0" />
+              <AlertCircle className="w-5 h-5 shrink-0" />
               <span>{error}</span>
             </div>
           )}

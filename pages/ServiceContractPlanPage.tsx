@@ -490,7 +490,7 @@ export const ServiceContractPlanPage: React.FC = () => {
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">Notes</label>
                 <textarea
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                   rows={2}
                   value={vfNotes}
                   onChange={(e) => setVfNotes(e.target.value)}
@@ -523,7 +523,7 @@ export const ServiceContractPlanPage: React.FC = () => {
               Reason for rescheduling <span className="text-rose-500">*</span>
             </label>
             <textarea
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
               rows={3}
               value={reason}
               onChange={(e) => setReason(e.target.value)}

@@ -275,7 +275,7 @@ export const VersionsSettings: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => removeItem(secIdx, itemIdx)}
-                        className="p-1 rounded text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors"
+                        className="p-1 rounded-sm text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-colors"
                       >
                         <Trash2 size={12} />
                       </button>
@@ -333,7 +333,7 @@ export const VersionsSettings: React.FC = () => {
           <p className="text-[10px] text-slate-400 uppercase mt-1">Click Add Version or run the seeder script to populate</p>
         </div>
       ) : (
-        <div className="overflow-x-auto border border-slate-100 rounded-2xl shadow-sm">
+        <div className="overflow-x-auto border border-slate-100 rounded-2xl shadow-xs">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/50">
@@ -373,14 +373,14 @@ export const VersionsSettings: React.FC = () => {
                     <div className="flex justify-end gap-1.5">
                       <button
                         onClick={() => openEditForm(v)}
-                        className="p-1 rounded text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-all active:scale-95"
+                        className="p-1 rounded-sm text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-all active:scale-95"
                         title="Edit Version"
                       >
                         <Edit2 size={13} />
                       </button>
                       <button
                         onClick={() => handleDelete(v.id, v.version)}
-                        className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all active:scale-95"
+                        className="p-1 rounded-sm text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-all active:scale-95"
                         title="Delete Version"
                       >
                         <Trash2 size={13} />

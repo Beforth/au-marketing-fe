@@ -131,7 +131,7 @@ export const DSRForm: React.FC<DSRFormProps> = ({ token, dsrType, existing, canA
         value={(rows[i][key] as string | undefined) ?? ''}
         onChange={e => setRow(i, { [key]: e.target.value } as Partial<DSRInput>)}
         placeholder={placeholder}
-        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
       />
       {errors[i]?.[key] && <p className="text-xs text-red-600">{errors[i][key]}</p>}
     </div>
