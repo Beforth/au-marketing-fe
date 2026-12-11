@@ -5,6 +5,46 @@ Format: `[Date] — Category: Description`
 
 ---
 
+## [2026-12-11] — Order terms and setup, orders pipeline, work orders and jobs, screen scaling (v1.5.8)
+
+### 🖥️ Frontend
+
+#### Orders — new table with a pipeline
+- Orders no longer use a kanban board. They are a **table** with a quick-view side drawer.
+- Each order shows a coloured **Status** and a **Pipeline** of five steps: Terms, Drawing, Advance, Work order, Jobs, with what it is waiting for next.
+- The status moves by itself as steps are completed, so nobody moves orders by hand. Each change is written to the order's history.
+- New **Stage** filter ("Waiting for: …"). The eye icon opens the quick view and a separate pencil icon opens the order page.
+- The "New Order (from lead)" button is removed. Orders come from Won leads.
+- An order always has the same **Assigned to** as its lead. If the lead is reassigned, its orders move too.
+
+#### Orders — order terms and approval
+- A new **Order terms** box: discount given (%), delivery timeline (weeks), transportation (Aureole scope or Client scope), payment terms and a special note.
+- Payment terms are four lines (advance, before dispatch, after dispatch, after installation), each a percentage, and they must total 100%.
+- Terms are sent for approval and can be approved or sent back with a comment. The creator, the sender and the assignee are notified when they are approved.
+- Terms are locked while waiting for approval and after approval.
+
+#### Orders — order setup, work orders and jobs
+- After approval, a new **Order setup** box asks whether the client approved the drawing and whether the advance was received. Yes or No are both answers. Files can be attached, several at a time, and are optional. If an advance percentage is in the terms, the advance question offers the file too.
+- **Create work order** (Aureole Pharmatech or Aureole Process Equipment): you pick the numbering series, **Generate** shows the next number as a preview, and the real number is taken when you save.
+- Add a **job** for each piece of equipment from a searchable list, again with a chosen numbering series.
+- The order History is redesigned as a timeline.
+
+#### Leads
+- **Mark as Won** and **Mark as Lost** are removed from Edit Lead. Won and Lost are set from the Leads board only.
+
+#### Screens and layout
+- The app now scales with the screen: smaller on small or low-resolution laptops (and at 125–150% zoom), slightly larger on big monitors.
+- The search and filter bars on Leads, Orders, Contacts, Customers, Organizations, Visiting Cards and Service Contracts wrap onto a second line on narrow screens, so the search box is always visible.
+
+### ⚙️ Backend (API)
+- Order terms approval uses the HRMS approval template, with notifications and history.
+- Order setup, work orders, jobs and numbering-series preview are available through new endpoints, with the same access rules as leads: whoever can see an order can see its terms and setup, creating a work order or job needs the create-lead permission, and editing needs the edit-lead permission.
+- Order status follows the pipeline automatically.
+- Reassigning a lead updates the assignee of its orders.
+- The activity log now records sign-ins, sign-outs, failed sign-ins, views and downloads, and describes settings changes in plain words.
+
+---
+
 ## [2026-12-06] — Organization drawer details and smarter contact search (v1.5.7)
 
 ### 🖥️ Frontend
