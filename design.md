@@ -598,6 +598,28 @@ Right:     Button variant="ghost" size="xs" with ChevronLeft/Right size={14}
            "Page N of M"   text-xs font-medium text-slate-600 px-2
 ```
 
+### Icons: use the befui set
+New and redesigned screens take icons from `components/befui/icons.tsx` (`EditIcon`, `TrashIcon`, `FlameIcon`, ...), not lucide-react. They are 16px by default (`size-4`); to change the size pass a class (`className="size-6"`), not `size={}`. Import with an alias to keep call sites short: `import { EditIcon as Pencil } from '../befui/icons'`. Settings (`pages/SettingsPage.tsx`) and the Work Order Formats list already use them; shared parts that still use lucide inside (DataTable sort arrows, Pagination, SearchInput) are left alone for now.
+
+### Coloured tabs (Settings) — `pages/SettingsPage.tsx`
+Text-only section tabs, no icons. A `role="tablist"` row with a `border-b border-bf-border` underline that scrolls sideways on small screens (`no-scrollbar overflow-x-auto`).
+- Tab button: `-mb-px inline-flex items-center rounded-t-bf-md border-b-2 px-4 py-2.5 text-[13px] font-medium`. Inactive: `border-transparent text-slate-600 hover:bg-bf-muted/60 hover:text-slate-900`. Active: the tab's `border-{c}-500` underline + `bg-{c}-50/60 text-slate-900`.
+- Colours (map `TAB_COLOR` in the file): Profile `blue`, Audit Logs `amber`, Versions `violet`, Visibility `teal`, Work Order Formats `orange`. Write the full class names (the CDN Tailwind only sees literal strings).
+
+### Settings rows — `SettingRow` in `pages/SettingsPage.tsx`
+One row layout for every setting: `flex items-center gap-3 px-4 py-3`, a `size-9 rounded-bf-md bg-bf-primary-soft text-bf-primary` icon tile, title (`text-sm font-semibold`) with one grey line under it (`text-sm text-slate-600`, truncated), and the actions on the right. Rows sit in one `divide-y divide-bf-border rounded-bf-lg border border-bf-border` list. Only the main action is a solid button; the rest are `outline`.
+
+### Numbered fill-in flow with a progress bar — `pages/OrderJobPage.tsx`
+- A long form that is filled step by step uses numbered blocks (`1. Job`, `2. Production`, ...), lines in the order the work is done, a thin progress bar with "n% filled" at the top, and the Save button at the end of the page. Read-only values taken from elsewhere (job number, delivery date) are disabled inputs; lines a choice fills are disabled too.
+
+### Document-style editor (Work Order Formats) — `components/settings/WorkOrderDocument.tsx`
+For things that end up on paper, edit them on the page that will print rather than in a form. The page is drawn from the same `layout` grid as the printout (`effectiveLayout` in `lib/job-spec.ts`): the boxed header, then a `table-fixed` grid with the Word column widths, centered bold heading rows, big banner rows, "Label: value" cells and bullet boxes. In the editor each `{slot}` is a ghost input (yellow tint, bold, transparent until hover/focus, `!h-6`) and a red `*` toggles "required". Structure edits (add/remove/reorder, choices, sizes) live on a second tab, "Lines and sizes", switched with a befui `Segmented`.
+
+### Plain list table (Work Order Formats) — `components/settings/WorkOrderFormatsSettings.tsx`
+A normal list page (copy of the Events layout): search + filter row above, `Card noPadding` > `DataTable dense` with the row click opening the item, `Pagination` in a `border-t border-slate-100 px-4 py-3` strip. No decorative icons in the rows.
+- Pills (befui `Badge`): company AP = `info`, APEQ = `border-violet-200 bg-violet-50 text-violet-700`; standard sizes = `success` ("15 sizes") or grey "None"; version = `outline` "v1", `warning` once edited ("v2").
+- Row actions on the right: `Edit` (outline, small) then icon-only Copy and a red Remove (`size="icon-sm"`, `aria-label` + `title`). Handlers call `stopPropagation` so they do not also open the row.
+
 ### Tooltip — `UI/Tooltip.tsx` (Radix)
 
 ```

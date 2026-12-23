@@ -39,7 +39,6 @@ function getInitials(name: string): string {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-type ViewMode = 'kanban' | 'table';
 type OrdersTab = 'won' | 'lost';
 
 function getContrastColor(hex: string): string {
@@ -78,15 +77,6 @@ export const OrdersPage: React.FC = () => {
       const next = new URLSearchParams(prev);
       if (tab === 'won') next.delete('tab');
       else next.set('tab', tab);
-      return next;
-    });
-  };
-  const viewParam = searchParams.get('view');
-  const viewMode: ViewMode = 'table'; // Orders are a table with a quick-view drawer (no kanban)
-  const setViewMode = (mode: ViewMode) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.set('view', mode);
       return next;
     });
   };
@@ -202,7 +192,7 @@ export const OrdersPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [viewMode, page, pageSize, stageFilter, isHeadOrAdmin, appliedDateFrom, appliedDateTo, selectedAssignedToIds, createdByMeOnly, showToast]);
+  }, [page, pageSize, stageFilter, isHeadOrAdmin, appliedDateFrom, appliedDateTo, selectedAssignedToIds, createdByMeOnly, showToast]);
 
   const loadLostLeads = useCallback(async () => {
     setLostLeadsLoading(true);

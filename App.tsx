@@ -24,6 +24,8 @@ import { LeadFormPage } from './pages/LeadFormPage';
 import { CustomerFormPage } from './pages/CustomerFormPage';
 import { OrdersPage } from './pages/OrdersPage';
 import { OrderFormPage } from './pages/OrderFormPage';
+import { OrderJobPage } from './pages/OrderJobPage';
+import { OrderWorkOrderOptionsPage } from './pages/OrderWorkOrderOptionsPage';
 import { EnquiryQuotationsPage } from './pages/EnquiryQuotationsPage';
 import { OrganizationsPage } from './pages/OrganizationsPage';
 import { OrganizationFormPage } from './pages/OrganizationFormPage';
@@ -297,6 +299,8 @@ const AppMain: React.FC = () => {
               <Route path="orders" element={<OrdersPage />} />
               <Route path="orders/new" element={<OrderFormPage />} />
               <Route path="orders/:id" element={<OrderFormPage />} />
+              <Route path="orders/:id/work-order/:woId/jobs/:jobId" element={<OrderJobPage />} />
+              <Route path="orders/:id/work-order/:woId/options" element={<OrderWorkOrderOptionsPage />} />
               <Route path="quotations" element={<EnquiryQuotationsPage />} />
               <Route path="organizations" element={<OrganizationsPage />} />
               <Route path="organizations/new" element={<OrganizationFormPage />} />
