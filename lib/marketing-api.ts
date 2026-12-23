@@ -587,7 +587,7 @@ export interface Order {
   terms_approval_template?: string | null;
   terms_approval_chain?: { level: number; approver_username?: string; approver_name?: string }[];
   terms_current_level?: number;
-  terms_history?: { action: 'submitted' | 'approved' | 'sent_back'; level?: number | null; by_name?: string; by_username?: string; comment?: string | null; at: string }[];
+  terms_history?: { action: 'submitted' | 'approved' | 'auto_approved' | 'sent_back'; level?: number | null; by_name?: string; by_username?: string; comment?: string | null; at: string }[];
 }
 
 export type WoFieldType = 'text' | 'number' | 'select' | 'yesno';
@@ -606,7 +606,7 @@ export interface WorkOrderFormatInput { company: 'ap' | 'apeq'; name: string; eq
 export interface OrderSetupFile { id: number; kind: string; file_name: string; file_size?: number | null; uploaded_by?: string | null; created_at: string }
 export interface OrderSetupJob { id: number; kind: string; equipment: string; job_number: string; spec?: Record<string, string | number | boolean | null>; revision?: number | null; created_by?: string | null; created_at: string }
 export interface JobRevision { revision: number; spec: Record<string, string | number | boolean | null>; changed: string[]; saved_by?: string | null; saved_at: string }
-export interface WoApprovalEntry { action: 'submitted' | 'approved' | 'sent_back'; level?: number | null; by_name?: string; by_username?: string; comment?: string | null; at: string }
+export interface WoApprovalEntry { action: 'submitted' | 'approved' | 'auto_approved' | 'sent_back'; level?: number | null; by_name?: string; by_username?: string; comment?: string | null; at: string }
 export interface OrderSetupWorkOrder { id: number; company: 'ap' | 'apeq'; wo_number: string; delivery_date?: string | null; fat?: string | null; options?: Record<string, string | number | boolean | null> | null; options_needed?: boolean; approval_status?: 'pending' | 'approved' | 'sent_back' | null; approval_template?: string | null; approval_chain?: { level: number; approver_username?: string; approver_name?: string }[]; approval_level?: number; approval_history?: WoApprovalEntry[]; created_by?: string | null; created_at: string; jobs: OrderSetupJob[] }
 export interface OrderSetup {
   open: boolean;
@@ -4109,6 +4109,8 @@ export interface MarketingSettingsPayload {
   domain_overrides: Record<string, GlobalRules>;
   past_quarter_visible_user_ids?: number[];
   past_quarter_access?: PastQuarterAccess[];
+  /** Skip switches (Settings -> Approvals): on = sending approves straight away, HRMS is not asked. */
+  approvals?: { skip_order_terms: boolean; skip_work_order: boolean };
 }
 
 // ─── Exhibition / Roadshow (Event) Types ─────────────────────────────────

@@ -51,6 +51,13 @@ This file complements, and does **not** replace, the `CHANGELOG.md` conventions 
 
 ## Settings Page
 
+### Rev 3 — 2026-12-23 (after v1.6.0) — [Revision]
+- **New Approvals tab** (only for `marketing.admin`) with two switches, both off by default: **Skip order terms approval** and **Skip work order approval**. Made so people can test the whole order flow without an approver.
+- While a switch is on, "Send for approval" approves straight away: HRMS is not asked and nobody is notified. Required details must still be filled, and it locks after approval as usual. Anything already waiting still needs its approver.
+- The history says "Approved automatically (approval is turned off in Settings)" (new history action `auto_approved`), so it is never shown or printed as a person's approval. The audit log records who changed a switch and each automatic approval.
+- Stored in the existing settings record (`approvals`), so no migration. Keep both off on the live site. HRMS still needs an `order_terms` approval template before real use.
+- Files: `au-marketing-api/app/schemas.py`, `au-marketing-api/app/routers/orders.py`, `au-marketing-api/app/routers/order_setup.py`, `au-marketing-api/tests/test_skip_approval.py` (new), `pages/SettingsPage.tsx`, `components/orders/OrderTermsCard.tsx`, `components/orders/OrderSetupCard.tsx`, `lib/marketing-api.ts`, `ROLE_SCOPING_RULES.md`, `design.md`
+
 ### Rev 2 — 2026-12-16 (v1.5.9) — [Revision]
 - **Coloured tab bar.** Each Settings tab has its own colour (Profile blue, Audit Logs amber, Versions violet, Visibility teal, Work Order Formats orange); the open tab is underlined and tinted. Text only, no icons.
 - **Work Order Formats list is now a proper table** (same layout as the Events page): search, an equipment filter, columns for format, equipment, company, lines, standard sizes, version, and Edit / Copy / Remove on the right. Clicking a row opens it. Pagination underneath.

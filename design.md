@@ -604,7 +604,7 @@ New and redesigned screens take icons from `components/befui/icons.tsx` (`EditIc
 ### Coloured tabs (Settings) — `pages/SettingsPage.tsx`
 Text-only section tabs, no icons. A `role="tablist"` row with a `border-b border-bf-border` underline that scrolls sideways on small screens (`no-scrollbar overflow-x-auto`).
 - Tab button: `-mb-px inline-flex items-center rounded-t-bf-md border-b-2 px-4 py-2.5 text-[13px] font-medium`. Inactive: `border-transparent text-slate-600 hover:bg-bf-muted/60 hover:text-slate-900`. Active: the tab's `border-{c}-500` underline + `bg-{c}-50/60 text-slate-900`.
-- Colours (map `TAB_COLOR` in the file): Profile `blue`, Audit Logs `amber`, Versions `violet`, Visibility `teal`, Work Order Formats `orange`. Write the full class names (the CDN Tailwind only sees literal strings).
+- Colours (map `TAB_COLOR` in the file): Profile `blue`, Audit Logs `amber`, Versions `violet`, Visibility `teal`, Approvals `rose`, Work Order Formats `orange`. Write the full class names (the CDN Tailwind only sees literal strings).
 
 ### Settings rows — `SettingRow` in `pages/SettingsPage.tsx`
 One row layout for every setting: `flex items-center gap-3 px-4 py-3`, a `size-9 rounded-bf-md bg-bf-primary-soft text-bf-primary` icon tile, title (`text-sm font-semibold`) with one grey line under it (`text-sm text-slate-600`, truncated), and the actions on the right. Rows sit in one `divide-y divide-bf-border rounded-bf-lg border border-bf-border` list. Only the main action is a solid button; the rest are `outline`.

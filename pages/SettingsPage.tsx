@@ -58,6 +58,7 @@ import { Select } from '../components/befui/adapters';
 import { Button as BefButton } from '../components/befui/button';
 import { Badge as BefBadge } from '../components/befui/badge';
 import { Segmented } from '../components/befui/segmented';
+import { Alert } from '../components/befui/alert';
 
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { refreshUserInfo, selectUser, selectEmployee, selectHasPermission } from '../store/slices/authSlice';
@@ -67,13 +68,14 @@ import { Avatar } from '../components/ui/Avatar';
 import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 
-type SettingsTab = 'Profile' | 'Audit Logs' | 'Versions' | 'Visibility' | 'Work Order Formats';
+type SettingsTab = 'Profile' | 'Audit Logs' | 'Versions' | 'Visibility' | 'Approvals' | 'Work Order Formats';
 
 const TAB_DESCRIPTIONS: Record<SettingsTab, string> = {
   Profile: 'Your account and connected services.',
   'Audit Logs': 'Who did what, and when.',
   Versions: 'App versions and release notes.',
   Visibility: 'Who can see past-quarter progress.',
+  Approvals: 'Which approvals are needed on orders and work orders.',
   'Work Order Formats': 'The standard work order for each equipment: lines, usual values, documentation and sign-off.',
 };
 
@@ -83,6 +85,7 @@ const TAB_COLOR: Record<SettingsTab, { line: string; tint: string }> = {
   'Audit Logs': { line: 'border-amber-500', tint: 'bg-amber-50/60' },
   'Versions': { line: 'border-violet-500', tint: 'bg-violet-50/60' },
   'Visibility': { line: 'border-teal-500', tint: 'bg-teal-50/60' },
+  'Approvals': { line: 'border-rose-500', tint: 'bg-rose-50/60' },
   'Work Order Formats': { line: 'border-orange-500', tint: 'bg-orange-50/60' },
 };
 
@@ -97,6 +100,52 @@ const SettingRow: React.FC<{ icon: React.ReactNode; title: string; desc: string;
     <div className="flex items-center gap-2">{children}</div>
   </div>
 );
+
+const NO_SKIPS = { skip_order_terms: false, skip_work_order: false };
+
+/** Skip switches for testing: on = sending approves straight away, without the approvers set in HRMS. */
+const ApprovalsSettings: React.FC = () => {
+  const { showToast } = useApp();
+  const [skips, setSkips] = useState<typeof NO_SKIPS | null>(null); // null until the saved values are here, so Save can never overwrite them with blanks
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    marketingAPI.getMarketingSettings().then((s) => setSkips({ ...NO_SKIPS, ...s.approvals })).catch((e: any) => showToast(e?.message || 'Could not load the approval settings', 'error'));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const save = async () => {
+    if (!skips) return;
+    setSaving(true);
+    try {
+      const saved = await marketingAPI.updateMarketingSettings({ ...(await marketingAPI.getMarketingSettings()), approvals: skips });
+      setSkips({ ...NO_SKIPS, ...saved.approvals });
+      window.dispatchEvent(new CustomEvent('marketing:settings-version-changed'));
+      showToast('Approval settings saved', 'success');
+    } catch (e: any) {
+      showToast(e?.message || 'Could not save the approval settings', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const row = (key: keyof typeof NO_SKIPS, icon: React.ReactNode, title: string, desc: string) => (
+    <SettingRow icon={icon} title={title} desc={desc}>
+      <Switch aria-label={title} checked={!!skips?.[key]} disabled={!skips || saving} onChange={(e) => { const on = e.target.checked; setSkips((s) => s && { ...s, [key]: on }); }} />
+    </SettingRow>
+  );
+  return (
+    <div className="space-y-5">
+      <Alert variant="warning" title="For testing only">While a switch is on, nobody checks what is sent: it is approved straight away. Keep both off on the live site.</Alert>
+      <div className="divide-y divide-bf-border rounded-bf-lg border border-bf-border">
+        {row('skip_order_terms', <FileText />, 'Skip order terms approval', 'Order terms are approved as soon as they are sent.')}
+        {row('skip_work_order', <Shield />, 'Skip work order approval', 'A work order is approved as soon as it is sent.')}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-slate-600">Anything already waiting for approval still needs its approver.</p>
+        <BefButton size="sm" className="px-6" onClick={save} loading={saving} disabled={!skips || saving}>Save</BefButton>
+      </div>
+    </div>
+  );
+};
 
 export const SettingsPage: React.FC = () => {
   const { showToast } = useApp();
@@ -465,6 +514,9 @@ return (
       case 'Audit Logs':
         return <AuditLogsPanel />;
 
+      case 'Approvals':
+        return canManageVisibility ? <ApprovalsSettings /> : null; // marketing.admin, same as Visibility
+
       case 'Work Order Formats':
         return canManageFormats ? <WorkOrderFormatsSettings /> : null;
 
@@ -726,6 +778,7 @@ return (
     { label: 'Audit Logs', icon: History },
     { label: 'Versions', icon: Tag },
     { label: 'Visibility', icon: Eye },
+    { label: 'Approvals', icon: Shield },
     { label: 'Work Order Formats', icon: FileText },
   ];
 
@@ -744,7 +797,7 @@ return (
         {/* Tabs: each has its own colour, the open one is underlined */}
         <div role="tablist" aria-label="Settings sections" className="no-scrollbar flex max-w-full gap-1 overflow-x-auto border-b border-bf-border">
           {tabs
-            .filter(t => (t.label !== 'Audit Logs' || canViewAuditLogs) && (t.label !== 'Versions' || canSyncHRMS) && (t.label !== 'Visibility' || canManageVisibility) && (t.label !== 'Work Order Formats' || canManageFormats))
+            .filter(t => (t.label !== 'Audit Logs' || canViewAuditLogs) && (t.label !== 'Versions' || canSyncHRMS) && ((t.label !== 'Visibility' && t.label !== 'Approvals') || canManageVisibility) && (t.label !== 'Work Order Formats' || canManageFormats))
             .map(t => {
               const on = activeTab === t.label;
               const c = TAB_COLOR[t.label];

@@ -145,7 +145,9 @@ const WorkOrderApproval: React.FC<{ wo: OrderSetupWorkOrder; onAction: (action: 
         <ul className="space-y-1 text-slate-700">
           {[...history].reverse().map((h, i) => (
             <li key={i}>
-              <span className="font-medium">{h.by_name || h.by_username}</span> {h.action === 'submitted' ? 'sent for approval' : h.action === 'approved' ? `approved level ${h.level}` : `sent back (level ${h.level})`}
+              {h.action === 'auto_approved' ? 'Approved automatically (approval is turned off in Settings)' : <>
+                <span className="font-medium">{h.by_name || h.by_username}</span> {h.action === 'submitted' ? 'sent for approval' : h.action === 'approved' ? `approved level ${h.level}` : `sent back (level ${h.level})`}
+              </>}
               <span className="text-slate-500"> · {new Date(h.at).toLocaleString()}</span>
               {h.comment && <span className="block text-slate-600">“{h.comment}”</span>}
             </li>
@@ -415,8 +417,10 @@ export const OrderSetupCard: React.FC<{ order: Order; showToast: Toast; onCounts
                   onDeleteWo={async (woId) => { try { setSetup(await marketingAPI.deleteProductionWorkOrder(order.id, woId)); showToast('Work order deleted', 'success'); } catch (e: any) { showToast(e?.message || 'Could not delete the work order', 'error'); } }}
                   onApproval={async (woId, action, comment) => {
                     try {
-                      setSetup(action === 'send' ? await marketingAPI.sendProductionWorkOrderForApproval(order.id, woId) : action === 'approve' ? await marketingAPI.approveProductionWorkOrder(order.id, woId, comment) : await marketingAPI.sendBackProductionWorkOrder(order.id, woId, comment ?? ''));
-                      showToast(action === 'send' ? 'Sent for approval' : action === 'approve' ? 'Approved' : 'Sent back', 'success');
+                      const next = (action === 'send' ? await marketingAPI.sendProductionWorkOrderForApproval(order.id, woId) : action === 'approve' ? await marketingAPI.approveProductionWorkOrder(order.id, woId, comment) : await marketingAPI.sendBackProductionWorkOrder(order.id, woId, comment ?? ''));
+                      setSetup(next);
+                      const autoApproved = next.work_orders.find((x) => x.id === woId)?.approval_status === 'approved'; // Settings skips the approval
+                      showToast(action === 'send' ? (autoApproved ? 'Approved automatically' : 'Sent for approval') : action === 'approve' ? 'Approved' : 'Sent back', 'success');
                     } catch (e: any) { showToast(e?.message || 'Something went wrong', 'error'); }
                   }}
                   onSetDelivery={async (woId, date, fat) => { try { setSetup(await marketingAPI.setWorkOrderDelivery(order.id, woId, { delivery_date: date, fat })); showToast('Delivery date set', 'success'); } catch (e: any) { showToast(e?.message || 'Could not set the delivery date', 'error'); } }}
