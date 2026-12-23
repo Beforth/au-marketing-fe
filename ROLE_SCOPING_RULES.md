@@ -132,6 +132,7 @@ Who can do what (same lead permissions, no new ones):
 | Delete an order | `marketing.delete_lead` |
 | Approve / send back order terms | **Not a permission** — the HRMS approval template `order_terms` decides: only the person at the current level can act (a real super user can always). They must also be able to open the order. |
 
+* **Approvals can be skipped for testing:** Settings → Approvals (`marketing.admin` only) has one switch for order terms and one for work orders, both off by default. While on, sending approves straight away and HRMS is not asked. Anything already waiting still needs its approver.
 * **Order setup opens after the terms are approved** (a real super user is not held back).
 * **Files and answers lock** once a work order exists; the order terms lock while waiting for approval and after approval.
 * **Order status is automatic** (`app/order_pipeline.py`) — no manual moves, no kanban: Pending → Terms in approval → Terms approved → Drawing answered → Advance answered → Work order created → Jobs added (Yes and No both count as answered).

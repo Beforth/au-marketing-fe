@@ -75,11 +75,12 @@ export const OrderTermsCard: React.FC<{ order: Order; onChange: (o: Order) => vo
     Math.abs(splitTotal - 100) > 0.01 ? 'payment terms must total 100%' : '',
   ].filter(Boolean);
 
-  const run = async (fn: () => Promise<Order>, ok: string) => {
+  const run = async (fn: () => Promise<Order>, ok: string | ((o: Order) => string)) => {
     setBusy(true);
     try {
-      onChange(await fn());
-      showToast(ok, 'success');
+      const saved = await fn();
+      onChange(saved);
+      showToast(typeof ok === 'string' ? ok : ok(saved), 'success');
     } catch (e: any) {
       showToast(e?.message || 'Something went wrong', 'error');
     } finally {
@@ -96,7 +97,7 @@ export const OrderTermsCard: React.FC<{ order: Order; onChange: (o: Order) => vo
     terms_note: note.trim() || undefined,
   });
   const saveDraft = () => run(() => marketingAPI.saveOrderTerms(order.id, payload()), 'Order terms saved');
-  const send = () => run(() => marketingAPI.submitOrderTerms(order.id, payload()), 'Sent for approval');
+  const send = () => run(() => marketingAPI.submitOrderTerms(order.id, payload()), (o) => (o.terms_status === 'approved' ? 'Approved automatically' : 'Sent for approval')); // approved at once when Settings skips the approval
 
   const badge = status ? STATUS_BADGE[status] : null;
 
@@ -242,8 +243,10 @@ export const OrderTermsCard: React.FC<{ order: Order; onChange: (o: Order) => vo
         <ul className="mt-5 space-y-1.5 border-t border-slate-200 pt-4 text-sm text-slate-700">
           {[...(order.terms_history ?? [])].reverse().map((h, i) => (
             <li key={i}>
-              <span className="font-medium">{h.by_name || h.by_username}</span>{' '}
-              {h.action === 'submitted' ? 'sent for approval' : h.action === 'approved' ? `approved level ${h.level}` : `sent back (level ${h.level})`}
+              {h.action === 'auto_approved' ? 'Approved automatically (approval is turned off in Settings)' : <>
+                <span className="font-medium">{h.by_name || h.by_username}</span>{' '}
+                {h.action === 'submitted' ? 'sent for approval' : h.action === 'approved' ? `approved level ${h.level}` : `sent back (level ${h.level})`}
+              </>}
               <span className="text-slate-500"> · {new Date(h.at).toLocaleString()}</span>
               {h.comment && <span className="block text-slate-600">“{h.comment}”</span>}
             </li>
