@@ -21,6 +21,9 @@ import { Tooltip } from '../UI/Tooltip';
 import { OrderTermsCard } from '../components/orders/OrderTermsCard';
 import { OrderSetupCard } from '../components/orders/OrderSetupCard';
 import { OrderHistory } from '../components/orders/OrderHistory';
+import { OrderPipeline, orderPipes, STAGE_LABEL } from '../components/orders/OrderPipeline';
+import { Select as BefSelect, CurrencyInput as BefCurrency } from '../components/befui/adapters';
+import { Button as BefButton } from '../components/befui/button';
 
 export const OrderFormPage: React.FC = () => {
   const navigate = useNavigate();
@@ -45,6 +48,11 @@ export const OrderFormPage: React.FC = () => {
   const [createSeriesCode, setCreateSeriesCode] = useState('');
   const [createSeriesList, setCreateSeriesList] = useState<Series[]>([]);
   const [createSubmitting, setCreateSubmitting] = useState(false);
+  const [changeLead, setChangeLead] = useState(false);
+  const [setupCounts, setSetupCounts] = useState<{ wo: number; jobs: number } | null>(null);
+  const [defaultSeriesName, setDefaultSeriesName] = useState('');
+  const [seriesPreview, setSeriesPreview] = useState<{ name: string | null; value: string | null } | null>(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
   const [editForm, setEditForm] = useState<Partial<Order>>({});
   const [showEditModal, setShowEditModal] = useState(false);
   const [valueChangeReason, setValueChangeReason] = useState('');
@@ -167,6 +175,24 @@ export const OrderFormPage: React.FC = () => {
     }
   }, [isNew, loadOrder, location.pathname, leadIdFromUrl]);
 
+  // Arriving from a lead: start the order value at the lead's closed value (the user can still change it)
+  useEffect(() => {
+    if (!isNew || createLeadId === '' || createOrderValue !== '') return;
+    const l = wonLeads.find((x) => x.id === createLeadId);
+    if (l?.closed_value) setCreateOrderValue(String(l.closed_value));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isNew, createLeadId, wonLeads]);
+
+  // "Next number" shown under the series box (nothing is used up; the real number is taken on Create)
+  useEffect(() => {
+    if (!isNew) return;
+    let live = true;
+    marketingAPI.previewNewOrderSeries(createSeriesCode, createLeadId === '' ? undefined : createLeadId)
+      .then((r) => { if (!live) return; setPreviewFailed(false); setSeriesPreview(r); if (createSeriesCode === '') setDefaultSeriesName(r.name ?? ''); })
+      .catch(() => { if (live) { setSeriesPreview(null); setPreviewFailed(true); } });
+    return () => { live = false; };
+  }, [isNew, createSeriesCode, createLeadId]);
+
   const handleCreateOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (createLeadId === '') {
@@ -184,7 +210,7 @@ export const OrderFormPage: React.FC = () => {
         lead_id: createLeadId as number,
         domain_id: lead.domain_id,
         region_id: lead.region_id ?? undefined,
-        order_value: createOrderValue !== '' ? Number(createOrderValue) : undefined,
+        order_value: createOrderValue !== '' ? Number(createOrderValue) : (lead.closed_value ? Number(lead.closed_value) : undefined),
         series_code: createSeriesCode.trim() || undefined,
       });
       showToast('Order created', 'success');
@@ -328,67 +354,101 @@ export const OrderFormPage: React.FC = () => {
     const breadcrumbs = [{ label: 'Orders', href: '/orders' }, { label: 'New Order', href: '/orders/new' }];
     return (
       <PageLayout title="New Order" description="Create an order from a won lead." breadcrumbs={breadcrumbs}>
-        <Button variant="ghost" size="sm" onClick={() => navigate('/orders')} leftIcon={<ArrowLeft size={14} />} className="mb-4">
-          Back to Orders
-        </Button>
-        <Card>
-          <form onSubmit={handleCreateOrder} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Lead (won)</label>
-              <select
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-                value={createLeadId}
-                onChange={(e) => {
-                  const nextLeadId = e.target.value === '' ? '' : Number(e.target.value);
-                  setCreateLeadId(nextLeadId);
-                  const pickedLead = wonLeads.find((l) => l.id === nextLeadId);
-                  setCreateOrderValue(pickedLead?.closed_value ? String(pickedLead.closed_value) : '');
-                }}
-                required
-              >
-                <option value="">Select a lead...</option>
-                {wonLeads.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.series || `#${l.id}`} – {leadDisplayName(l)}{leadDisplayCompany(l) ? ` (${leadDisplayCompany(l)})` : ''}
-                  </option>
-                ))}
-              </select>
-              {createLeadId !== '' && (() => {
-                const selectedLead = wonLeads.find((l) => l.id === createLeadId);
-                return selectedLead?.closed_at ? (
-                  <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-800 bg-emerald-50 px-2.5 py-1.5 rounded-md border border-emerald-200">
-                    <Calendar size={14} className="text-emerald-600 shrink-0" />
-                    Won on {new Date(selectedLead.closed_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}
+        <BefButton variant="outline" size="sm" onClick={() => navigate('/orders')} className="mb-4 self-start"><ArrowLeft /> Back to Orders</BefButton>
+        {(() => {
+          const selectedLead = wonLeads.find((l) => l.id === createLeadId);
+          const fromLead = leadIdFromUrl != null && leadIdFromUrl > 0 && !changeLead && !!selectedLead;
+          const leadValue = Number(selectedLead?.closed_value ?? 0);
+          const valueMissing = !(Number(createOrderValue) > 0) && !(leadValue > 0);
+          const differs = Number(createOrderValue) > 0 && leadValue > 0 && Number(createOrderValue) !== leadValue;
+          const seriesOptions = [
+            { value: '', label: defaultSeriesName ? `Default series: ${defaultSeriesName}` : 'Default series' },
+            ...createSeriesList
+              .filter((s) => (s.entity_type ?? '').toLowerCase() === 'order' || s.code === 'order_number' || !s.entity_type)
+              .map((s) => ({ value: s.code, label: s.name })),
+          ];
+          const pickLead = (v: number | '') => {
+            setCreateLeadId(v);
+            const l = wonLeads.find((x) => x.id === v);
+            setCreateOrderValue(l?.closed_value ? String(l.closed_value) : '');
+          };
+          return (
+            <Card>
+              <form onSubmit={handleCreateOrder} className="space-y-6">
+                <section>
+                  <h3 className="mb-2 text-base font-semibold text-slate-900">1. Which won lead is this order for?</h3>
+                  {fromLead && selectedLead ? (
+                    <div className="flex flex-wrap items-center gap-4 rounded-bf-lg border border-bf-border bg-bf-secondary/40 px-4 py-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-base font-semibold text-slate-900">{selectedLead.series || `#${selectedLead.id}`} - {leadDisplayName(selectedLead)}</p>
+                        {leadDisplayCompany(selectedLead) && <p className="truncate text-sm text-slate-600">{leadDisplayCompany(selectedLead)}</p>}
+                        <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-emerald-800">
+                          <Calendar size={14} className="shrink-0 text-emerald-600" />
+                          {selectedLead.closed_at ? `Won on ${new Date(selectedLead.closed_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}` : 'Won'}
+                          {selectedLead.closed_value ? ` - closed value ${Number(selectedLead.closed_value).toLocaleString('en-IN')}` : ''}
+                        </p>
+                      </div>
+                      <BefButton type="button" variant="ghost" size="sm" onClick={() => setChangeLead(true)}>Change lead</BefButton>
+                    </div>
+                  ) : (
+                    <BefSelect
+                      label={leadIdFromUrl ? 'Pick another won lead' : 'Won lead'}
+                      hint="Only leads already marked Won are listed. Orders are created from won leads."
+                      value={createLeadId === '' ? '' : String(createLeadId)}
+                      onChange={(v) => pickLead(v == null || v === '' ? '' : Number(v))}
+                      options={wonLeads.map((l) => ({ value: String(l.id), label: `${l.series || `#${l.id}`} - ${leadDisplayName(l)}${leadDisplayCompany(l) ? ` (${leadDisplayCompany(l)})` : ''}` }))}
+                      placeholder="Search and pick a won lead"
+                      searchable
+                      clearable={false}
+                      required
+                    />
+                  )}
+                </section>
+
+                <section>
+                  <h3 className="mb-2 text-base font-semibold text-slate-900">2. Order value</h3>
+                  <BefCurrency
+                    allowDecimal
+                    label="Order value"
+                    value={createOrderValue}
+                    onChange={(raw) => setCreateOrderValue(raw)}
+                    placeholder={leadValue > 0 ? String(leadValue) : undefined}
+                    error={createLeadId !== '' && valueMissing ? 'The lead has no value, so enter the order value' : undefined}
+                  />
+                  <p className={`mt-2 rounded-bf-md border px-3 py-2 text-sm ${differs ? 'border-amber-200 bg-amber-50 text-amber-900' : leadValue > 0 ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-rose-200 bg-rose-50 text-rose-900'}`}>
+                    {differs
+                      ? <><b>Different from the lead's won value ({leadValue.toLocaleString('en-IN')}).</b> This new value will also be saved back on the lead, so your target counts it.</>
+                      : leadValue > 0
+                        ? <><b>Using the lead's won value.</b> Leave it as it is, or change it only if the order value is different from the lead's.</>
+                        : <><b>The lead has no value</b> (for example, it was reset after an earlier order was deleted). Enter the order value. It is also saved back on the lead, so your target counts it again.</>}
                   </p>
-                ) : null;
-              })()}
-            </div>
-            <CurrencyInput
-              allowDecimal
-              label="Order value"
-              value={createOrderValue}
-              onChange={(raw) => setCreateOrderValue(raw)}
-            />
-            <p className="text-xs text-slate-500 -mt-2">Filled from the lead's closed value. If the lead's value shows 0 (for example after an order was deleted), enter the order value here. It is also saved back on the lead so the target counts it again.</p>
-            <Select
-              label="Number series for order number"
-              options={[
-                { value: '', label: 'Use default (from settings)' },
-                ...createSeriesList
-                  .filter((s) => (s.entity_type ?? '').toLowerCase() === 'order' || s.code === 'order_number' || !s.entity_type)
-                  .map((s) => ({ value: s.code, label: `${s.name} (${s.code})` })),
-              ]}
-              value={createSeriesCode}
-              onChange={(val) => setCreateSeriesCode((val != null && val !== '') ? String(val) : '')}
-              placeholder="Use default"
-            />
-            <p className="text-xs text-slate-500 -mt-2">Choose which number series to use for this order. The order number is assigned on save and cannot be changed later.</p>
-            <div className="flex gap-2">
-              <Button type="submit" size="sm" isLoading={createSubmitting}>Create Order</Button>
-              <Button type="button" variant="outline" size="sm" onClick={() => navigate('/orders')}>Cancel</Button>
-            </div>
-          </form>
-        </Card>
+                </section>
+
+                <section>
+                  <h3 className="mb-2 text-base font-semibold text-slate-900">3. Order number</h3>
+                  <BefSelect
+                    label="Number series"
+                    value={createSeriesCode}
+                    onChange={(val) => setCreateSeriesCode(val != null && val !== '' ? String(val) : '')}
+                    options={seriesOptions}
+                    placeholder="Default series"
+                    searchable={seriesOptions.length > 8}
+                    clearable={false}
+                  />
+                  <p className="mt-2 text-sm text-slate-600">
+                    {seriesPreview?.value ? <>Next order number: <b className="text-slate-900">{seriesPreview.value}</b>. </> : previewFailed ? "The next number could not be shown right now, but it is still given when you create the order. " : 'No series is set up for orders yet, so the order will be created without a number. '}
+                    The number is fixed when you click Create Order and cannot be changed later. Leave on the default unless you were told to use another series.
+                  </p>
+                </section>
+
+                <div className="flex gap-2 border-t border-slate-200 pt-4">
+                  <BefButton type="submit" loading={createSubmitting} disabled={createSubmitting || createLeadId === '' || valueMissing}>Create Order</BefButton>
+                  <BefButton type="button" variant="outline" onClick={() => navigate('/orders')}>Cancel</BefButton>
+                </div>
+              </form>
+            </Card>
+          );
+        })()}
       </PageLayout>
     );
   }
@@ -402,6 +462,9 @@ export const OrderFormPage: React.FC = () => {
   }
 
   const lead = order.lead;
+  // the list endpoint fills the work order / job counts; on this page they come from the setup box (live)
+  const progressOrder = { ...order, work_order_count: setupCounts?.wo ?? order.work_order_count ?? 0, job_count: setupCounts?.jobs ?? order.job_count ?? 0 };
+  const nextPipe = orderPipes(progressOrder).find((p) => p.state !== 'done');
   const breadcrumbs = [
     { label: 'Orders', href: '/orders' },
     { label: order.series || `Order #${order.id}`, href: `/orders/${order.id}` },
@@ -409,11 +472,9 @@ export const OrderFormPage: React.FC = () => {
 
   return (
     <PageLayout title={order.series || `Order #${order.id}`} description="Order detail and inquiry log." breadcrumbs={breadcrumbs}>
-      <Button variant="ghost" size="sm" onClick={() => navigate('/orders')} leftIcon={<ArrowLeft size={14} />} className="mb-4">
-        Back to Orders
-      </Button>
+      <BefButton variant="outline" size="sm" onClick={() => navigate('/orders')} className="mb-4 self-start"><ArrowLeft /> Back to Orders</BefButton>
 
-      <Card className="mb-4 !p-4">
+      <Card className="mb-4 !min-h-0" contentClassName="!p-4">
         {(() => {
           // PO = the file(s) attached when the lead was marked Won (status-change entries), not the quotations
           const poFiles = leadFiles.filter(({ att, activity }) => !att.is_quotation && activity.to_status_id != null);
@@ -461,8 +522,16 @@ export const OrderFormPage: React.FC = () => {
         })()}
       </Card>
 
+      <Card className="mb-4 !min-h-0" contentClassName="!p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-semibold text-slate-900">Order progress</h3>
+          <span className="text-sm text-slate-600">{nextPipe ? <>Next: <b className="text-slate-900">{STAGE_LABEL[nextPipe.key]}</b></> : 'All steps done'}</span>
+        </div>
+        <OrderPipeline order={progressOrder} />
+      </Card>
+
       {order && <OrderTermsCard order={order} onChange={setOrder} showToast={showToast} />}
-      {order && <OrderSetupCard order={order} showToast={showToast} />}
+      {order && <OrderSetupCard order={order} showToast={showToast} onCounts={(wo, jobs) => setSetupCounts({ wo, jobs })} />}
 
       <OrderHistory activities={activities} onDownload={(aid, attId, name) => orderId && marketingAPI.downloadOrderActivityAttachment(orderId, aid, attId, name)} />
 

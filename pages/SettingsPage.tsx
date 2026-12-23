@@ -2,30 +2,32 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useRestorableState } from '../hooks/useListMemory';
 import {
-  Eye,
-  User,
-  Bell,
-  Shield,
-  Globe,
-  Monitor,
-  Mail,
-  RefreshCw,
-  Link2,
-  Unlink,
-  History,
-  Search,
-  ChevronDown,
-  ChevronUp,
-  ChevronRight,
-  Fingerprint,
-  Settings,
-  Users,
-  Tag,
-  CalendarDays,
-  Plus,
-} from 'lucide-react';
+  EyeIcon as Eye,
+  UserIcon as User,
+  BellIcon as Bell,
+  ShieldIcon as Shield,
+  GlobeIcon as Globe,
+  MonitorIcon as Monitor,
+  MailIcon as Mail,
+  RefreshIcon as RefreshCw,
+  LinkIcon as Link2,
+  UnlinkIcon as Unlink,
+  HistoryIcon as History,
+  SearchIcon as Search,
+  ChevronDownIcon as ChevronDown,
+  ChevronUpIcon as ChevronUp,
+  ChevronRightIcon as ChevronRight,
+  FingerprintIcon as Fingerprint,
+  SettingsIcon as Settings,
+  UsersIcon as Users,
+  TagIcon as Tag,
+  CalendarDaysIcon as CalendarDays,
+  PlusIcon as Plus,
+  FileTextIcon as FileText,
+} from '../components/befui/icons';
 import { useApp } from '../App';
 import { VersionsSettings } from '../components/ui/VersionsSettings';
+import { WorkOrderFormatsSettings } from '../components/settings/WorkOrderFormatsSettings';
 import { PageLayout } from '../components/layout/PageLayout';
 import { AuditLogsPanel } from '../components/audit/AuditLogsPanel';
 import { SearchInput } from '../components/ui/SearchInput';
@@ -65,14 +67,36 @@ import { Avatar } from '../components/ui/Avatar';
 import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 
-type SettingsTab = 'Profile' | 'Audit Logs' | 'Versions' | 'Visibility';
+type SettingsTab = 'Profile' | 'Audit Logs' | 'Versions' | 'Visibility' | 'Work Order Formats';
 
 const TAB_DESCRIPTIONS: Record<SettingsTab, string> = {
   Profile: 'Your account and connected services.',
   'Audit Logs': 'Who did what, and when.',
   Versions: 'App versions and release notes.',
   Visibility: 'Who can see past-quarter progress.',
+  'Work Order Formats': 'The standard work order for each equipment: lines, usual values, documentation and sign-off.',
 };
+
+/** Tab colours (full class names so Tailwind sees them). */
+const TAB_COLOR: Record<SettingsTab, { line: string; tint: string }> = {
+  'Profile': { line: 'border-blue-500', tint: 'bg-blue-50/60' },
+  'Audit Logs': { line: 'border-amber-500', tint: 'bg-amber-50/60' },
+  'Versions': { line: 'border-violet-500', tint: 'bg-violet-50/60' },
+  'Visibility': { line: 'border-teal-500', tint: 'bg-teal-50/60' },
+  'Work Order Formats': { line: 'border-orange-500', tint: 'bg-orange-50/60' },
+};
+
+/** One settings row: icon, title + one line, actions on the right. */
+const SettingRow: React.FC<{ icon: React.ReactNode; title: string; desc: string; children: React.ReactNode }> = ({ icon, title, desc, children }) => (
+  <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+    <div className="flex size-9 shrink-0 items-center justify-center rounded-bf-md bg-bf-primary-soft text-bf-primary">{icon}</div>
+    <div className="min-w-0 flex-1">
+      <div className="text-sm font-semibold text-bf-foreground">{title}</div>
+      <div className="truncate text-sm text-slate-600">{desc}</div>
+    </div>
+    <div className="flex items-center gap-2">{children}</div>
+  </div>
+);
 
 export const SettingsPage: React.FC = () => {
   const { showToast } = useApp();
@@ -107,6 +131,8 @@ export const SettingsPage: React.FC = () => {
   const [visibilityLoading, setVisibilityLoading] = useState(false);
   const [visibilitySaving, setVisibilitySaving] = useState(false);
   const canManageVisibility = useAppSelector(selectHasPermission('marketing.admin'));
+  const hasManageFormats = useAppSelector(selectHasPermission('marketing.manage_work_order_format'));
+  const canManageFormats = canManageVisibility || hasManageFormats; // Work Order Formats tab
 
   const canViewAuditLogs = useAppSelector(selectHasPermission('marketing.admin')) || useAppSelector(selectHasPermission('marketing.view_reports'));
 
@@ -292,92 +318,48 @@ export const SettingsPage: React.FC = () => {
     
     switch (activeTab) {
       case 'Profile':
-        return (
-          <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
-            {/* Header Section */}
-            <div className="flex items-start gap-8">
-              <div className="relative shrink-0">
-                <div className="w-20 h-20 rounded-2xl bg-slate-100 border border-slate-200 overflow-hidden group relative">
-                  <Avatar
-                    src={resolveHrmsMediaUrl(employee?.profile_picture || user?.profile_picture)}
-                    name={displayName}
-                    className="w-20 h-20 rounded-2xl text-2xl font-semibold uppercase tracking-widest text-slate-400 bg-slate-100"
-                  />
-                  <button className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[10px] font-bold uppercase tracking-widest">
-                    Update
-                  </button>
+return (
+          <div className="space-y-5 pb-16">
+            {/* Who you are: one compact row */}
+            <div className="flex items-center gap-4">
+              <Avatar
+                src={resolveHrmsMediaUrl(employee?.profile_picture || user?.profile_picture)}
+                name={displayName}
+                className="size-14 shrink-0 rounded-bf-lg bg-bf-muted text-lg font-semibold uppercase text-slate-500"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="truncate text-base font-semibold text-bf-foreground">{displayName || '—'}</h3>
+                  <BefBadge variant="success" dot>Active</BefBadge>
                 </div>
-              </div>
-              
-              <div className="min-w-0 flex-1 space-y-3">
-                <div>
-                  <h3 className="truncate text-xl font-semibold tracking-tight text-bf-foreground">{displayName || '—'}</h3>
-                  <p className="text-sm text-slate-600">{displayRole || '—'}</p>
-                </div>
-                <div className="grid grid-cols-1 gap-x-12 gap-y-3 md:grid-cols-2">
-                  <div className="space-y-0.5">
-                    <p className="text-xs font-medium text-slate-600">Email address</p>
-                    <p className="truncate text-sm font-semibold text-bf-foreground">{displayEmail || '—'}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-xs font-medium text-slate-600">Status</p>
-                    <BefBadge variant="success" dot>Active</BefBadge>
-                  </div>
-                </div>
+                <p className="truncate text-sm text-slate-600">{[displayRole, displayEmail].filter(Boolean).join(' · ') || '—'}</p>
               </div>
             </div>
 
-            <div className="border-t border-slate-200 -mx-4 md:-mx-6 lg:-mx-8" />
+            {/* Settings rows: same layout for each (icon, title, one line, one action) */}
+            <div>
+              <h4 className="mb-2 text-sm font-semibold text-bf-foreground">Connected services</h4>
+              <div className="divide-y divide-bf-border rounded-bf-lg border border-bf-border">
+                <SettingRow icon={<Mail />} title="Gmail account"
+                  desc={emailConnection?.connected && emailConnection.email ? `Connected as ${emailConnection.email}` : 'Connect to send automated follow-up emails.'}>
+                  {emailConnectionLoading ? (
+                    <div className="inline-block h-4 w-4 animate-spin rounded-full border-b-2 border-slate-300" />
+                  ) : emailConnection?.connected ? (
+                    <>
+                      <BefBadge variant="success" dot>Connected</BefBadge>
+                      <BefButton variant="outline" size="sm" onClick={handleDisconnectEmail} loading={disconnectEmailLoading}><Unlink />Disconnect</BefButton>
+                    </>
+                  ) : (
+                    <BefButton size="sm" onClick={handleConnectEmail} loading={connectEmailLoading}><Link2 />Connect account</BefButton>
+                  )}
+                </SettingRow>
 
-            {/* Connections Section */}
-            <div className="space-y-5 pt-2">
-              <h4 className="text-base font-semibold text-bf-foreground">Integrations</h4>
-              
-              <div className="flex items-center justify-between py-2">
-                <div className="flex items-center gap-4">
-                  <div className="size-10 rounded-bf-lg bg-bf-primary-soft flex items-center justify-center text-bf-primary">
-                    <Globe size={18} />
-                  </div>
-                  <div>
-                    <div className="text-sm font-semibold text-bf-foreground">Gmail Account</div>
-                    <div className="text-sm text-slate-600">Connect to send automated follow-up emails.</div>
-                  </div>
-                </div>
-                
-                {emailConnectionLoading ? (
-                  <div className="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-slate-300" />
-                ) : emailConnection?.connected ? (
-                  <div className="flex items-center gap-4">
-                    <div className="text-right">
-                       <BefBadge variant="success" dot>Authenticated</BefBadge>
-                       <div className="mt-0.5 text-xs text-slate-600">{emailConnection.email}</div>
-                    </div>
-                    <BefButton variant="outline" size="sm" onClick={handleDisconnectEmail} loading={disconnectEmailLoading}>
-                      <Unlink size={14} />Disconnect
-                    </BefButton>
-                  </div>
-                ) : (
-                  <BefButton size="sm" onClick={handleConnectEmail} loading={connectEmailLoading}>
-                    <Link2 size={14} />Connect account
-                  </BefButton>
-                )}
-              </div>
-
-              {canSyncHRMS && (
-                <div className="flex items-center justify-between py-2">
-                  <div className="flex items-center gap-4">
-                    <div className="size-10 rounded-bf-lg bg-bf-primary-soft flex items-center justify-center text-bf-primary">
-                      <Users size={18} />
-                    </div>
-                    <div>
-                      <div className="text-sm font-semibold text-bf-foreground">HRMS Employees</div>
-                      <div className="text-sm text-slate-600">Refresh employee metadata for marketing team members.</div>
-                    </div>
-                  </div>
-                  <BefButton
-                    variant="outline"
-                    size="sm"
-                    onClick={async () => {
+                {canSyncHRMS && (
+                  <SettingRow icon={<Users />} title="HRMS employees" desc="Refresh employee details for marketing team members.">
+                    <BefButton
+                      variant="outline"
+                      size="sm"
+                      onClick={async () => {
                       setIsSyncingHRMS(true);
                       setSyncResults(null);
                       try {
@@ -403,14 +385,35 @@ export const SettingsPage: React.FC = () => {
                         setIsSyncingHRMS(false);
                       }
                     }}
-                    loading={isSyncingHRMS}
-                  >
-                    <RefreshCw size={14} />Sync employees
-                  </BefButton>
-                </div>
-              )}
+                      loading={isSyncingHRMS}
+                    >
+                      <RefreshCw />Sync employees
+                    </BefButton>
+                  </SettingRow>
+                )}
 
-              {syncResults && syncResults.employees.length > 0 && (
+                <SettingRow icon={<Shield />} title="Permissions" desc="Force refresh your access tokens and permissions.">
+                  <BefButton
+                    variant="outline"
+                    size="sm"
+                    onClick={async () => {
+                      setIsRefreshingPermissions(true);
+                      try {
+                        const result = await dispatch(refreshUserInfo()).unwrap();
+                        if (result) showToast('Sync complete', 'success');
+                      } finally {
+                        setIsRefreshingPermissions(false);
+                      }
+                    }}
+                    loading={isRefreshingPermissions}
+                  >
+                    <RefreshCw />Clear cache
+                  </BefButton>
+                </SettingRow>
+              </div>
+            </div>
+
+            {syncResults && syncResults.employees.length > 0 && (
                 <div className="border border-slate-200 rounded-xl overflow-hidden mt-2">
                   <button
                     onClick={() => setSyncResultsOpen(!syncResultsOpen)}
@@ -419,7 +422,7 @@ export const SettingsPage: React.FC = () => {
                     <span className="text-[11px] font-semibold uppercase tracking-tight text-slate-700">
                       Synced Employees ({syncResults.employees.length})
                     </span>
-                    {syncResultsOpen ? <ChevronUp size={14} className="text-slate-400" /> : <ChevronDown size={14} className="text-slate-400" />}
+                    {syncResultsOpen ? <ChevronUp className="text-slate-400" /> : <ChevronDown className="text-slate-400" />}
                   </button>
                   {syncResultsOpen && (
                     <div className="overflow-x-auto">
@@ -456,43 +459,14 @@ export const SettingsPage: React.FC = () => {
                   </div>
                 </div>
               )}
-            </div>
-
-
-
-            {/* Sync Section */}
-            <div className="flex items-center justify-between pt-2">
-              <div>
-                <div className="text-sm font-semibold text-bf-foreground">Permissions Sync</div>
-                <div className="text-sm text-slate-600">Force refresh your access tokens and permissions.</div>
-              </div>
-              <BefButton
-                variant="outline"
-                size="sm"
-                onClick={async () => {
-                   setIsRefreshingPermissions(true);
-                   try {
-                     const result = await dispatch(refreshUserInfo()).unwrap();
-                     if (result) showToast('Sync complete', 'success');
-                   } finally {
-                     setIsRefreshingPermissions(false);
-                   }
-                }}
-                loading={isRefreshingPermissions}
-              >
-                <RefreshCw size={14} />Clear cache
-              </BefButton>
-            </div>
-
-            <div className="pt-6 flex justify-end gap-3">
-               <BefButton variant="ghost" size="sm" onClick={() => setActiveTab('Profile')}>Reset</BefButton>
-               <BefButton onClick={handleSave} loading={isSaving} size="sm" className="px-6">Save changes</BefButton>
-            </div>
           </div>
         );
 
       case 'Audit Logs':
         return <AuditLogsPanel />;
+
+      case 'Work Order Formats':
+        return canManageFormats ? <WorkOrderFormatsSettings /> : null;
 
       case 'Versions':
         return (
@@ -506,7 +480,7 @@ export const SettingsPage: React.FC = () => {
           return (
             <div className="flex flex-col items-center justify-center py-24 text-center">
               <div className="w-14 h-14 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-300 mb-4 border border-slate-200">
-                <Eye size={26} />
+                <Eye className="size-6" />
               </div>
               <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Access Restricted</p>
               <p className="text-sm text-slate-400 mt-2 max-w-xs">You don't have permission to manage visibility settings. Contact an administrator for access.</p>
@@ -612,7 +586,7 @@ export const SettingsPage: React.FC = () => {
                     setVisibilitySearch('');
                   }}
                 >
-                  <Plus size={14} />Add {visibilitySelectedUserIds.length ? `(${visibilitySelectedUserIds.length})` : ''}
+                  <Plus />Add {visibilitySelectedUserIds.length ? `(${visibilitySelectedUserIds.length})` : ''}
                 </BefButton>
               </div>
 
@@ -738,7 +712,7 @@ export const SettingsPage: React.FC = () => {
         return (
           <div className="py-20 flex flex-col items-center justify-center text-center opacity-40">
              <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-300 mb-3 border border-slate-200 border-dashed">
-                <Fingerprint size={24} />
+                <Fingerprint className="size-6" />
              </div>
              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Access Restricted</p>
              <p className="text-[10px] font-semibold text-slate-400 mt-1 uppercase">Contact administrator for access</p>
@@ -752,6 +726,7 @@ export const SettingsPage: React.FC = () => {
     { label: 'Audit Logs', icon: History },
     { label: 'Versions', icon: Tag },
     { label: 'Visibility', icon: Eye },
+    { label: 'Work Order Formats', icon: FileText },
   ];
 
   const breadcrumbs: BreadcrumbItem[] = [
@@ -766,24 +741,32 @@ export const SettingsPage: React.FC = () => {
       breadcrumbs={breadcrumbs}
     >
       <div className="w-full space-y-4">
-        {/* Tabs (befui segmented control) */}
-        <div className="max-w-full overflow-x-auto no-scrollbar">
-          <Segmented<SettingsTab>
-            value={activeTab}
-            onValueChange={setActiveTab}
-            className="min-w-max"
-            options={tabs
-              .filter(t => (t.label !== 'Audit Logs' || canViewAuditLogs) && (t.label !== 'Versions' || canSyncHRMS) && (t.label !== 'Visibility' || canManageVisibility))
-              .map(t => ({ value: t.label, label: <><t.icon size={14} aria-hidden="true" />{t.label}</> }))}
-          />
+        {/* Tabs: each has its own colour, the open one is underlined */}
+        <div role="tablist" aria-label="Settings sections" className="no-scrollbar flex max-w-full gap-1 overflow-x-auto border-b border-bf-border">
+          {tabs
+            .filter(t => (t.label !== 'Audit Logs' || canViewAuditLogs) && (t.label !== 'Versions' || canSyncHRMS) && (t.label !== 'Visibility' || canManageVisibility) && (t.label !== 'Work Order Formats' || canManageFormats))
+            .map(t => {
+              const on = activeTab === t.label;
+              const c = TAB_COLOR[t.label];
+              return (
+                <button key={t.label} type="button" role="tab" aria-selected={on} onClick={() => setActiveTab(t.label)}
+                  className={`-mb-px inline-flex shrink-0 items-center rounded-t-bf-md border-b-2 px-4 py-2.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-bf-ring/40 ${on ? `${c.line} ${c.tint} text-slate-900` : 'border-transparent text-slate-600 hover:bg-bf-muted/60 hover:text-slate-900'}`}>
+                  {t.label}
+                </button>
+              );
+            })}
         </div>
 
         <main className="w-full">
-          <Card className="rounded-2xl shadow-xs border-slate-200 overflow-hidden">
-            <CardContent className="p-4 md:p-6 lg:p-8">
-               {renderContent()}
-            </CardContent>
-          </Card>
+          {activeTab === 'Work Order Formats' ? (
+            <div className="pt-1">{renderContent()}</div> // no card: the formats list and editor sit on the page background
+          ) : (
+            <Card className="rounded-2xl shadow-xs border-slate-200 overflow-hidden">
+              <CardContent className="p-4 md:p-6 lg:p-8">
+                {renderContent()}
+              </CardContent>
+            </Card>
+          )}
         </main>
       </div>
     </PageLayout>

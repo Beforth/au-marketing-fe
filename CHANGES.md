@@ -24,7 +24,7 @@ This file complements, and does **not** replace, the `CHANGELOG.md` conventions 
 - [List Pages — Back-Navigation Memory](#list-pages--back-navigation-memory) — rev 1.4.8
 - [Leads Kanban](#leads-kanban) — rev 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.7, 1.2.10, 1.4.1, 1.4.2
 - [Quotations & Quote Numbers](#quotations--quote-numbers) — rev 1.5.1 (3 times), 1.2.3, 1.2.5, 1.2.6, 1.2.8, 1.4.2
-- [Orders (Kanban & Inquiry Log)](#orders-kanban--inquiry-log) — rev 1.2.2, 1.2.3, 1.2.7, 1.4.6, 1.4.7
+- [Orders (Inquiry Log)](#orders-inquiry-log) — rev 1.2.2, 1.2.3, 1.2.7, 1.4.6, 1.4.7, 1.5.9, 1.6.0
 - [Database — Contacts & Customers Scoping](#database--contacts--customers-scoping) — rev 1.5.1, 1.2.7
 - [Dashboard, Reports & Performance Leaderboard](#dashboard-reports--performance-leaderboard) — rev 1.4.9, 1.4.8, 1.2.0, 1.2.1, 1.2.5, 1.2.9, 1.4.2, 1.4.3, 1.4.5
 - [Who's Online / Presence](#whos-online--presence) — rev 1.4.9, 1.2.0, 1.2.1
@@ -45,8 +45,26 @@ This file complements, and does **not** replace, the `CHANGELOG.md` conventions 
 - [Dashboard Star Performer](#dashboard-star-performer) — rev 1.4.7
 - [User Guide & Rules Handbook (PDFs)](#user-guide--rules-handbook-pdfs) — rev 1.4.7
 - [Service Module](#service-module) — rev 1.4.0, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.6, 1.4.7, 1.4.11, 1.4.12, 1.4.13, 1.4.14, 1.4.15
+- [Settings Page](#settings-page) — rev 1.5.9
 
 ---
+
+## Settings Page
+
+### Rev 2 — 2026-12-16 (v1.5.9) — [Revision]
+- **Coloured tab bar.** Each Settings tab has its own colour (Profile blue, Audit Logs amber, Versions violet, Visibility teal, Work Order Formats orange); the open tab is underlined and tinted. Text only, no icons.
+- **Work Order Formats list is now a proper table** (same layout as the Events page): search, an equipment filter, columns for format, equipment, company, lines, standard sizes, version, and Edit / Copy / Remove on the right. Clicking a row opens it. Pagination underneath.
+- **Icons switched to the befui icon set** (`components/befui/icons.tsx`) on the Settings page (tabs, Profile rows, other tabs on that page) and the whole Work Order Formats screen (list and editor), instead of lucide. The decorative coloured icon chips on the tabs and in the formats table were then removed (plain text), at the user's request.
+- **Format editor lines read like sentences, and Edit opens a question form.** Each line shows as e.g. "Capacity · the user types it. Must be filled." Edit asks: what is it called, what does the user fill in (short text / number / pick from a list / Yes or No), should it start with a value, must it be filled before the job counts as complete, what are the choices (lists), does it have a unit, and should it show always or only in some cases. Replaces the spreadsheet-style grid of boxes and switches.
+- **Format opens as the real work order page.** Opening a format now shows it laid out like the printed work order / the Word files (logo and company header, Date / WO no / Job no block, section tables, Documentation, Special instruction). Click a value to change what a new job starts with (text, number, pick from list, Yes/No), click the red * beside a line to make it required, and edit the documentation and instruction bullet lines in place. A second tab, "Lines and sizes", keeps the structure editor (add/remove/reorder lines and sections, choices, standard sizes). "Print a blank copy" prints the format through the same code as a real job. The old plain Preview and the documentation boxes were replaced by this page.
+Files: `components/settings/WorkOrderDocument.tsx` (new), `components/settings/WorkOrderFormatsSettings.tsx`
+- **Work Order Formats editor: edit right in the row, no Edit click.** Each line is one row: name, "Already filled with" (type it, or pick for a list, Yes/No for yes/no lines) and a "Must fill" switch, all editable in place. The `...` button opens a small panel only for the rare things (kind of answer, choices, unit, show-only-when, move, remove). All sections are open by default. The screens sit on the page background (no card) and the Save bar floats at the bottom.
+- `design.md` gained three short sections for these patterns (coloured tabs, settings rows, icon-led list table).
+Files: `pages/SettingsPage.tsx`, `components/settings/WorkOrderFormatsSettings.tsx`, `design.md`
+
+### Rev 1 — 2026-12-16 (v1.5.9) — [Revision]
+- **Profile tab tidied.** The big avatar block, the far-apart Email/Status columns and the mismatched rows are replaced by one compact profile row (small avatar, name, "Active", role and email on one line) and one "Connected services" list. Gmail account, HRMS employees and Permissions now share the same row layout: icon, title, one line, action on the right. Gmail's "Connect account" is the only solid button. Room is left at the bottom so the notification bubble no longer covers "Clear cache". The Save changes / Reset buttons are gone: they only showed a "preferences updated" toast and saved nothing. Other tabs and the page header are unchanged.
+Files: `pages/SettingsPage.tsx`
 
 ## List Pages — Back-Navigation Memory
 
@@ -551,7 +569,156 @@ Files: `pages/LeadFormPage.tsx`
 
 ---
 
-## Orders (Kanban & Inquiry Log)
+## Orders (Inquiry Log)
+
+### Rev 33 — 2026-12-23 (v1.6.0) — [Revision]
+Changes to the lines of the starting work order formats (form and print):
+- **Humidity sensor make:** "Rotronic" and "Hygroflex" are one choice, "Rotronic Hygroflex". Enviro stays.
+- **S.G. system** is removed from the humidity machines (Humidity Chamber, Walk In Humidity Chamber, Photostability cum Humidity Chamber). Other machines keep it; the walk-in RHS line stays.
+- **Compressor make** starts as "Emerson" (can be changed) and shows only when the standby refrigeration system is Yes.
+- **Wooden box package:** the four quantity lines are now one "Wooden box type" dropdown (rubber / pine wood, crate / full box) and one "Wooden box quantity (Nos)". Both must be filled when the package is Yes.
+- **Standby sensor make** is removed from every machine; the Standby sensor Yes / No stays.
+- To apply: restart the backend, then Settings -> Work Order Formats -> **Update starting formats**. Saved jobs keep the version they were filled with. Admin-edited formats are skipped, so Walk In Deep Freezer and Walk In Humidity Chamber (RHS System) need these changes by hand.
+- Files: `au-marketing-api/app/work_order_format_seed.py`
+
+### Rev 32 — 2026-12-17 (v1.6.0) — [Revision]
+Send a work order to approval, through an HRMS approval template (same flow as the order terms). In the work order box on the order page there is an **Approval** row with a **Send to approval** button (always shown; greyed with the reason until every job and the Options and packaging are saved). It asks HRMS for the chain of the template `production_work_order` (an admin must create it in HRMS), notifies the first approver, and shows "Level n of N: name". The current approver (or a super admin) sees **Approve** and **Send back** (a reason is needed to send back). Approved at the last level = Approved. Sent back = the creator sees the reason, edits the jobs (new revision) and sends it again. While waiting or approved the work order is locked (no new jobs, no saving or revising jobs; the job page hides Edit). Printing is allowed any time; once approved the printed page also shows "Approved by: names". The order status is not changed by the approval. A history list shows who did what and when.
+- The Approval row is the footer of the work order box (below Add equipment, on a light background). Once sent (or approved) the Add equipment row is replaced by a note that no more jobs can be added; the backend refuses it too. After a send back, jobs can be added again.
+- Needs a migration (new approval columns on `order_work_orders`): `docker exec marketing_api alembic revision --autogenerate -m "work order approval"`, `alembic upgrade head`, restart.
+- Files: `au-marketing-api/app/models.py`, `routers/order_setup.py`, `lib/marketing-api.ts`, `lib/job-spec-print.ts`, `components/orders/OrderSetupCard.tsx`, `pages/OrderJobPage.tsx`
+- **Own work order permissions** (created in HRMS; the old lead permissions still work, so nobody loses access): `marketing.view_work_order` (see, print, approve / send back as an approver), `marketing.create_work_order` (create a work order, add jobs, delivery date), `marketing.fill_work_order` (fill and save jobs, options and packaging, send to approval), `marketing.edit_work_order` (change a saved job = new revision), `marketing.delete_work_order` (created, no delete action yet), `marketing.manage_work_order_format` (Settings -> Work Order Formats; `marketing.admin` still works). A person with only these cannot edit leads. Drawing approved, advance received and the files keep the lead permissions. Files: `routers/order_setup.py`, `routers/work_order_formats.py`, `pages/OrderJobPage.tsx`, `pages/OrderWorkOrderOptionsPage.tsx`, `components/orders/OrderSetupCard.tsx`, `pages/SettingsPage.tsx`
+- **Delete job / delete work order** (permission `marketing.delete_work_order`, no old fallback): trash icon on each job row and in the work order header, each with a confirmation popup. Saved jobs can be deleted too (their revisions go with them). Blocked while the work order is waiting for approval or approved (works again after a send back). Numbers are never reused, so the series skips them. Order status is recalculated. Each delete is written to the audit log with the job / work order numbers. Files: `routers/order_setup.py`, `lib/marketing-api.ts`, `components/orders/OrderSetupCard.tsx`
+- Removed the unused kanban/table switch from `pages/OrdersPage.tsx` (Orders has been a table only) and renamed this file's section to "Orders (Inquiry Log)".
+
+### Rev 31 — 2026-12-16 (v1.5.9) — [Revision]
+Options and packaging is now asked once for the whole work order, not on each job. The job page has sections 1 to 5 only. After the last job of a work order is saved, the "Options and packaging" page opens (hooter, RASS, GSM, URS, export packaging; LUX / UV meter only if there is a Photostability Chamber). It shows only the lines the machines in that work order need. Once saved it is locked (no Edit). A job cannot be printed until it is saved; the answers then print on every job of the work order. The order page shows an "Options and packaging" row on each work order.
+- Formats: the last section of each format is marked `scope: work_order` (Update starting formats; older formats without the mark keep it on the job).
+- Needs a migration (new `options` column on the work order): `alembic revision --autogenerate`, `alembic upgrade head`.
+- **New N type product: Photostability cum Humidity Chamber** (own format, in the equipment list): sizes of the Photostability Chamber, lines of the stand-alone Humidity Chamber (humidity values, sensor make, Technology integration, water level, "Standby refrigeration and humidity system"), control system PLC (AB) only with the HMI dropdown, LUX / UV meter as the last optional lines of Options and packaging. Prints like the Humidity Chamber plus a LUX / UV row. RASS, GSM and hooter are asked like the Humidity Chamber. Model code `AP_SA_PHC-...` is a placeholder; temp values are the Photostability ones.
+- **Muffle Furnace and Vacuum Oven moved to the numbered flow** (Production, QC, Third party sensor calibration certificates, PQ protocol, then the work order's Packaging page with URS and export packaging only; no hooter / RASS / GSM). Muffle QC: temp range 300°C to 1150°C, accuracy ± 5°C (no trays). Vacuum Oven QC: temp range, accuracy, uniformity (keeps its trays). PQ validation hours (with / without load) are typed, starting at 6, for both; calibration starts at 1 hour. Old short-form lines (packaging NA, FAT, technology banner) are gone.
+- The "Make a copy" icon on each row of Settings -> Work Order Formats is removed (the "+ New format" dialog can still start from a copy of a similar format). Files: `components/settings/WorkOrderFormatsSettings.tsx`.
+- Fix: a job on an older copy of a format (no `scope` mark) still showed "6. Options and packaging" inside the job form. A section named "Options and packaging" or "Packaging" now counts as the work order page even without the mark (backend `_options_needed` and `isWoSection` in `lib/job-spec.ts`), so no format refresh or re-pick is needed.
+- The job page shows a yellow notice at the top when the work order's options and packaging are not filled (with a "Fill options and packaging" button once every job is saved), so the step is not missed at the bottom.
+- A job added after the options are saved just uses the format's usual values for those lines.
+Files: `au-marketing-api/app/models.py`, `routers/order_setup.py`, `routers/work_order_formats.py`, `work_order_format_seed.py`, `lib/job-spec.ts`, `lib/marketing-api.ts`, `pages/OrderJobPage.tsx`, `pages/OrderWorkOrderOptionsPage.tsx`, `App.tsx`, `components/orders/OrderSetupCard.tsx`, `src/test/job-spec.test.ts`
+
+### Rev 30 — 2026-12-16 (v1.5.9) — [Revision]
+- **Delivery date and FAT are set once, on the work order.** The Create work order form asks for a required **Delivery date** and a **FAT** text (starts "Depends on client confirmation") per company. Every job in that work order shows them read-only and they print (FAT sits under the delivery date in the print header). They are locked after creation; work orders made before this show "Not set" and can be set **once**. New columns `order_work_orders.delivery_date` and `fat` (run alembic autogenerate + upgrade), `PUT /api/orders/{id}/work-orders/{woId}/delivery` (only while the date is empty).
+- **New job page flow, numbered:** 1 Job (job number, delivery date, FAT, all read-only) → 2 Production (size, model, caster wheels, trays, control system, door access, water level (humidity chambers only), standby refrigeration, scanner sensors) → 3 QC (temp / humidity values, data backup) → 4 Third party sensor calibration certificates → 5 PQ protocol (Aurole scope by default; calibration and validation only in Aurole scope; with load and without load hours picked separately; one sensor number) → 6 Options and packaging (hooter with 4 or 8 chamber connectivity, RASS, GSM, URS, export packaging with wooden box and four typed quantities). The Equipment box is hidden (it prints from the format). Lines show in the order they are asked; the old "asked first / standard values after" split is gone.
+- **Model dropdown fills the bodies.** "Model (MOC)" starts empty and is required; picking it fills Inner and Outer body, which cannot be typed. A standard size fills capacity, sizes, trays and the model name (read-only); Odd size opens the size lines and the model name. HMI is one dropdown (AB / Delta 4.3, 7, Delta 10 inch, shown for PLC (AB)); Software is "SIS APP 2.0" or "No"; humidity chambers get a Humidity sensor make (Rotronic, Hygroflex, Enviro); standby refrigeration is Yes by default on walk-in chambers (named "Standby refrigeration and humidity system" on the humidity chambers); tray type (Perforated) and rack quantity only on walk-in.
+- **Technology integration (Conventional system / RHS system) is a dropdown on the humidity / stability chambers only** (stand-alone and walk-in); no other machine has the line. The walk-in humidity chamber is one format; its RHS-only line and documentation lines show only for RHS. The separate "Walk In Humidity Chamber (RHS System)" format is no longer seeded: remove its old row in Settings.
+- **Tray MOC is removed; Extra trays takes its place** (form and print cell), on every format including Dual zone.
+- **Equipment list on the order page now only has products that have a standard format:** the 6 TT products without a format (baths, air sampler), the 4 CL cabinets and LF are removed (APEQ untouched; its formats come from another team). Jobs already made keep working. The removed names are noted in `order_setup.py` to add back when their formats exist.
+- **Water level sensor is asked on the humidity / stability chambers only** (stand-alone and walk-in). Section 4 is named "Third party sensor calibration certificates".
+- **Tray type shows on every machine with trays** (a dropdown with the one choice, Perforated) except the Muffle Furnace. Rack quantity stays walk-in only.
+- **Both humidity / stability chambers (stand-alone and walk-in) call the standby line "Standby refrigeration and humidity system"**; no walk-in chamber has caster wheels (Walk-in BOD included).
+- **Set point (Deep Freezer -20, Walk-in BOD) and the emergency stop button (Deep Freezer -20) are removed** from the form and the print.
+- **Deep Freezer -80 now starts with temp range -40°C to -80°C, accuracy ± 5°C, uniformity ± 10°C** (editable per job). Tray quantity is still not required (the sheet has no tray count).
+- **Photostability Chamber** now has password / biometric door, standby refrigeration and scanner sensors like the other chambers (RASS stays off; water level sensor is humidity-only). LUX meter and UV meter are optional accessories, the very last questions of section 6; Real time reading and PT 100 are removed. Print cells for the lines its Word file never had are added when the formats are built.
+- **Fix: "Update starting formats" gave every refreshed format the version number 2** each time; it now adds one to the current version (so a job's "version N" label tells versions apart). Files: `routers/work_order_formats.py`.
+- **Removed:** Pipe length, FAT on the job, the duplicate SIS-APP / Stand by system / Extra scanner accessories, and the DQ / IQ / OQ yes-no lines (the documentation line still says protocols are provided). PQ, hooter, RASS and GSM are for N type jobs only. The Bacteriological Incubator is an N type product (moved from TT in the equipment list) and has the full flow, the same as the BOD Incubator but without the standby refrigeration lines. The TT type is gone (it only had the baths and this incubator).
+- **Fill the jobs one after another:** each job shows "n% filled" (required lines done / required lines that apply); the first Save (Rev 00) opens the next unsaved job of the same work order with a message, and the order page shows "2 of 5 jobs saved (40%)" per work order and Saved Rev NN / Draft badges per job.
+- Documentation lines can start with `[line=value]` to show only for that choice, and a line that mentions a hidden line (e.g. calibration hours under the client's PQ scope) is left out of the print. A line whose parent line is hidden stays hidden (export packaging → wooden box → crates).
+- Printed grid: the Word grid is adapted when the starting formats are built (cells of removed lines go, new lines get cells; the -80 freezer prints like the -20). Run **Update starting formats** in Settings → Work Order Formats to refresh the formats; formats an admin edited more than once are not touched.
+- Files: `au-marketing-api/app/models.py`, `routers/order_setup.py`, `work_order_format_seed.py`, `lib/job-spec.ts`, `lib/job-spec-print.ts`, `lib/marketing-api.ts`, `components/orders/OrderSetupCard.tsx`, `pages/OrderJobPage.tsx`, `src/test/job-spec.test.ts`
+
+### Rev 29 — 2026-12-16 (v1.5.9) — [Revision]
+- **Equipment no. starts as the job number** (from the numbering series) and is read-only (taken from the numbering series, not typed).
+- Files: `pages/OrderJobPage.tsx`
+
+### Rev 28 — 2026-12-16 (v1.5.9) — [Revision]
+- **Work order revisions.** A job's details still autosave as a draft. The first **Save work order** (needs every required line filled) stores them as **Rev 00** and locks the page (read-only). **Edit** unlocks it (autosave off); **Save as Rev 01** (then 02, ...) stores the next revision, **Cancel** puts the saved details back. Every revision is kept: **History** lists each with date, who saved it and which lines changed, and any revision can be printed. The printout header shows the current revision ("Rev.: 01"). Backend: `order_work_jobs.revision` (null = draft) and new table `order_work_job_revisions`; endpoints `POST .../jobs/{id}/issue`, `POST .../revise`, `GET .../revisions`; the old autosave `PUT` is refused once saved (409). **Needs a migration** (`alembic revision --autogenerate`, `alembic upgrade head`).
+- Rule added to `CLAUDE.md` and `AGENTS.md`: saved records are read-only until Edit is clicked.
+Files: `pages/OrderJobPage.tsx`, `lib/marketing-api.ts`, `lib/job-spec-print.ts`, `au-marketing-api/app/models.py`, `au-marketing-api/app/routers/order_setup.py`, `CLAUDE.md`, `AGENTS.md`
+
+### Rev 27 — 2026-12-16 (v1.5.9) — [Revision]
+- Standard sizes updated from the new "Final Standard Sizes 16-12 (1).xlsx": only the Hot Air Oven changed. Now 90 (2 trays), 150, 200, 250 and 300 Ltr; 120 Ltr removed; 250 and 300 Ltr added with outer sizes. Every other sheet is identical to the previous file.
+Files: `au-marketing-api/app/work_order_sizes.json`
+
+### Rev 26 — 2026-12-16 (v1.5.9) — [Revision]
+- Standard sizes now come from "Final Standard Sizes 16-12.xlsx" (`work_order_sizes.json`, loaded by the seed): capacity, inside, outside, tray count, **tray dimension** and **power supply** fill (and lock) when a standard size is picked. Covers humidity, cold, BOD / bacteriological, deep freezer (-20/-40), photostability, dual zone (3 combinations), hot air oven and the walk-in humidity, cold and BOD chambers (2000 to 20000 Ltr). New format: Deep Freezer (-80) (Ultra Low Deep Freezer (-80°C)), sizes only, temperature values filled per job. Walk-in deep freezer stays odd-size only. Muffle furnace and vacuum oven keep the brochure sizes (not in the file). Power supply is a new line.
+- "Update starting formats" now also refreshes version-2 starting formats whose sizes differ from the file; formats edited more than once are never touched.
+Files: `au-marketing-api/app/work_order_sizes.json` (new), `au-marketing-api/app/work_order_format_seed.py`, `au-marketing-api/app/routers/work_order_formats.py`
+
+### Rev 25 — 2026-12-16 (v1.5.9) — [Revision]
+- Job page: "Step 1: Standard size or odd size" now comes first (a standard size fills and locks capacity, dimensions, trays; Odd size unlocks them). The "Standard values" fold is gone: accuracy, uniformity and the other standard lines are shown on screen.
+- Formats (seed): added Stand by system, Extra scanner sensors, SIS-APP (Yes/No), Extra trays, and a QA block (DQ / IQ / OQ, PQ protocol, probes 8/12/14/16, calibration hours, validation 24/48/72, third-party sensor certificates). Calibration documentation line now follows the chosen hours. Lines not in the Word grid print under "Other details", so nothing is left off the printout. Not built: Service section from the PQ protocol; tray dimensions per size (not in the brochure).
+Files: `pages/OrderJobPage.tsx`, `au-marketing-api/app/work_order_format_seed.py`
+
+### Rev 24 — 2026-12-16 (v1.5.9) — [Revision]
+- Work Order Formats editor is one page, no tabs: the work order page (edit values in place), then "Add or remove lines" (short rows with an Edit button, Add line / Add section), then Standard sizes. Starting values are only edited on the work order page.
+Files: `components/settings/WorkOrderFormatsSettings.tsx`
+
+### Rev 23 — 2026-12-16 (v1.5.9) — [Revision]
+- **Work order print and the format page now match the Word work orders cell for cell.** Each format stores a page grid (`definition.layout`: column widths, banner / heading / cell rows, cell spans, text with `{line}` slots) copied from its own Word file (all 15 AP formats), so every equipment prints with its own grid (3, 4 or 5 columns), the "Label: **value**" cells, the big "Controlling System" / "Technology Integration" banners, and the Documentation / Special Instruction bullet boxes. The print has the boxed company header (logo, "Aureole Pharma Pvt. Ltd.", Malegaon address, "Page n of N", "Title: - Machine Work Order (Domestic) -", "Rev.: 00") repeated on every page, then Date / Work Order No / Job No / Equipment No / Delivery Date, on A4. Pages are split by the print window itself (not CSS page counters) so "Page n of N" works in every browser. AP only for now (APEQ formats are being made); "Rev.: 00" is fixed text.
+- A cell whose line is hidden by "show only when" (e.g. HMI when the controller is Eva) drops out and the last cell widens. Lines an admin adds later (not in the grid) print under "Other details". Formats without a grid (custom ones) get one built from their sections.
+- The format page in Settings draws the same grid and edits in place (click a yellow value to change it, red * = required, edit the bullets). Removed from the seed to match the Word files: pipe length on walk-ins, packaging on photostability, S.G. system on the RHS chamber; added: emergency stop on the deep freezer.
+- After deploying: Settings -> Work Order Formats -> **Update starting formats** (adds the grid to formats you have not edited; edited ones keep their old look until re-saved from a refreshed copy).
+Files: `lib/job-spec.ts`, `lib/job-spec-print.ts`, `lib/marketing-api.ts`, `components/settings/WorkOrderDocument.tsx`, `components/settings/WorkOrderFormatsSettings.tsx`, `au-marketing-api/app/work_order_layouts.json` (new), `au-marketing-api/app/work_order_format_seed.py`, `au-marketing-api/app/routers/work_order_formats.py`, `src/test/job-spec.test.ts`
+
+### Rev 22 — 2026-12-16 (v1.5.9) — [Revision]
+- **Controlling system now matches the shop's machines.** Chambers pick **PLC (AB) / Eva-t Pro / Eva-t** (humidity chambers: **PLC (AB) / Eva-ht Pro / Eva-ht**), default PLC (AB). "HMI make" (Delta or AB (Allen Bradley)) and "HMI size" show only for PLC (AB), since Eva has its own screen. The old "PLC Based / NPLC Based" choice and the separate "Controller (PLC make)" line are gone. The documentation line now reads "{control} System validation will be carried out." One **Hot Air Oven** format replaces "Hot Air Oven (PLC)" and "(NPLC)". Muffle Furnace and Vacuum Oven keep their plain digital controller.
+- After deploying, in Settings -> Work Order Formats click **Update starting formats**, then **Remove** the two old oven formats ("Hot Air Oven (PLC)", "Hot Air Oven (NPLC)") and any format you have already edited keeps its old controls until you change it by hand. Jobs already filled keep their saved values.
+Files: `au-marketing-api/app/work_order_format_seed.py`
+
+### Rev 21 — 2026-12-16 (v1.5.9) — [Revision]
+- **Work order format form easier to read.** Each line is now one compact row (name, type, pre-filled value, Required switch) instead of a big boxed card; choices, "also fill", unit and "only show when" open under the row from its arrow. Sections are headed bands with a line count and the first one is open when you edit a format. A short explanation of "Pre-filled with" and "Required" sits above the lines. Tighter spacing. List page, Preview, sizes table and documentation lines are unchanged.
+- **Sign-off removed from formats.** Names will come from approvals (HRMS approval template, to be built). The editor no longer has the section, the starting formats carry none, saving a format drops any old sign-off, and the printed work order ignores it. Run "Update starting formats" to refresh unedited starting formats.
+Files: `components/settings/WorkOrderFormatsSettings.tsx`, `lib/job-spec.ts`, `au-marketing-api/app/work_order_format_seed.py`
+
+### Rev 20 — 2026-12-16 (v1.5.9) — [Revision]
+- **Standard sizes and MOC from the Aureole Pharma brochure.** Formats can now hold a standard sizes table (capacity, inside size, outside size, trays; walk-in tables go from 2,000 L to 50,000 L). On a job, **Standard size** fills those lines and locks them; **Odd size** unlocks them and keeps what was typed. The **MOC** dropdown now has all seven codes (AP_00 to AP_06) and picking one fills the inner and outer body from the brochure's table (G.I. is pre-painted on walk-ins, powder coated on stand-alone). The **model name** (e.g. AP_SA_HC-6.0_V03) is built from the size and the MOC. The Muffle Furnace keeps its ceramic inside: its MOC only sets the outer finish (AP_00, AP_01 and AP_02 are the same). PLC make is now Allen Bradley or Delta.
+- **Simpler job page:** lines a person must decide (required, dropdowns, Yes/No) stay open; text and number lines that already have a usual value fold into "Standard values (N), already filled, change only if different" in each section.
+- **Simpler format editor:** sections fold to one line (Open all / Fold all), plainer words ("Pre-filled with", "Required", "Only show when"), dropdown choices as tags, a table to edit standard sizes and the model pattern, "When a choice is picked, also fill" for MOC-style dropdowns, a **Preview**, and "New format" asks "Start from a copy of...".
+- **Load / Update starting formats is safe to repeat:** it adds missing starting formats and refreshes ones nobody has edited (still version 1) as a new version; edited or admin-made formats are never touched.
+- Where the brochure and the Word formats differ, the Word formats are used: body wording (SS304, GI Powder Coated / Powder Painted, M. S. Powder Coated on the Muffle Furnace), Muffle Furnace sizes in cm, Vacuum Oven size with no unit, and the dual zone as two BOD zones. Dual zone format has capacity and inside size for each zone (four standard combinations from the brochure).
+Files: `au-marketing-api/app/work_order_format_seed.py`, `au-marketing-api/app/routers/work_order_formats.py`, `components/settings/WorkOrderFormatsSettings.tsx`, `pages/OrderJobPage.tsx`, `lib/job-spec.ts`, `lib/marketing-api.ts`, `src/test/job-spec.test.ts`
+
+### Rev 19 — 2026-12-15 (v1.5.9) — [Revision]
+- **Work order formats (Settings -> Work Order Formats, admin only).** Each equipment has its own standard work order format, kept in the database, not in code. A format holds the lines to show (text, number, dropdown, Yes/No, with "show only if", e.g. HMI only for PLC based), the usual values, which lines must be filled, the documentation lines (with {codes} such as {validation_hours} and {probes} filled from the job), the special instruction lines and the sign-off names. Admins can add, edit, copy and remove formats. **Load starting formats** fills the list once, from the 16 AP Word formats (only works while no format exists, so it can never overwrite edits). Customer-specific values (capacity, sizes, tray quantity and size) are left empty and required; the usual ones (temperature range, accuracy, MOC, body, controller, tray type, documentation text) come pre-filled.
+- **Saving a change adds a new version.** A job keeps the exact version it was filled with, so old work orders print as they did.
+- **Job details page now builds itself from the job's format** (the one named like the equipment; if several fit, e.g. Hot Air Oven PLC / NPLC, the user picks, and it can be switched). It replaces the earlier fixed form (size, trays, MOC, accessories, QA). Autosave, copy-from-another-job and the missing-fields bar stay. Whether a job is "filled" is stored with its details, so the order page shows the status without loading formats.
+- **Print follows the standard Word layout:** date, work order no, job no, equipment no, delivery date, the sections as tables, documentation, special instruction and the sign-off block.
+- New table `work_order_formats` (run `alembic revision --autogenerate` + `upgrade head`); new routes under `/api/work-order-formats` (restart `marketing_api`). Reading needs `marketing.view_lead`; changing needs `marketing.admin`. No change to the job table (the format id is saved inside the job's details).
+Files: `au-marketing-api/app/models.py`, `au-marketing-api/app/routers/work_order_formats.py`, `au-marketing-api/app/work_order_format_seed.py`, `au-marketing-api/app/main.py`, `components/settings/WorkOrderFormatsSettings.tsx`, `pages/SettingsPage.tsx`, `pages/OrderJobPage.tsx`, `lib/job-spec.ts`, `lib/job-spec-print.ts`, `lib/marketing-api.ts`, `components/orders/OrderSetupCard.tsx`, `src/test/job-spec.test.ts`
+
+### Rev 18 — 2026-12-15 (v1.5.9) — [Revision]
+- **Work order box calmer:** each job is now one clickable row (job number, equipment, a small coloured status "Fill details / Details incomplete / Details filled", an arrow) instead of a chip, a status pill and a button. The add-equipment row has no label and the Add job button only appears after you pick equipment, together with the next job number. The top "Create work order" button is now an outline button.
+- **Unfilled jobs stand out:** a job with no details shows an amber "Details not filled" badge, a tinted row and a solid blue **Fill details** button; a started one shows "Details incomplete" with a **Continue** button; a finished one shows a green "Details filled" badge and a quiet **Open**.
+Files: `components/orders/OrderSetupCard.tsx`
+
+### Rev 17 — 2026-12-15 (v1.5.9) — [Revision]
+- **Order page, one step at a time:** a new "Order progress" bar (the same Terms, Drawing, Advance, Work order, Jobs pipes as the Orders list) sits under the order summary, with "Next: <step>". It updates live as work orders and jobs are created.
+- **Finished steps fold away:** approved Order terms collapse to one line ("Approved, 5% discount, 8 weeks, Aureole scope") with Show / Hide details; once a work order exists, the drawing and advance answers fold to one line with "Show files and details". The step you are on stays open.
+- No backend change, no migration.
+Files: `pages/OrderFormPage.tsx`, `components/orders/OrderTermsCard.tsx`, `components/orders/OrderSetupCard.tsx`
+
+### Rev 16 — 2026-12-15 (v1.5.9) — [Revision]
+- **Order terms: Save, then view, then Edit.** The form had no Save, so it stayed open for editing until sent. Now: fill the terms and click **Save** (a draft, nothing is sent), the card turns into a read-only summary, **Edit** (pencil, top right) reopens the form, and **Send for approval** is a separate step from the summary. Cancel while editing drops unsaved changes. Pending/approved terms stay locked as before.
+- New `PUT /api/orders/{id}/terms` (saves the terms without changing the approval status, audit-logged). No migration.
+Files: `components/orders/OrderTermsCard.tsx`, `lib/marketing-api.ts`, `au-marketing-api/app/routers/orders.py`
+
+### Rev 15 — 2026-12-15 (v1.5.9) — [Revision]
+- **Order setup, work order section simplified:** "Create work order" now lets you tick AP, APEQ or both (each gets its own work order number). The series is picked automatically (AP gets the AP series, APEQ the APEQ one) and the next number is shown straight away, with a "Change series" link; the Generate button is gone. The series box no longer runs under other buttons.
+- **Adding a job:** pick the equipment, the matching job series is chosen automatically from its type and the next job number is shown; one Add job click. "Change series" only if needed.
+- **All-or-nothing save:** creating one or both work orders is one database transaction (numbers and rows together), so a failure uses up no number and leaves nothing half-made. Adding a job was already one transaction.
+- **Job details autosave:** details now save by themselves 1.5 s after the last change (status shows Saving / Saved at hh:mm / Unsaved), so refreshing no longer loses what was typed. "Save now" is still there.
+- API change: `POST /api/orders/{id}/work-orders` now takes `items: [{company, series_code}]`. No migration.
+Files: `components/orders/OrderSetupCard.tsx`, `pages/OrderJobPage.tsx`, `lib/marketing-api.ts`, `au-marketing-api/app/routers/order_setup.py`
+
+### Rev 14 — 2026-12-15 (v1.5.9) — [Revision]
+- **New Order page made clearer (befui):** arriving from a won lead now shows that lead as a summary card (number, customer, company, won date, closed value) with a "Change lead" link instead of an open dropdown; with no lead it shows a searchable "Won lead" picker with a note that only Won leads are listed. Three numbered steps: lead, order value, order number.
+- **Order value:** pre-filled from the lead's won value (it was staying blank when arriving from a lead). Leave it as is, or change it only if the order value differs; if the box is cleared the lead's value is used. Only when the lead has no value (e.g. reset after an order was deleted) must a value be typed, and Create Order stays disabled until then. A changed value is also saved back on the lead for the target. Form now uses the full page width.
+- **Number series:** befui dropdown with plain names; first option reads "Default series: <name>"; shows "Next order number: ..." (a preview that uses nothing up) and a note that the number is fixed on Create.
+- **Back to Orders** is now a clear outline button at the top left.
+- New read-only endpoint `GET /api/orders/new-order/series-preview` (no migration).
+Files: `pages/OrderFormPage.tsx`, `lib/marketing-api.ts`, `au-marketing-api/app/routers/orders.py`
+
+### Rev 13 — 2026-12-15 (v1.5.9) — [Revision]
+- **Job details form for each work order job:** every job (equipment) under a work order now has a "Fill details" page. Size (standard or odd, with dimensions), trays (standard + extra), MOC, control system (PLC AB with HMI make/size, or Eva-t / Eva-t Pro, which hide the HMI), the five optional accessories, and the QA block (DQ / IQ / OQ, PQ protocol, probes 8/12/14/16, 1 hr calibration, 24/48/72 hr validation, third-party certificates). Toggles instead of dropdowns for short choices, a "copy from another job" picker, and a bar showing what is still to fill. The job number is already locked and never changes here.
+- **Print work order:** the filled details go into a printable work order (Save as PDF) with the company, customer, WO number, job number and a Service block repeating the PQ details. Standard lines (accuracy, uniformity) and the standard-size table are empty placeholders in `lib/job-spec.ts` until the final values are supplied.
+- The order's Work orders list shows "Not filled yet / Details incomplete / Details filled" and a Fill details button per job. No migration (the `spec` column already existed).
+Files: `pages/OrderJobPage.tsx`, `lib/job-spec.ts`, `lib/job-spec-print.ts`, `components/orders/OrderSetupCard.tsx`, `lib/marketing-api.ts`, `App.tsx`, `public/work-order-logo.png`, `src/test/job-spec.test.ts`, `au-marketing-api/app/routers/order_setup.py`
 
 ### Rev 12 — 2026-12-11 (v1.5.8) — [Revision]
 - **Screen-size scaling (all pages):** the whole UI now scales with the screen — about 12% smaller at 1280px and below, 6% smaller up to 1500px, 6% larger from 1920px, 15% larger from 2400px (`index.html`, via `--ui-scale`; all rem-based sizes follow). Helps old/low-resolution laptops and 125–150% Windows zoom.

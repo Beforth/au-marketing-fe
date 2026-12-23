@@ -5,6 +5,62 @@ Format: `[Date] — Category: Description`
 
 ---
 
+## [2026-12-23] — Work order approval, delete and form updates (v1.6.0)
+
+### 🖥️ Frontend
+
+#### Work orders — approval
+- A work order can be **sent for approval** once all its jobs and the options and packaging are saved. It shows whose turn it is, for example "Level 1 of 2".
+- The approver can **Approve** or **Send back** with a reason. After a send back, the jobs can be corrected and the work order sent again.
+- While a work order is waiting for approval or approved, it is locked: no new jobs and no changes to saved jobs. It can still be printed.
+
+#### Work orders — delete
+- A job or a whole work order can be deleted by people with the delete permission, after a confirmation. This is not possible while it is waiting for approval or approved. Deleted numbers are not used again.
+
+#### Work orders — form updates
+- **Humidity sensor make:** "Rotronic" and "Hygroflex" are now one choice, "Rotronic Hygroflex".
+- **S.G. system** is no longer asked on humidity chambers.
+- **Compressor make** starts as "Emerson", can be changed, and shows only when there is a standby refrigeration system.
+- **Wooden box package** is now one dropdown for the type (rubber or pine wood, crate or full box) and one quantity.
+- **Standby sensor make** is removed.
+
+### ⚙️ Backend (API)
+- Work order approval follows the approval template set in HRMS and notifies the approver.
+- Work orders have their own permissions to view, create, fill, edit and delete, and to manage formats. People with the earlier lead permissions keep the access they had, except for deleting, which needs the new permission.
+- Deleting a job or work order is recorded in the activity log.
+
+---
+
+## [2026-12-16] — Work order formats, job details and clearer order pages (v1.5.9)
+
+### 🖥️ Frontend
+
+#### Work orders — job details
+- Every job has its own **details page** in numbered steps: Job, Production, QC, Third party sensor calibration certificates and PQ protocol. A progress bar shows how much is filled.
+- Picking a **standard size** fills the capacity, sizes and trays. **Odd size** lets you type them. Picking the model fills the inner and outer body.
+- Details save by themselves while you fill them. The first **Save** makes Rev 00 and locks the page. **Edit** and save again makes Rev 01, Rev 02 and so on, and **History** keeps every revision.
+- **Delivery date** and **FAT** are set once on the work order and shown on every job.
+- **Options and packaging** is asked once for the whole work order, after all its jobs are saved.
+- Work orders **print** in the same layout as the Word work orders.
+- New equipment: **Photostability cum Humidity Chamber**.
+
+#### Settings — Work Order Formats
+- A new **Work Order Formats** tab holds the standard work order of each equipment. Admins can change the lines, usual values, standard sizes and documentation text.
+- Each change makes a new version. Saved jobs keep the version they were filled with.
+- Settings tabs are coloured, and the Profile tab is tidier.
+
+#### Orders — clearer order page
+- An **Order progress** bar shows the steps and what comes next. Finished steps fold away.
+- **Order terms** can be saved as a draft, viewed and edited before they are sent for approval.
+- The **New Order** page shows the won lead, fills in its value and shows the next order number before you create the order.
+- Work orders for Aureole Pharmatech and Aureole Process Equipment can be created together, and the numbering series is picked automatically.
+
+### ⚙️ Backend (API)
+- Work order formats, job revisions, work order options and the order number preview are available through new endpoints.
+- Creating work orders is all or nothing, so a failure does not use up a number.
+
+---
+
 ## [2026-12-11] — Order terms and setup, orders pipeline, work orders and jobs, screen scaling (v1.5.8)
 
 ### 🖥️ Frontend

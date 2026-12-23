@@ -3,7 +3,7 @@
  * Editable until sent; locked while pending/approved; the creator can edit and resend after a send-back.
  */
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, ClipboardCheck, Send, Truck, Undo2, UserRound } from 'lucide-react';
+import { CheckCircle2, ChevronDown, ChevronUp, ClipboardCheck, Pencil, Save, Send, Truck, Undo2, UserRound } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { Card } from '../ui/Card';
 import { Input } from '../befui/adapters';
@@ -42,15 +42,24 @@ export const OrderTermsCard: React.FC<{ order: Order; onChange: (o: Order) => vo
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
 
-  // Fill the form from the saved terms whenever the order reloads.
-  useEffect(() => {
+  // Saved terms show as a read-only summary; Edit opens the form, Save writes it back and returns to the summary.
+  const saved = order.terms_discount_percent != null && order.terms_delivery_value != null && !!order.terms_transport && !!order.terms_payment_split;
+  const [editing, setEditing] = useState(false);
+  // Once approved, the card folds to one line (this step is done); Show details unfolds it.
+  const [open, setOpen] = useState(status !== 'approved');
+  useEffect(() => { setOpen(status !== 'approved'); }, [status]);
+  const showSummary = locked || (saved && !editing);
+
+  const fill = () => {
     setDiscount(order.terms_discount_percent != null ? String(order.terms_discount_percent) : '');
     setDeliveryValue(order.terms_delivery_value != null ? String(order.terms_delivery_value) : '');
     setTransport((order.terms_transport as 'aureole' | 'client') || '');
     setSplit(Object.fromEntries(PAYMENT_OPTIONS.map((o) => [o.value, order.terms_payment_split?.[o.value] != null ? String(order.terms_payment_split[o.value]) : ''])));
     setNote(order.terms_note || '');
     setComment('');
-  }, [order]);
+  };
+  // Fill the form from the saved terms whenever the order reloads.
+  useEffect(() => { fill(); setEditing(false); }, [order]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chain = order.terms_approval_chain ?? [];
   const step = status === 'pending' ? chain[order.terms_current_level ?? 0] : undefined;
@@ -78,45 +87,75 @@ export const OrderTermsCard: React.FC<{ order: Order; onChange: (o: Order) => vo
     }
   };
 
-  const send = () => run(() => marketingAPI.submitOrderTerms(order.id, {
+  const payload = () => ({
     terms_discount_percent: discountNum,
     terms_delivery_value: Number(deliveryValue),
-    terms_delivery_unit: 'weeks',
+    terms_delivery_unit: 'weeks' as const,
     terms_transport: transport as 'aureole' | 'client',
     terms_payment_split: Object.fromEntries(PAYMENT_OPTIONS.map((o) => [o.value, Number(split[o.value]) || 0])),
     terms_note: note.trim() || undefined,
-  }), 'Sent for approval');
+  });
+  const saveDraft = () => run(() => marketingAPI.saveOrderTerms(order.id, payload()), 'Order terms saved');
+  const send = () => run(() => marketingAPI.submitOrderTerms(order.id, payload()), 'Sent for approval');
 
   const badge = status ? STATUS_BADGE[status] : null;
 
   return (
     <Card className="mb-6">
-      <div className="mb-5 flex flex-wrap items-center gap-3">
+      <div className={cn('flex flex-wrap items-center gap-3', open && 'mb-5')}>
         <span className="grid size-10 place-items-center rounded-full bg-bf-primary-soft text-bf-primary"><ClipboardCheck size={20} /></span>
         <div className="min-w-0 flex-1">
           <h3 className="text-xl font-bold text-slate-800">Order terms</h3>
-          <p className="text-[15px] leading-6 text-slate-600">Fill these in, then send them for approval.</p>
+          <p className="text-[15px] leading-6 text-slate-600">{
+            status === 'approved' ? (open ? 'Approved. These terms are locked.' : `Approved · ${Number(order.terms_discount_percent ?? 0)}% discount · ${order.terms_delivery_value ?? '—'} weeks · ${order.terms_transport === 'aureole' ? 'Aureole scope' : 'Client scope'}`)
+            : status === 'pending' ? 'Waiting for approval. These terms are locked.'
+            : status === 'sent_back' && showSummary ? 'Sent back. Edit the terms and send them again.'
+            : showSummary ? 'Saved, but not sent for approval yet.'
+            : 'Fill these in and save. Then send them for approval.'}</p>
         </div>
+        {showSummary && !locked && canEdit && <BefButton variant="outline" size="sm" onClick={() => setEditing(true)}><Pencil /> Edit</BefButton>}
+        {status === 'approved' && <BefButton variant="ghost" size="sm" onClick={() => setOpen((o) => !o)}>{open ? <><ChevronUp /> Hide details</> : <><ChevronDown /> Show details</>}</BefButton>}
+        {!status && saved && <BefBadge variant="default" dot>Draft · not sent</BefBadge>}
         {badge && <BefBadge variant={badge.variant} dot>{badge.label}{status === 'pending' && step ? ` · ${step.approver_name || step.approver_username} (level ${(order.terms_current_level ?? 0) + 1} of ${chain.length})` : ''}</BefBadge>}
       </div>
 
-      {locked ? (
-        <dl className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-3">
-          {[
-            ['Discount given', `${order.terms_discount_percent ?? 0}%`],
-            ['Delivery timeline', `${order.terms_delivery_value ?? '—'} weeks`],
-            ['Transportation', order.terms_transport === 'aureole' ? 'Aureole scope' : 'Client scope'],
-          ].map(([k, v]) => (
-            <div key={k}><dt className="text-sm text-slate-600">{k}</dt><dd className="text-base font-medium text-slate-900">{v}</dd></div>
-          ))}
-          <div className="sm:col-span-3">
-            <dt className="text-sm text-slate-600">Payment terms</dt>
-            <dd className="mt-1 flex flex-wrap gap-2">
-              {PAYMENT_OPTIONS.map((o) => <BefBadge key={o.value} variant="default">{o.label}: {order.terms_payment_split?.[o.value] ?? 0}%{orderValue > 0 ? ` · ${money((orderValue * (order.terms_payment_split?.[o.value] ?? 0)) / 100)}` : ''}</BefBadge>)}
-            </dd>
+      {open && (<>
+      {showSummary ? (
+        <div className="grid gap-4">
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {[
+              ['Discount given', `${Number(order.terms_discount_percent ?? 0)}%`],
+              ['Delivery timeline', `${order.terms_delivery_value ?? '—'} weeks`],
+              ['Transportation', order.terms_transport === 'aureole' ? 'Aureole scope' : 'Client scope'],
+            ].map(([k, v]) => (
+              <div key={k} className="rounded-bf-lg border border-bf-border bg-bf-secondary/40 px-4 py-3">
+                <dt className="text-xs font-medium uppercase tracking-wide text-slate-500">{k}</dt>
+                <dd className="mt-0.5 text-lg font-semibold text-slate-900">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <div>
+            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">Payment terms</p>
+            <div className="flex flex-wrap gap-2">
+              {PAYMENT_OPTIONS.filter((o) => Number(order.terms_payment_split?.[o.value] ?? 0) > 0).map((o) => {
+                const pct = Number(order.terms_payment_split?.[o.value] ?? 0);
+                return (
+                  <span key={o.value} className="inline-flex items-center gap-2 rounded-bf-md border border-bf-border px-3 py-1.5 text-sm">
+                    <span className="text-slate-600">{o.label}</span>
+                    <b className="text-slate-900">{pct}%</b>
+                    {orderValue > 0 && <span className="text-slate-600">{money((orderValue * pct) / 100)}</span>}
+                  </span>
+                );
+              })}
+            </div>
           </div>
-          <div className="sm:col-span-3"><dt className="text-sm text-slate-600">Special note</dt><dd className="whitespace-pre-wrap text-base text-slate-900">{order.terms_note || '—'}</dd></div>
-        </dl>
+          {order.terms_note && (
+            <div>
+              <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-500">Special note</p>
+              <p className="whitespace-pre-wrap text-[15px] text-slate-900">{order.terms_note}</p>
+            </div>
+          )}
+        </div>
       ) : (
         <div className="divide-y divide-slate-200 [&_input]:[appearance:textfield] [&_input::-webkit-inner-spin-button]:appearance-none [&_input::-webkit-outer-spin-button]:appearance-none">
           {/* Row 1: discount | delivery | transportation */}
@@ -172,8 +211,18 @@ export const OrderTermsCard: React.FC<{ order: Order; onChange: (o: Order) => vo
 
       {!locked && canEdit && (
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <BefButton onClick={send} disabled={busy || missing.length > 0} loading={busy}><Send /> {status === 'sent_back' ? 'Send again for approval' : 'Send for approval'}</BefButton>
-          {missing.length > 0 && <span className="text-sm text-slate-600">Still needed: {missing.join(', ')}</span>}
+          {showSummary ? (
+            <>
+              <BefButton onClick={send} disabled={busy} loading={busy}><Send /> {status === 'sent_back' ? 'Send again for approval' : 'Send for approval'}</BefButton>
+              <span className="text-sm text-slate-600">Check the terms, then send them. Use Edit to change anything.</span>
+            </>
+          ) : (
+            <>
+              <BefButton onClick={saveDraft} disabled={busy || missing.length > 0} loading={busy}><Save /> Save</BefButton>
+              {saved && <BefButton variant="ghost" disabled={busy} onClick={() => { fill(); setEditing(false); }}>Cancel</BefButton>}
+              {missing.length > 0 ? <span className="text-sm text-slate-600">Still needed: {missing.join(', ')}</span> : <span className="text-sm text-slate-600">Save first. You can send for approval after saving.</span>}
+            </>
+          )}
         </div>
       )}
 
@@ -201,6 +250,7 @@ export const OrderTermsCard: React.FC<{ order: Order; onChange: (o: Order) => vo
           ))}
         </ul>
       )}
+      </>)}
     </Card>
   );
 };

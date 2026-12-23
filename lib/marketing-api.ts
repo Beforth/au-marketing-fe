@@ -590,9 +590,24 @@ export interface Order {
   terms_history?: { action: 'submitted' | 'approved' | 'sent_back'; level?: number | null; by_name?: string; by_username?: string; comment?: string | null; at: string }[];
 }
 
+export type WoFieldType = 'text' | 'number' | 'select' | 'yesno';
+export interface WoFormatField { key: string; label: string; type: WoFieldType; default?: string | number | boolean; options?: string[]; show_if?: { key: string; equals: string | number | boolean | null }; required?: boolean; unit?: string; fills?: Record<string, Record<string, string>> }
+export interface WoFormatSection { title: string; fields: WoFormatField[]; scope?: 'work_order' } // scope work_order: asked once for the whole work order (Options and packaging), not on each job
+export interface WoFormatSignoff { role: string; name: string; title: string }
+export interface WoFormatSize { label: string; code: string; values: Record<string, string | number> }
+/** The page grid of the printed work order: a cell's text may hold {line_code} slots that show the job's value. */
+export interface WoLayoutCell { span: number; text: string }
+export type WoLayoutRow = { k: 'head'; text: string } | { k: 'banner'; text: string } | { k: 'cells'; cells: WoLayoutCell[] } | { k: 'list'; title: string; source: 'documentation' | 'instructions' };
+export interface WoLayout { cols: number; widths?: number[]; rows: WoLayoutRow[] }
+export interface WoFormatDefinition { sections: WoFormatSection[]; documentation: string[]; instructions: string[]; signoff: WoFormatSignoff[]; sizes?: { keys: string[]; rows: WoFormatSize[] }; model_template?: string; layout?: WoLayout }
+export interface WorkOrderFormat { id: number; root_id: number; version: number; is_current: boolean; is_active: boolean; company: 'ap' | 'apeq'; name: string; equipment: string; definition: WoFormatDefinition; created_by?: string | null; created_at: string }
+export interface WorkOrderFormatInput { company: 'ap' | 'apeq'; name: string; equipment: string; definition: WoFormatDefinition }
+
 export interface OrderSetupFile { id: number; kind: string; file_name: string; file_size?: number | null; uploaded_by?: string | null; created_at: string }
-export interface OrderSetupJob { id: number; kind: string; equipment: string; job_number: string; created_by?: string | null; created_at: string }
-export interface OrderSetupWorkOrder { id: number; company: 'ap' | 'apeq'; wo_number: string; created_by?: string | null; created_at: string; jobs: OrderSetupJob[] }
+export interface OrderSetupJob { id: number; kind: string; equipment: string; job_number: string; spec?: Record<string, string | number | boolean | null>; revision?: number | null; created_by?: string | null; created_at: string }
+export interface JobRevision { revision: number; spec: Record<string, string | number | boolean | null>; changed: string[]; saved_by?: string | null; saved_at: string }
+export interface WoApprovalEntry { action: 'submitted' | 'approved' | 'sent_back'; level?: number | null; by_name?: string; by_username?: string; comment?: string | null; at: string }
+export interface OrderSetupWorkOrder { id: number; company: 'ap' | 'apeq'; wo_number: string; delivery_date?: string | null; fat?: string | null; options?: Record<string, string | number | boolean | null> | null; options_needed?: boolean; approval_status?: 'pending' | 'approved' | 'sent_back' | null; approval_template?: string | null; approval_chain?: { level: number; approver_username?: string; approver_name?: string }[]; approval_level?: number; approval_history?: WoApprovalEntry[]; created_by?: string | null; created_at: string; jobs: OrderSetupJob[] }
 export interface OrderSetup {
   open: boolean;
   drawing_approved: boolean | null;
@@ -1573,6 +1588,11 @@ class MarketingAPIService {
     return apiClient.put<Order>(`/api/orders/${id}`, data);
   }
 
+  /** Save the terms as a draft; does not send them for approval. */
+  async saveOrderTerms(id: number, data: OrderTermsInput): Promise<Order> {
+    return apiClient.put<Order>(`/api/orders/${id}/terms`, data);
+  }
+
   async submitOrderTerms(id: number, data: OrderTermsInput): Promise<Order> {
     return apiClient.post<Order>(`/api/orders/${id}/terms/submit`, data);
   }
@@ -1613,16 +1633,103 @@ class MarketingAPIService {
     URL.revokeObjectURL(url);
   }
 
+  /** Next number the NEW order would get (empty code = the default series). Uses nothing up. */
+  async previewNewOrderSeries(code: string, leadId?: number): Promise<{ code: string | null; name: string | null; value: string | null }> {
+    const q = new URLSearchParams({ code });
+    if (leadId) q.set('lead_id', String(leadId));
+    return apiClient.get(`/api/orders/new-order/series-preview?${q.toString()}`);
+  }
+
   async previewOrderSeries(id: number, code: string): Promise<{ value: string }> {
     return apiClient.get<{ value: string }>(`/api/orders/${id}/series-preview?code=${encodeURIComponent(code)}`);
   }
 
-  async createProductionWorkOrder(id: number, company: 'ap' | 'apeq', series_code: string): Promise<OrderSetup> {
-    return apiClient.post<OrderSetup>(`/api/orders/${id}/work-orders`, { company, series_code });
+  /** Creates one or both work orders in a single all-or-nothing save. */
+  async createProductionWorkOrder(id: number, items: { company: 'ap' | 'apeq'; series_code: string; delivery_date: string; fat: string }[]): Promise<OrderSetup> {
+    return apiClient.post<OrderSetup>(`/api/orders/${id}/work-orders`, { items });
+  }
+
+  /** Only for work orders made before delivery date / FAT were asked at creation: sets them once (then locked). */
+  async setWorkOrderDelivery(id: number, woId: number, data: { delivery_date: string; fat: string }): Promise<OrderSetup> {
+    return apiClient.put<OrderSetup>(`/api/orders/${id}/work-orders/${woId}/delivery`, data);
+  }
+
+  /** Approval of a whole work order (HRMS template "production_work_order"): send, then each approver approves or sends it back with a reason. */
+  async sendProductionWorkOrderForApproval(id: number, woId: number): Promise<OrderSetup> {
+    return apiClient.post<OrderSetup>(`/api/orders/${id}/work-orders/${woId}/approval/send`, {});
+  }
+
+  async approveProductionWorkOrder(id: number, woId: number, comment?: string): Promise<OrderSetup> {
+    return apiClient.post<OrderSetup>(`/api/orders/${id}/work-orders/${woId}/approval/approve`, { comment });
+  }
+
+  async sendBackProductionWorkOrder(id: number, woId: number, comment: string): Promise<OrderSetup> {
+    return apiClient.post<OrderSetup>(`/api/orders/${id}/work-orders/${woId}/approval/send-back`, { comment });
+  }
+
+  /** Last step of a work order (hooter, GSM, URS, packaging...): asked once for the whole work order, after every job is saved. Locked once saved. */
+  async saveWorkOrderOptions(id: number, woId: number, options: Record<string, string | number | boolean | null>): Promise<OrderSetup> {
+    return apiClient.put<OrderSetup>(`/api/orders/${id}/work-orders/${woId}/options`, { options });
   }
 
   async addProductionJob(id: number, woId: number, data: { kind: string; equipment?: string; series_code: string }): Promise<OrderSetup> {
     return apiClient.post<OrderSetup>(`/api/orders/${id}/work-orders/${woId}/jobs`, data);
+  }
+
+  async saveJobSpec(id: number, woId: number, jobId: number, spec: Record<string, string | number | boolean | null>): Promise<OrderSetup> {
+    return apiClient.put<OrderSetup>(`/api/orders/${id}/work-orders/${woId}/jobs/${jobId}`, { spec });
+  }
+
+  /** First Save of a job: stores its details as Rev 00 and locks it. */
+  async issueJobSpec(id: number, woId: number, jobId: number, spec: Record<string, string | number | boolean | null>): Promise<OrderSetup> {
+    return apiClient.post<OrderSetup>(`/api/orders/${id}/work-orders/${woId}/jobs/${jobId}/issue`, { spec });
+  }
+
+  /** Saves changes to a saved job as the next revision. */
+  async reviseJobSpec(id: number, woId: number, jobId: number, spec: Record<string, string | number | boolean | null>): Promise<OrderSetup> {
+    return apiClient.post<OrderSetup>(`/api/orders/${id}/work-orders/${woId}/jobs/${jobId}/revise`, { spec });
+  }
+
+  /** Deletes one job (and its saved revisions). The job number is not reused. */
+  async deleteProductionJob(id: number, woId: number, jobId: number): Promise<OrderSetup> {
+    return apiClient.delete<OrderSetup>(`/api/orders/${id}/work-orders/${woId}/jobs/${jobId}`);
+  }
+
+  /** Deletes a whole work order with all its jobs. Numbers are not reused. */
+  async deleteProductionWorkOrder(id: number, woId: number): Promise<OrderSetup> {
+    return apiClient.delete<OrderSetup>(`/api/orders/${id}/work-orders/${woId}`);
+  }
+
+  async listJobRevisions(id: number, woId: number, jobId: number): Promise<JobRevision[]> {
+    return apiClient.get<JobRevision[]>(`/api/orders/${id}/work-orders/${woId}/jobs/${jobId}/revisions`);
+  }
+
+  async listWorkOrderFormats(company?: string): Promise<WorkOrderFormat[]> {
+    return apiClient.get<WorkOrderFormat[]>(`/api/work-order-formats${company ? `?company=${company}` : ''}`);
+  }
+
+  async listWorkOrderEquipment(company: string): Promise<string[]> {
+    return apiClient.get<string[]>(`/api/work-order-formats/equipment?company=${company}`);
+  }
+
+  async getWorkOrderFormat(id: number): Promise<WorkOrderFormat> {
+    return apiClient.get<WorkOrderFormat>(`/api/work-order-formats/${id}`);
+  }
+
+  async createWorkOrderFormat(data: WorkOrderFormatInput): Promise<WorkOrderFormat> {
+    return apiClient.post<WorkOrderFormat>('/api/work-order-formats', data);
+  }
+
+  async updateWorkOrderFormat(id: number, data: WorkOrderFormatInput): Promise<WorkOrderFormat> {
+    return apiClient.put<WorkOrderFormat>(`/api/work-order-formats/${id}`, data);
+  }
+
+  async removeWorkOrderFormat(id: number): Promise<void> {
+    return apiClient.delete<void>(`/api/work-order-formats/${id}`);
+  }
+
+  async loadStartingWorkOrderFormats(): Promise<{ added: number; updated: number; formats: WorkOrderFormat[] }> {
+    return apiClient.post<{ added: number; updated: number; formats: WorkOrderFormat[] }>('/api/work-order-formats/seed', {});
   }
 
   async deleteOrder(id: number): Promise<void> {
