@@ -1,3 +1,4 @@
+import { Input } from '../befui/adapters';
 import React, { useState } from 'react';
 import { CalendarCheck, CalendarClock, ExternalLink, Phone } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -172,13 +173,7 @@ export const FollowUpsDueList: React.FC<FollowUpsDueListProps> = ({ followUps: f
           </div>
         }
       >
-        <label className="block text-xs font-semibold text-slate-700 mb-1">Next follow-up</label>
-        <input
-          type="datetime-local"
-          value={nextAt}
-          onChange={(e) => setNextAt(e.target.value)}
-          className="w-full h-10 rounded-lg border border-slate-200 px-3 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
-        />
+        <Input label="Next follow-up" type="datetime-local" value={nextAt} onChange={(e) => setNextAt(e.target.value)} />
         <p className="mt-2 text-xs text-slate-500">Sets a one-time follow-up (any repeating reminder on this lead is replaced).</p>
       </Modal>
     </>
