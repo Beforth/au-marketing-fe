@@ -13,9 +13,9 @@ export const StatStrip: React.FC<{ children: React.ReactNode }> = ({ children })
 );
 
 /** One cell of a StatStrip: coloured icon beside the label, value and an optional note. */
-export const StatCard: React.FC<{ label: React.ReactNode; icon: React.ReactNode; tone: keyof typeof TONES; loading?: boolean; children: React.ReactNode }> = ({ label, icon, tone, loading, children }) => (
+export const StatCard: React.FC<{ label: React.ReactNode; icon?: React.ReactNode; tone?: keyof typeof TONES; loading?: boolean; children: React.ReactNode }> = ({ label, icon, tone, loading, children }) => (
   <div className="flex items-center gap-3 bg-white px-4 py-3">
-    <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${TONES[tone]}`}>{icon}</span>
+    {icon && <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${TONES[tone ?? 'blue']}`}>{icon}</span>}
     <div className="min-w-0 flex-1">
       <p className="text-xs font-semibold text-slate-500">{label}</p>
       {loading ? <div className="mt-1 h-6 w-24 rounded-sm shimmer-block" /> : children}

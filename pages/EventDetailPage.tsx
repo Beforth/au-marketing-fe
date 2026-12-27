@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { StatCard, StatStrip } from '../components/ui/StatCard';
+import { DataTable } from '../components/ui/DataTable';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Edit, ArrowLeft, Save, X, Upload, FileText, Eye, Plus, Trash2, CalendarCheck, Download, FileDown } from 'lucide-react';
 import { Card } from '../components/ui/Card';
@@ -464,27 +466,27 @@ export const EventDetailPage: React.FC = () => {
       <Card>
         <div className="grid grid-cols-2 gap-6">
           <div>
-            <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Name</p>
+            <p className="text-xs font-semibold text-slate-500">Name</p>
             <p className="text-lg font-bold text-slate-900 mt-1">{event.name}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Location</p>
+            <p className="text-xs font-semibold text-slate-500">Location</p>
             <p className="text-lg font-bold text-slate-900 mt-1">{event.location}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Start Date</p>
+            <p className="text-xs font-semibold text-slate-500">Start Date</p>
             <p className="text-sm font-medium text-slate-700 mt-1">{new Date(event.start_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">End Date</p>
+            <p className="text-xs font-semibold text-slate-500">End Date</p>
             <p className="text-sm font-medium text-slate-700 mt-1">{new Date(event.end_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Type</p>
+            <p className="text-xs font-semibold text-slate-500">Type</p>
             <Badge variant={event.type === 'exhibition' ? 'success' : 'default'} className="mt-1">{EVENT_TYPE_LABEL[event.type]}</Badge>
           </div>
           <div>
-            <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Status</p>
+            <p className="text-xs font-semibold text-slate-500">Status</p>
             <Badge variant={event.status === 'active' ? 'success' : 'default'} className="mt-1">{event.status === 'active' ? 'Active' : 'Ended'}</Badge>
           </div>
         </div>
@@ -1492,58 +1494,39 @@ export const EventDetailPage: React.FC = () => {
           </p>
         ) : (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Leads</p>
-                <p className="text-xl font-bold text-slate-800 mt-1">{attribution.leads_count}</p>
-                <p className="text-[11px] text-slate-400 mt-0.5">{attribution.open_count} open · {attribution.won_count} won · {attribution.lost_count} lost</p>
-              </div>
-              <div className="p-3 bg-blue-50 rounded-xl border border-blue-100">
-                <p className="text-xs text-blue-600 font-semibold uppercase tracking-wider">Open Pipeline</p>
-                <p className="text-xl font-bold text-blue-700 mt-1">₹{attribution.pipeline_value.toLocaleString('en-IN')}</p>
-              </div>
-              <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-100">
-                <p className="text-xs text-emerald-600 font-semibold uppercase tracking-wider">Won Value</p>
-                <p className="text-xl font-bold text-emerald-700 mt-1">₹{attribution.won_value.toLocaleString('en-IN')}</p>
-              </div>
-              <div className="p-3 bg-amber-50 rounded-xl border border-amber-100">
-                <p className="text-xs text-amber-600 font-semibold uppercase tracking-wider">Return vs Spend</p>
-                <p className="text-xl font-bold text-amber-700 mt-1">
+            <StatStrip>
+              <StatCard label="Leads">
+                <p className="text-xl font-bold text-slate-800">{attribution.leads_count}</p>
+                <p className="text-[11px] text-slate-400">{attribution.open_count} open · {attribution.won_count} won · {attribution.lost_count} lost</p>
+              </StatCard>
+              <StatCard label="Open Pipeline">
+                <p className="text-xl font-bold text-blue-700">₹{attribution.pipeline_value.toLocaleString('en-IN')}</p>
+              </StatCard>
+              <StatCard label="Won Value">
+                <p className="text-xl font-bold text-emerald-700">₹{attribution.won_value.toLocaleString('en-IN')}</p>
+              </StatCard>
+              <StatCard label="Return vs Spend">
+                <p className="text-xl font-bold text-amber-700">
                   {(totalSpent || event.total_spent || 0) > 0
                     ? `${(attribution.won_value / (totalSpent || event.total_spent || 1)).toFixed(1)}x`
                     : '—'}
                 </p>
-              </div>
-            </div>
+              </StatCard>
+            </StatStrip>
 
-            <div className="overflow-hidden border border-slate-200 rounded-xl mt-3">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-slate-50">
-                    <th className="text-left px-4 py-2 font-semibold text-slate-600">Lead</th>
-                    <th className="text-left px-4 py-2 font-semibold text-slate-600">Status</th>
-                    <th className="text-right px-4 py-2 font-semibold text-slate-600">Potential</th>
-                    <th className="text-right px-4 py-2 font-semibold text-slate-600">Won</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {attribution.leads.map((l) => (
-                    <tr key={l.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => navigate(`/leads/${l.id}/edit`)}>
-                      <td className="px-4 py-2 text-slate-700">
-                        {l.contact_name || l.company_name || `Lead #${l.id}`}
-                        {l.series && <span className="text-xs text-slate-400 ml-1">{l.series}</span>}
-                      </td>
-                      <td className="px-4 py-2">
-                        {l.is_won ? <Badge variant="success" className="text-[10px]">Won</Badge>
-                          : l.is_lost ? <Badge variant="error" className="text-[10px]">Lost</Badge>
-                          : <span className="text-xs text-slate-500">{l.status || 'Open'}</span>}
-                      </td>
-                      <td className="px-4 py-2 text-right text-slate-700">₹{(l.potential_value || 0).toLocaleString('en-IN')}</td>
-                      <td className="px-4 py-2 text-right text-slate-700">{l.closed_value ? `₹${l.closed_value.toLocaleString('en-IN')}` : '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="overflow-hidden border border-slate-200 rounded-xl">
+              <DataTable<(typeof attribution.leads)[number]>
+                data={attribution.leads}
+                rowKey={(l) => l.id}
+                onRowClick={(l) => navigate(`/leads/${l.id}/edit`)}
+                dense
+                columns={[
+                  { key: 'lead', label: 'Lead', render: (l) => <>{l.contact_name || l.company_name || `Lead #${l.id}`}{l.series && <span className="text-xs text-slate-400 ml-1">{l.series}</span>}</> },
+                  { key: 'status', label: 'Status', render: (l) => l.is_won ? <Badge variant="success" className="text-[10px]">Won</Badge> : l.is_lost ? <Badge variant="error" className="text-[10px]">Lost</Badge> : <span className="text-xs text-slate-500">{l.status || 'Open'}</span> },
+                  { key: 'potential_value', label: 'Potential', align: 'right', render: (l) => `₹${(l.potential_value || 0).toLocaleString('en-IN')}` },
+                  { key: 'closed_value', label: 'Won', align: 'right', render: (l) => l.closed_value ? `₹${l.closed_value.toLocaleString('en-IN')}` : '—' },
+                ]}
+              />
             </div>
           </>
         )}

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Segmented } from '../components/befui/segmented';
 import { Link } from 'react-router-dom';
 import { Plus, Edit, Trash2, DownloadCloud, Paperclip, Download } from 'lucide-react';
 import { Card } from '../components/ui/Card';
@@ -12,7 +13,6 @@ import { DetailDrawer } from '../components/ui/DetailDrawer';
 import { Modal } from '../components/ui/Modal';
 import { PdfPreviewModal } from '../components/ui/PdfPreviewModal';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
-import { SegmentToggle } from '../components/ui/SegmentToggle';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
@@ -160,7 +160,7 @@ export const EventPriceBookPage: React.FC = () => {
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <SegmentToggle<PriceBookKind> options={KINDS} value={kind} onChange={(k) => { setKind(k); setSearch(''); }} />
+          <Segmented<PriceBookKind> options={KINDS} value={kind} onValueChange={(k) => { setKind(k); setSearch(''); }} />
           <SearchInput placeholder={hotel ? 'Search hotel, city or note...' : 'Search gift or note...'} value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} containerClassName="max-w-sm shadow-none" />
         </div>
         <Card noPadding>

@@ -71,7 +71,7 @@ Input.displayName = 'Input';
 type LegacySelectProps = React.ComponentProps<typeof LegacySelect>;
 const EMPTY = '__empty__'; // befui/Radix cannot use '' as an item value
 
-export const Select: React.FC<LegacySelectProps & { icon?: React.ReactNode }> = ({ icon, ...props }) => {
+export const Select: React.FC<LegacySelectProps & { icon?: React.ReactNode; 'aria-label'?: string }> = ({ icon, 'aria-label': ariaLabel, ...props }) => {
   const {
     options, value, onChange, placeholder = 'Select an option...', disabled, required, className, searchable = true, clearable = true,
     getSearchText, exactValueMatchWhenQueryMatches, getOptionKey, label, hint, error, containerClassName, triggerClassName,
@@ -112,7 +112,7 @@ export const Select: React.FC<LegacySelectProps & { icon?: React.ReactNode }> = 
         onValueChange={(k) => onChange(fromKey(k))}
         disabled={disabled}
       >
-        <SelectTrigger id={autoId} aria-invalid={invalid} className={cn(icon && 'ps-9', clearable && hasValue && '[&>span]:pr-6', triggerClassName)}>
+        <SelectTrigger id={autoId} aria-label={ariaLabel} aria-invalid={invalid} className={cn(icon && 'ps-9', clearable && hasValue && '[&>span]:pr-6', triggerClassName)}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>
