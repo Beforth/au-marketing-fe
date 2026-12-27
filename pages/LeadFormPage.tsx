@@ -47,6 +47,8 @@ import { PdfPreviewModal } from '../components/ui/PdfPreviewModal';
 import { DeleteButton } from '../components/ui/DeleteButton';
 import { Tooltip } from '../UI/Tooltip';
 import { ArrowLeft, ArrowRight, Clock, ChevronDown, ChevronRight, Globe, User, Building2, FileText, History, Edit2, Trash2, Paperclip, Download, Plus, Upload, X, Package, Search, Network, Info, Mail, List, Factory, MessageSquare, Eye, AlertTriangle, Sparkles, Phone, Briefcase, Megaphone, UserPlus, MapPin, Tag, UserCheck, UserCog, Hash } from 'lucide-react';
+import { Segmented } from '../components/befui/segmented';
+import { Fact, LeadHeader } from '../components/leads/LeadSummary';
 import { cn } from '../lib/utils';
 
 interface LeadFormData extends Partial<Lead> {
@@ -2156,16 +2158,37 @@ export const LeadFormPage: React.FC = () => {
         </BefAlert>
       )}
       {isEdit && (
-        <Card className="mb-4">
-          <div className="flex items-center gap-2 mb-3">
-            <List size={16} className="text-slate-600" />
-            <h3 className="text-base font-bold text-slate-800 tracking-tight border-l-2 border-blue-500/30 pl-3">Lead details</h3>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-            <div><span className="text-slate-500">Lead No.</span><br /><span className="font-medium tabular-nums">{formData.series?.trim() || '—'}</span></div>
-            <div>
-              <span className="text-slate-500">Quote No.</span><br />
-              <span className="font-medium font-mono tabular-nums">{currentLead?.quote_number?.trim() || '—'}</span>
+        <Card className="mb-4" noPadding>
+          <LeadHeader
+            name={currentLead ? leadDisplayName(currentLead) : '—'}
+            company={currentLead ? leadDisplayCompany(currentLead) || '—' : '—'}
+            status={leadStatuses.find(s => s.id === formData.status_id)?.label ?? '—'}
+            statusColor={(leadStatuses.find(s => s.id === formData.status_id) as { color?: string } | undefined)?.color}
+          >
+            {formData.potential_value != null && (
+              <div className="border-l border-slate-200 pl-4 text-right">
+                <p className="text-[11px] text-slate-500">Potential value</p>
+                <p className="text-lg font-bold tabular-nums text-slate-900">₹{Number(formData.potential_value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+              </div>
+            )}
+            {formData.closed_value != null && formData.closed_value !== undefined && (
+              <div className="border-l border-slate-200 pl-4 text-right">
+                <p className="text-[11px] text-slate-500">Closed value</p>
+                <p className="text-lg font-bold tabular-nums text-emerald-700">₹{Number(formData.closed_value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                {formData.closed_at && (
+                  <p className="text-xs text-slate-500">
+                    (closed {new Date(formData.closed_at).toLocaleDateString(undefined, { dateStyle: 'medium' })})
+                  </p>
+                )}
+              </div>
+            )}
+          </LeadHeader>
+          <div className="p-3">
+          <h3 className="sr-only">Lead details</h3>
+          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3">
+            <Fact label="Lead No."><span className="tabular-nums">{formData.series?.trim() || '—'}</span></Fact>
+            <Fact label="Quote No.">
+              <span className="font-mono tabular-nums">{currentLead?.quote_number?.trim() || '—'}</span>
               {!viewMode && canEdit && isValidId && (
                 <button
                   type="button"
@@ -2175,11 +2198,9 @@ export const LeadFormPage: React.FC = () => {
                   {currentLead?.quote_number?.trim() ? 'Change' : 'Generate'}
                 </button>
               )}
-            </div>
+            </Fact>
             {latestQuotation && (
-              <div>
-                <span className="text-slate-500">Latest quotation</span>
-                <br />
+              <Fact label="Latest quotation">
                 <span className="font-medium">{latestQuotation.att.quotation_number || '—'}</span>
                 {isValidId && (
                   <>
@@ -2232,27 +2253,11 @@ export const LeadFormPage: React.FC = () => {
                     )}
                   </>
                 )}
-              </div>
+              </Fact>
             )}
-            <div><span className="text-slate-500">Name</span><br /><span className="font-medium">{currentLead ? leadDisplayName(currentLead) : '—'}</span></div>
-            <div><span className="text-slate-500">Email</span><br /><span className="font-medium">{currentLead ? leadDisplayEmail(currentLead) || '—' : '—'}</span></div>
-            <div><span className="text-slate-500">Phone</span><br /><span className="font-medium">{currentLead ? leadDisplayPhone(currentLead) || '—' : '—'}</span></div>
-            <div><span className="text-slate-500">Company</span><br /><span className="font-medium">{currentLead ? leadDisplayCompany(currentLead) || '—' : '—'}</span></div>
-            <div><span className="text-slate-500">Status</span><br /><span className="font-medium">{leadStatuses.find(s => s.id === formData.status_id)?.label ?? '—'}</span></div>
-            <div><span className="text-slate-500">Domain · Region</span><br /><span className="font-medium">{domains.find(d => d.id === formData.domain_id)?.name ?? '—'}{formData.region_id ? ` · ${regions.find(r => r.id === formData.region_id)?.name ?? ''}` : ''}</span></div>
-            {formData.potential_value != null && <div><span className="text-slate-500">Potential value</span><br /><span className="font-medium">₹{Number(formData.potential_value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>}
-            {formData.closed_value != null && formData.closed_value !== undefined && (
-              <div>
-                <span className="text-slate-500">Closed value</span>
-                <br />
-                <span className="font-medium text-emerald-700">₹{Number(formData.closed_value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                {formData.closed_at && (
-                  <span className="text-xs text-slate-500 ml-1">
-                    (closed {new Date(formData.closed_at).toLocaleDateString(undefined, { dateStyle: 'medium' })})
-                  </span>
-                )}
-              </div>
-            )}
+            <Fact label="Email">{currentLead ? leadDisplayEmail(currentLead) || '—' : '—'}</Fact>
+            <Fact label="Phone">{currentLead ? leadDisplayPhone(currentLead) || '—' : '—'}</Fact>
+            <Fact label="Domain · Region">{domains.find(d => d.id === formData.domain_id)?.name ?? '—'}{formData.region_id ? ` · ${regions.find(r => r.id === formData.region_id)?.name ?? ''}` : ''}</Fact>
           </div>
           {!viewMode && canEdit && isValidId && quoteNumberWidgetOpen && (
             <div className="mt-3 pt-3 border-t border-slate-200 space-y-2">
@@ -2337,29 +2342,20 @@ export const LeadFormPage: React.FC = () => {
               </Button>
             </div>
           )}
+          </div>
         </Card>
       )}
 
       {isEdit && (
         <div className="flex items-center gap-2 mb-4 flex-wrap">
-          <div className="flex rounded-full border border-slate-200 p-0.5 bg-slate-100/50 shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveTab('enquiry')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${activeTab === 'enquiry' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-800'
-                }`}
-            >
-              <FileText size={16} /> Enquiry log
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('status_logs')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${activeTab === 'status_logs' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-800'
-                }`}
-            >
-              <History size={16} /> Lead status logs
-            </button>
-          </div>
+          <Segmented
+            value={activeTab}
+            onValueChange={setActiveTab}
+            options={[
+              { value: 'enquiry', label: <><FileText size={16} /> Enquiry log</> },
+              { value: 'status_logs', label: <><History size={16} /> Lead status logs</> },
+            ]}
+          />
           {isValidId && !viewMode && (
             <div className="flex flex-wrap items-center gap-2 rounded-full border border-slate-200 bg-white px-2 py-1.5 shadow-xs">
               <span className="px-2 text-[11px] font-semibold uppercase tracking-wide text-slate-600">Custom follow-up</span>
@@ -4734,7 +4730,7 @@ export const LeadFormPage: React.FC = () => {
         >
           <form onSubmit={handleSubmit} className="space-y-6 py-2">
             {/* Basic Information Section */}
-            <div className="space-y-4">
+            <div className="space-y-4 rounded-xl border border-slate-200 p-4 transition-shadow focus-within:shadow-md">
               <div className="flex items-center gap-4 mb-2">
                 <div className="flex items-center gap-2">
                   <User size={14} className="text-slate-400" />
@@ -4767,7 +4763,7 @@ export const LeadFormPage: React.FC = () => {
             </div>
 
             {/* Contact & Territory Section */}
-            <div className="space-y-4 pt-2">
+            <div className="space-y-4 rounded-xl border border-slate-200 p-4 transition-shadow focus-within:shadow-md">
               <div className="flex items-center gap-4 mb-2">
                 <div className="flex items-center gap-2">
                   <Globe size={14} className="text-slate-400" />
@@ -4854,7 +4850,7 @@ export const LeadFormPage: React.FC = () => {
             </div>
 
             {/* Lead Tracking Section */}
-            <div className="space-y-4 pt-2">
+            <div className="space-y-4 rounded-xl border border-slate-200 p-4 transition-shadow focus-within:shadow-md">
               <div className="flex items-center gap-4 mb-2">
                 <div className="flex items-center gap-2">
                   <Info size={14} className="text-slate-400" />
