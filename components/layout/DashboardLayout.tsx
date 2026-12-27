@@ -12,10 +12,10 @@ export const DashboardLayout: React.FC = () => {
   usePresence();
 
   return (
-    <div className="min-h-screen flex bg-slate-50 font-sans selection:bg-blue-600 selection:text-white">
+    <div className="min-h-screen flex bg-paper font-sans selection:bg-blue-600 selection:text-white">
       <Sidebar />
 
-      <main className="flex-1 flex flex-col min-h-screen min-w-0 bg-[#f8fafc]">
+      <main className="flex-1 flex flex-col min-h-screen min-w-0 bg-paper">
         <Navbar />
 
         <div className="ml-60 flex-1 min-w-0 overflow-x-auto px-[var(--ui-padding)] pt-[1.5625rem] pb-[0.625rem] relative">
