@@ -23,29 +23,6 @@ interface DashboardHeroProps {
 
 const timeOfDay = (h: number) => (h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening');
 
-// The banner is a sky that follows the clock; the sun (or moon) sits in halo rings ("aureole") and travels across it.
-const SKY = {
-  Morning: 'from-[#27336b] via-[#8a4a7a] to-[#c96a17]',
-  Afternoon: 'from-[#0b3f7d] via-[#11619f] to-[#0c7a82]',
-  Evening: 'from-[#14112e] via-[#2e1f5e] to-[#6d2f6b]',
-};
-const Aureole: React.FC<{ hour: number }> = ({ hour }) => {
-  const night = hour >= 18 || hour < 6;
-  const t = ((hour - (night ? 18 : 6) + 24) % 24) / 12; // 0 = rising, 1 = setting
-  return (
-    <div
-      aria-hidden
-      className="pointer-events-none absolute transition-[left,top] duration-1000"
-      style={{ left: `${55 + t * 38}%`, top: `${74 - Math.sin(t * Math.PI) * 32}%` }}
-    >
-      {[260, 180, 112].map((d) => (
-        <span key={d} className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/15 bg-white/[0.04]" style={{ width: d, height: d }} />
-      ))}
-      <span className={`absolute h-14 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full ${night ? 'bg-slate-100 shadow-[0_0_40px_12px_rgba(226,232,240,0.35)]' : 'bg-amber-200 shadow-[0_0_48px_18px_rgba(253,224,71,0.45)]'}`} />
-    </div>
-  );
-};
-
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -78,12 +55,8 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ dashboardName, sub
 
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-  const hour = new Date().getHours();
-
   return (
-    <div className={`relative overflow-hidden h-full min-h-64 flex flex-col justify-center rounded-2xl bg-linear-to-br ${SKY[timeOfDay(hour)]} text-white px-6 py-6 sm:px-8 shadow-md`}>
-      <Aureole hour={hour} />
-
+    <div className={`relative overflow-hidden h-full min-h-64 flex flex-col justify-center rounded-2xl bg-linear-to-br from-[#0b3f7d] to-[#11619f] text-white px-6 py-6 sm:px-8 shadow-md`}>
       <div className="relative">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">

@@ -27,10 +27,7 @@ export const StarPerformerCard: React.FC<{ data: StarPerformerResponse }> = ({ d
 
       {p ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 py-4 text-center">
-          {/* halo rings, the same "aureole" as the banner */}
           <div className="relative grid place-items-center">
-            <span aria-hidden className="absolute h-36 w-36 rounded-full border border-amber-200/60" />
-            <span aria-hidden className="absolute h-28 w-28 rounded-full border border-amber-300/70 bg-amber-50/60" />
             <Crown size={20} className="absolute -top-4 z-10 fill-amber-400 text-amber-600" aria-hidden />
             <Avatar
               src={resolveHrmsMediaUrl(p.profile_picture)}
@@ -38,7 +35,7 @@ export const StarPerformerCard: React.FC<{ data: StarPerformerResponse }> = ({ d
               className="relative h-20 w-20 rounded-full bg-linear-to-br from-amber-400 to-orange-500 text-2xl text-white ring-4 ring-white"
             />
           </div>
-          <p className="mt-5 max-w-full truncate text-lg font-bold leading-tight" title={p.employee_name}><TwoToneName name={p.employee_name} /></p>
+          <p className="max-w-full truncate text-lg font-bold leading-tight" title={p.employee_name}><TwoToneName name={p.employee_name} /></p>
           <p className="inline-flex -rotate-2 items-center gap-1.5 rounded-md border-2 border-amber-500/70 px-2.5 py-1 text-[10.5px] font-bold uppercase tracking-wide text-warning">
             <Sparkles size={12} />
             Top closer of the month
