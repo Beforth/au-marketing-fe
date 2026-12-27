@@ -5,14 +5,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
+import { Input, Select, DatePicker } from '../components/befui/adapters';
+import { Badge } from '../components/befui/badge';
+import { textareaClass } from '../components/domains/FormParts';
+import { Spinner } from '../components/befui/spinner';
+import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
 import { Modal } from '../components/ui/Modal';
 import { EngineerPicker, EngineerValue } from '../components/service/EngineerPicker';
 import { PageLayout } from '../components/layout/PageLayout';
-import { Popover, PopoverTrigger, PopoverContent } from '../components/ui/popover';
+import { Popover, PopoverTrigger, PopoverContent } from '../components/befui/popover';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
@@ -29,11 +31,11 @@ import {
 } from '../lib/marketing-api';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/befui/table';
 
-const VISIT_STATUS_VARIANT: Record<ServiceVisitStatus, 'success' | 'warning' | 'outline' | 'error'> = {
+const VISIT_STATUS_VARIANT: Record<ServiceVisitStatus, 'success' | 'warning' | 'outline' | 'danger'> = {
   planned: 'outline',
   scheduled: 'warning',
   done: 'success',
-  cancelled: 'error',
+  cancelled: 'danger',
 };
 
 const fmtDate = (d?: string | null) => (d ? d : '—');
@@ -46,6 +48,7 @@ export const ServiceContractPlanPage: React.FC = () => {
   const navigate = useNavigate();
   const { showToast } = useApp();
 
+  const [removing, setRemoving] = useState<ServiceVisit | null>(null);
   const canView = useAppSelector(selectHasPermission('service.view'));
   const canManage = useAppSelector(selectHasPermission('service.manage_visit'));
 
@@ -211,7 +214,6 @@ export const ServiceContractPlanPage: React.FC = () => {
   };
 
   const removeVisit = async (v: ServiceVisit) => {
-    if (!window.confirm(`Delete "${v.title || `visit #${v.id}`}"?`)) return;
     try {
       await marketingAPI.deleteServiceVisit(v.id);
       showToast('Visit deleted', 'success');
@@ -241,7 +243,7 @@ export const ServiceContractPlanPage: React.FC = () => {
       <PageLayout title="Service Plan" breadcrumbs={breadcrumbs}>
         <Card>
           <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+            <Spinner className="size-8 text-blue-600" />
             <p className="mt-4 text-slate-600">Loading…</p>
           </div>
         </Card>
@@ -291,11 +293,11 @@ export const ServiceContractPlanPage: React.FC = () => {
             </div>
           )}
           {visits.length === 0 ? (
-            <p className="text-sm text-slate-400 py-6 text-center">
+            <p className="rounded-lg border border-dashed border-slate-200 py-8 text-center text-sm text-slate-400">
               No visits yet. Click “Add scheduled visit” to add the first one — add more one by one as needed.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-hidden rounded-xl border">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -425,7 +427,7 @@ export const ServiceContractPlanPage: React.FC = () => {
                                 <div className="h-px bg-slate-100 my-1" />
                                 <button
                                   type="button"
-                                  onClick={() => removeVisit(v)}
+                                  onClick={() => setRemoving(v)}
                                   className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-rose-600 hover:bg-rose-50 transition-colors text-left"
                                 >
                                   <Trash2 size={14} />
@@ -471,8 +473,8 @@ export const ServiceContractPlanPage: React.FC = () => {
             />
           )}
           <Input label="Title (optional)" value={vfTitle} onChange={(e) => setVfTitle(e.target.value)} placeholder="e.g. Q2 preventive visit" />
-          <Input label="Our visit date" type="date" value={vfScheduled} onChange={(e) => setVfScheduled(e.target.value)} />
-          <Input label="Customer's preferred date (optional)" type="date" value={vfPlanned} onChange={(e) => setVfPlanned(e.target.value)} />
+          <DatePicker label="Our visit date" value={vfScheduled} onChange={(v) => setVfScheduled(v || '')} />
+          <DatePicker label="Customer's preferred date (optional)" value={vfPlanned} onChange={(v) => setVfPlanned(v || '')} />
           <p className="text-xs text-slate-400 -mt-1">
             If the customer's date is filled in, it takes priority — reminders, the visit list and the work order's “needed by” dates all follow it.
           </p>
@@ -489,9 +491,9 @@ export const ServiceContractPlanPage: React.FC = () => {
                 searchable={false}
               />
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">Notes</label>
+                <label className="mb-1.5 block text-[13px] font-medium">Notes</label>
                 <textarea
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  className={textareaClass}
                   rows={2}
                   value={vfNotes}
                   onChange={(e) => setVfNotes(e.target.value)}
@@ -518,13 +520,13 @@ export const ServiceContractPlanPage: React.FC = () => {
         }
       >
         <div className="space-y-4">
-          <Input label="New date" type="date" value={newDate} onChange={(e) => setNewDate(e.target.value)} />
+          <DatePicker label="New date" value={newDate} onChange={(v) => setNewDate(v || '')} />
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">
+            <label className="mb-1.5 block text-[13px] font-medium">
               Reason for rescheduling <span className="text-rose-500">*</span>
             </label>
             <textarea
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+              className={textareaClass}
               rows={3}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -533,6 +535,15 @@ export const ServiceContractPlanPage: React.FC = () => {
           </div>
         </div>
       </Modal>
+      <ConfirmModal
+        isOpen={!!removing}
+        onClose={() => setRemoving(null)}
+        onConfirm={() => removeVisit(removing!)}
+        title="Delete visit"
+        message={`Delete "${removing?.title || `visit #${removing?.id}`}"?`}
+        confirmLabel="Delete"
+        variant="danger"
+      />
     </PageLayout>
   );
 };
