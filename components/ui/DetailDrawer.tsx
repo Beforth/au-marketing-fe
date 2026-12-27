@@ -2,6 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Edit } from 'lucide-react';
+import { Badge } from '../befui/badge';
+import { Button } from '../befui/button';
 
 export interface DrawerField {
   label: string;
@@ -33,11 +35,7 @@ interface DetailDrawerProps {
   footer?: React.ReactNode;
 }
 
-const TONES = {
-  green: 'text-emerald-700 bg-emerald-50 border-emerald-200',
-  slate: 'text-slate-600 bg-slate-100 border-slate-200',
-  blue: 'text-blue-700 bg-blue-50 border-blue-200',
-};
+const TONES = { green: 'success', slate: 'default', blue: 'info' } as const;
 
 const empty = (v: DrawerField['value']) => v === undefined || v === null || v === '';
 
@@ -89,50 +87,46 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = (props) => {
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 32, stiffness: 320 }}
           >
-            <div className="flex items-start gap-3 px-6 py-5 border-b border-slate-200 bg-slate-50/60">
-              <div className="w-11 h-11 shrink-0 rounded-xl bg-blue-600 text-white flex items-center justify-center text-lg font-semibold">
-                {(title || '?').trim().charAt(0).toUpperCase()}
-              </div>
-              <div className="min-w-0 flex-1">
-                <h2 className="text-lg font-semibold text-slate-900 truncate">{title || '—'}</h2>
-                <div className="flex items-center gap-2 mt-0.5">
-                  {subtitle && <p className="text-sm text-slate-500 truncate">{subtitle}</p>}
-                  {status && (
-                    <span className={`shrink-0 text-xs font-semibold border px-2 py-0.5 rounded-full ${TONES[status.tone]}`}>
-                      {status.label}
-                    </span>
-                  )}
-                </div>
-              </div>
-              {headerActions}
-              <button onClick={onClose} aria-label="Close" className="p-1.5 -mr-1 text-slate-500 hover:bg-slate-200/60 rounded-lg transition-colors">
-                <X size={18} />
-              </button>
-            </div>
+            <div className="flex items-center gap-3 px-6 py-4 border-b border-slate-200">
+<div className="size-12 shrink-0 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center text-lg font-bold ring-4 ring-blue-50/60">
+{(title || '?').trim().charAt(0).toUpperCase()}
+</div>
+<div className="min-w-0 flex-1">
+<h2 className="text-lg font-semibold text-slate-900 truncate">{title || '—'}</h2>
+<div className="flex items-center gap-2 mt-0.5">
+{subtitle && <p className="text-sm text-slate-500 truncate">{subtitle}</p>}
+{status && <Badge variant={TONES[status.tone]} dot className="shrink-0">{status.label}</Badge>}
+</div>
+</div>
+{headerActions}
+<Button type="button" variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close">
+<X />
+</Button>
+</div>
 
-            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+<div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
               {sections.map((s) => (
                 <section key={s.name}>
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">{s.name}</h3>
-                  <dl className="rounded-xl border border-slate-200 divide-y divide-slate-100">
-                    {s.items.map((f) => (
-                      <div key={f.label} className="flex gap-4 px-4 py-2.5">
-                        <dt className="w-32 shrink-0 text-sm text-slate-500">{f.label}</dt>
-                        <dd className="min-w-0 flex-1 text-sm text-slate-900 break-words whitespace-pre-line">
-                          {empty(f.value) ? (
-                            <span className="text-slate-300">—</span>
-                          ) : f.href ? (
-                            <a href={f.href} target={f.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className="text-blue-600 hover:underline">
-                              {f.value}
-                            </a>
-                          ) : (
-                            f.value
-                          )}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </section>
+                  <h3 className="mb-3 flex items-center gap-3 text-sm font-semibold text-slate-900 after:h-px after:flex-1 after:bg-slate-200">{s.name}</h3>
+<dl className="grid grid-cols-2 gap-x-6 gap-y-4">
+{s.items.map((f) => (
+<div key={f.label} className={`min-w-0 ${typeof f.value === 'string' && f.value.length > 24 ? 'col-span-2' : ''}`}>
+<dt className="text-xs text-slate-500">{f.label}</dt>
+<dd className="mt-0.5 text-sm font-medium text-slate-900 break-words whitespace-pre-line">
+{empty(f.value) ? (
+<span className="text-slate-300">—</span>
+) : f.href ? (
+<a href={f.href} target={f.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className="text-blue-600 hover:underline">
+{f.value}
+</a>
+) : (
+f.value
+)}
+</dd>
+</div>
+))}
+</dl>
+</section>
               ))}
               {children}
             </div>
@@ -141,12 +135,9 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = (props) => {
               <div className="px-6 py-4 border-t border-slate-200 bg-white flex gap-3">{footer}</div>
             ) : onEdit && (
               <div className="px-6 py-4 border-t border-slate-200 bg-white">
-                <button
-                  onClick={onEdit}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors"
-                >
-                  <Edit size={15} /> Edit
-                </button>
+                <Button type="button" onClick={onEdit} className="w-full">
+<Edit /> Edit
+</Button>
               </div>
             )}
           </motion.aside>

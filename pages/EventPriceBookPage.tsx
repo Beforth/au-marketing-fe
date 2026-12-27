@@ -202,7 +202,7 @@ export const EventPriceBookPage: React.FC = () => {
       >
         {viewRow && viewRow.kind === 'hotel' && !viewRow.source_hidden && (
           <section>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Invoices and files</h3>
+            <h3 className="mb-3 flex items-center gap-3 text-sm font-semibold text-slate-900 after:h-px after:flex-1 after:bg-slate-200">Invoices and files</h3>
             {viewRow.files?.length ? (
               <ul className="rounded-xl border border-slate-200 divide-y divide-slate-100">
                 {viewRow.files.map((f) => (
@@ -220,7 +220,7 @@ export const EventPriceBookPage: React.FC = () => {
           const same = rows.filter((r) => r.kind === viewRow.kind && r.name.toLowerCase() === viewRow.name.toLowerCase() && (r.location || '').toLowerCase() === (viewRow.location || '').toLowerCase());
           return same.length > 1 && (
             <section>
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">All saved prices for {viewRow.name}</h3>
+              <h3 className="mb-3 flex items-center gap-3 text-sm font-semibold text-slate-900 after:h-px after:flex-1 after:bg-slate-200">All saved prices for {viewRow.name}</h3>
               <dl className="rounded-xl border border-slate-200 divide-y divide-slate-100">
                 {same.map((r) => (
                   <div key={r.id} className={`flex justify-between gap-4 px-4 py-2.5 text-sm ${r.id === viewRow.id ? 'bg-blue-50/60' : ''}`}>
