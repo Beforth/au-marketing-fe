@@ -5,7 +5,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
+import { Badge } from '../components/befui/badge';
+import { Spinner } from '../components/befui/spinner';
+import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { Button } from '../components/ui/Button';
 import { PageLayout } from '../components/layout/PageLayout';
 import { SearchInput } from '../components/ui/SearchInput';
@@ -23,11 +25,11 @@ import {
   PAGE_SIZE_OPTIONS,
 } from '../lib/marketing-api';
 
-const STATUS_VARIANT: Record<string, 'success' | 'outline' | 'warning' | 'error'> = {
+const STATUS_VARIANT: Record<string, 'success' | 'outline' | 'warning' | 'danger'> = {
   active: 'success',
   draft: 'outline',
   expired: 'warning',
-  cancelled: 'error',
+  cancelled: 'danger',
 };
 
 export const ServiceContractsPage: React.FC = () => {
@@ -45,6 +47,7 @@ export const ServiceContractsPage: React.FC = () => {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [removeRow, setRemoveRow] = useState<ServiceContract | null>(null);
 
   const load = async () => {
     setIsLoading(true);
@@ -83,7 +86,6 @@ export const ServiceContractsPage: React.FC = () => {
   }, [contracts, search]);
 
   const handleDelete = async (c: ServiceContract) => {
-    if (!window.confirm(`Delete contract ${c.contract_number || `#${c.id}`}? This cannot be undone.`)) return;
     try {
       await marketingAPI.deleteServiceContract(c.id);
       showToast('Contract deleted', 'success');
@@ -119,25 +121,25 @@ export const ServiceContractsPage: React.FC = () => {
         ) : null
       }
     >
-      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs px-5 py-2 min-h-14 mb-4 flex flex-wrap items-center gap-y-2">
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
         <SearchInput
           placeholder="Filter by number, customer, plant, or type..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onClear={() => setSearch('')}
-          containerClassName="max-w-md min-w-56 flex-1 shadow-none"
+          containerClassName="max-w-sm"
         />
       </div>
 
       <Card noPadding contentClassName="py-0" className="overflow-hidden">
         {isLoading ? (
           <div className="py-24 text-center">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+            <Spinner className="size-8 text-blue-600" />
             <p className="mt-4 text-slate-600">Loading contracts...</p>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="py-24 text-center">
-            <ScrollText className="w-12 h-12 text-slate-400 mx-auto mb-4" />
+          <div className="m-4 rounded-lg border border-dashed border-slate-200 py-16 text-center">
+            <span className="mx-auto mb-3 grid size-10 place-items-center rounded-full bg-slate-100 text-slate-500"><ScrollText className="size-5" /></span>
             <p className="text-slate-900 font-semibold">No contracts found</p>
             <p className="text-slate-500 text-sm mt-2">Create a contract to get started.</p>
             {canCreate && (
@@ -160,7 +162,7 @@ export const ServiceContractsPage: React.FC = () => {
                   key: 'contract_number',
                   label: 'Contract #',
                   render: (c) => (
-                    <span className="font-medium text-slate-900">{c.contract_number || <span className="text-slate-400">—</span>}</span>
+                    <span className="font-semibold text-slate-900">{c.contract_number || <span className="text-slate-400">—</span>}</span>
                   ),
                 },
                 {
@@ -215,7 +217,7 @@ export const ServiceContractsPage: React.FC = () => {
                         <Button
                           variant="ghost"
                           size="xs"
-                          className="w-8 h-8 p-0 text-slate-500 hover:text-blue-700 hover:bg-transparent"
+                          className="w-8 h-8 p-0 border border-slate-200 bg-white text-slate-500 hover:text-blue-700 hover:bg-slate-50"
                           onClick={(e) => {
                             e.stopPropagation();
                             navigate(`/service/contracts/${c.id}/plan`);
@@ -229,7 +231,7 @@ export const ServiceContractsPage: React.FC = () => {
                           <Button
                             variant="ghost"
                             size="xs"
-                            className="w-8 h-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-transparent"
+                            className="w-8 h-8 p-0 border border-slate-200 bg-white text-blue-600 hover:text-blue-700 hover:bg-slate-50"
                             onClick={(e) => {
                               e.stopPropagation();
                               navigate(`/service/contracts/${c.id}/edit`);
@@ -244,10 +246,10 @@ export const ServiceContractsPage: React.FC = () => {
                           <Button
                             variant="ghost"
                             size="xs"
-                            className="w-8 h-8 p-0 text-rose-600 hover:text-rose-700 hover:bg-transparent"
+                            className="w-8 h-8 p-0 border border-slate-200 bg-white text-rose-600 hover:text-rose-700 hover:bg-slate-50"
                             onClick={(e) => {
                               e.stopPropagation();
-                              handleDelete(c);
+                              setRemoveRow(c);
                             }}
                           >
                             <Trash2 size={16} />
@@ -276,6 +278,16 @@ export const ServiceContractsPage: React.FC = () => {
           </>
         )}
       </Card>
+
+      <ConfirmModal
+        isOpen={!!removeRow}
+        onClose={() => setRemoveRow(null)}
+        onConfirm={() => handleDelete(removeRow!)}
+        title="Delete contract"
+        message={`Delete contract ${removeRow?.contract_number || `#${removeRow?.id}`}? This cannot be undone.`}
+        confirmLabel="Delete"
+        variant="danger"
+      />
     </PageLayout>
   );
 };
