@@ -1,7 +1,7 @@
 /**
  * Organization Form – Create or edit organization; when editing, list/add plants.
  */
-import { SectionTitle } from '../components/befui/adapters';
+import { Badge } from '../components/befui/badge';
 import { SwitchRow, textareaClass } from '../components/domains/FormParts';
 import { Segmented } from '../components/befui/segmented';
 import { Card } from '../components/ui/Card';
@@ -314,7 +314,10 @@ export const OrganizationFormPage: React.FC = () => {
 
         {activeTab === 'organization' && (
         <Card>
-          <SectionTitle n={1} description="Name, notes, website, industry and size.">Organization details</SectionTitle>
+          <div className="mb-4 border-b border-slate-100 pb-3">
+            <h3 className="text-base font-semibold text-slate-900">Organization details</h3>
+            <p className="text-sm text-slate-500">Name, notes, website, industry and size.</p>
+          </div>
           <div className="grid gap-4 md:grid-cols-3">
           <div className="md:col-span-3"><Input
             label="Organization name"
@@ -369,9 +372,9 @@ export const OrganizationFormPage: React.FC = () => {
         <>
         {/* When creating: add multiple plants in the same form */}
         {!isEdit && (
-          <div className="rounded-xl border border-slate-200 bg-white p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-slate-900">Plants / Locations</h3>
+          <Card>
+            <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
+              <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900">Plants / Locations <Badge>{pendingPlants.length}</Badge></h3>
               <Button type="button" size="sm" variant="outline" onClick={addPendingPlant} leftIcon={<Plus size={14} />}>
                 Add Plant
               </Button>
@@ -381,14 +384,15 @@ export const OrganizationFormPage: React.FC = () => {
             )}
             <ul className="space-y-4">
               {pendingPlants.map((p, index) => (
-                <li key={index} className="p-4 bg-slate-50 rounded-lg border border-slate-100 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-slate-700">Plant {index + 1}</span>
+                <li key={index} className="grid gap-3 border-b border-slate-100 pb-4 last:border-0 last:pb-0 md:grid-cols-4">
+                  <div className="flex items-center justify-between md:col-span-4">
+                    <span className="text-sm font-semibold text-slate-800">Plant {index + 1}</span>
                     <Button type="button" size="sm" variant="ghost" onClick={() => removePendingPlant(index)} className="text-red-600 hover:text-red-700">
                       Remove
                     </Button>
                   </div>
                   <Input
+                    containerClassName="md:col-span-2"
                     label="Plant name"
                     value={p.plant_name || ''}
                     onChange={(e) => updatePendingPlant(index, 'plant_name', e.target.value)}
@@ -406,7 +410,7 @@ export const OrganizationFormPage: React.FC = () => {
                     onChange={(e) => updatePendingPlant(index, 'address_line2', e.target.value)}
                     placeholder="Address line 2"
                   />
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="contents">
                     <Input
                       label="City"
                       value={p.city || ''}
@@ -440,13 +444,13 @@ export const OrganizationFormPage: React.FC = () => {
                 </li>
               ))}
             </ul>
-          </div>
+          </Card>
         )}
 
         {isEdit && id && (
-          <div className="rounded-xl border border-slate-200 bg-white p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-slate-900">Plants / Locations</h3>
+          <Card>
+            <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
+              <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900">Plants / Locations <Badge>{plants.length}</Badge></h3>
               {canCreatePlant && (
                 <Button type="button" size="sm" onClick={() => setShowAddPlant(true)} leftIcon={<Plus size={14} />}>
                   Add Plant
@@ -456,11 +460,11 @@ export const OrganizationFormPage: React.FC = () => {
             {plants.length === 0 && !showAddPlant && (
               <p className="text-sm text-slate-500">No plants yet. Add a plant with name, address, city, country, pin code.</p>
             )}
-            <ul className="space-y-2">
+            <ul className="divide-y divide-slate-100">
               {plants.map((p) => (
-                <li key={p.id} className="py-2 border-b border-slate-100 last:border-0">
+                <li key={p.id} className="py-3">
                   {editingPlantId === p.id ? (
-                    <div className="p-4 bg-slate-50 rounded-lg space-y-3">
+                    <div className="grid gap-3 rounded-lg bg-slate-50 p-4 md:grid-cols-4">
                       <Input
                         label="Plant name"
                         value={editingPlantForm.plant_name || ''}
@@ -491,7 +495,7 @@ export const OrganizationFormPage: React.FC = () => {
                         placeholder="Select Domain"
                         searchable
                       />
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="contents">
                         <Input
                           label="City"
                           value={editingPlantForm.city || ''}
@@ -522,20 +526,22 @@ export const OrganizationFormPage: React.FC = () => {
                           searchable
                         />
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex gap-2 md:col-span-4">
                         <Button type="button" size="sm" disabled={savingPlant} onClick={handleUpdatePlant}>{savingPlant ? 'Saving...' : 'Save'}</Button>
                         <Button type="button" variant="outline" size="sm" onClick={() => { setEditingPlantId(null); setEditingPlantForm({}); }}>Cancel</Button>
                       </div>
                     </div>
                   ) : (
                     <div className="flex items-center gap-2 flex-wrap">
-                      <MapPin size={14} className="text-slate-400 shrink-0" />
-                      <span className="font-medium">{p.plant_name}</span>
-                      {(p.address_line1 || p.city || p.state || p.country || p.postal_code) && (
-                        <span className="text-sm text-slate-500">
-                          {[p.address_line1, p.address_line2, p.city, p.state, p.country, p.postal_code].filter(Boolean).join(', ')}
-                        </span>
-                      )}
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-blue-50 text-blue-600"><MapPin size={16} /></span>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-slate-900">{p.plant_name}</p>
+                        {(p.address_line1 || p.city || p.state || p.country || p.postal_code) && (
+                          <p className="text-sm text-slate-500">
+                            {[p.address_line1, p.address_line2, p.city, p.state, p.country, p.postal_code].filter(Boolean).join(', ')}
+                          </p>
+                        )}
+                      </div>
                       <div className="ml-auto flex items-center gap-1">
                         {canEditPlant && (
                           <Tooltip content="Edit Plant">
@@ -543,7 +549,7 @@ export const OrganizationFormPage: React.FC = () => {
                               type="button"
                               variant="ghost"
                               size="xs"
-                              className="w-8 h-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-transparent transition-colors"
+                              className="w-8 h-8 p-0 border border-slate-200 bg-white text-blue-600 hover:text-blue-700 hover:bg-slate-50 transition-colors"
                               onClick={() => {
                                 setEditingPlantId(p.id);
                                 setEditingPlantForm({
@@ -569,7 +575,7 @@ export const OrganizationFormPage: React.FC = () => {
                               type="button"
                               variant="ghost"
                               size="xs"
-                              className="w-8 h-8 p-0 text-rose-500 hover:text-rose-600 hover:bg-transparent transition-colors"
+                              className="w-8 h-8 p-0 border border-slate-200 bg-white text-rose-500 hover:text-rose-600 hover:bg-slate-50 transition-colors"
                               onClick={() => handleDeletePlant(p.id)}
                             >
                               <Trash2 size={15} strokeWidth={2} />
@@ -583,7 +589,7 @@ export const OrganizationFormPage: React.FC = () => {
               ))}
             </ul>
             {showAddPlant && (
-              <div className="mt-4 p-4 bg-slate-50 rounded-lg space-y-3">
+              <div className="mt-4 grid gap-3 rounded-lg bg-slate-50 p-4 md:grid-cols-4">
                 <Input
                   label="Plant name"
                   value={plantForm.plant_name || ''}
@@ -614,7 +620,7 @@ export const OrganizationFormPage: React.FC = () => {
                   placeholder="Select Domain"
                   searchable
                 />
-                <div className="grid grid-cols-2 gap-3">
+                <div className="contents">
                   <Input
                     label="City"
                     value={plantForm.city || ''}
@@ -645,7 +651,7 @@ export const OrganizationFormPage: React.FC = () => {
                     searchable
                   />
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 md:col-span-4">
                   <Button type="button" size="sm" onClick={() => handleAddPlant()}>
                     Add Plant
                   </Button>
@@ -653,7 +659,7 @@ export const OrganizationFormPage: React.FC = () => {
                 </div>
               </div>
             )}
-          </div>
+          </Card>
         )}
         </>
         )}
