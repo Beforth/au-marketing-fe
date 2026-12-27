@@ -138,6 +138,7 @@ Files: `pages/SettingsPage.tsx`
 - Service contracts list and New/Edit contract form follow the same design as other lists and forms.
 - Service plan, visit report, service work order and the new-complaint form use the same controls, popups and labels as the rest of the app.
 - Service visits and work orders lists follow the same design as other lists.
+- Store / Dispatch, complaints and service reports follow the same design as the other pages.
 - The set-goal popup shows the amount in Lakh/Crore, the per-quarter and per-month split, and "Use team sum" / "Clear goal" buttons.
 - Create/Edit Domain and Region pages are split into titled sections with on/off switches and a save bar that stays in view; delete and other confirm popups redesigned, and domain/region delete now names what is being deleted.
   Files also: `pages/DomainFormPage.tsx`, `pages/RegionFormPage.tsx`, `components/domains/FormParts.tsx`, `components/ui/ConfirmModal.tsx`

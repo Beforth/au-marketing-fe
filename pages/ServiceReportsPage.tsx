@@ -4,9 +4,10 @@
  */
 import React, { useEffect, useState } from 'react';
 import { Card } from '../components/ui/Card';
+import { Input, DatePicker } from '../components/befui/adapters';
+import { Spinner } from '../components/befui/spinner';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { SegmentToggle } from '../components/ui/SegmentToggle';
+import { Segmented } from '../components/befui/segmented';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
@@ -83,15 +84,14 @@ export const ServiceReportsPage: React.FC = () => {
 
   return (
     <PageLayout title="Service Reports" description={current.hint} breadcrumbs={breadcrumbs}>
-      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs px-5 py-3 mb-4 flex flex-wrap items-end gap-3">
-        <SegmentToggle
+      <div className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-3">
+        <Segmented<GroupBy>
           options={GROUPS.map((g) => ({ value: g.value, label: g.label }))}
           value={groupBy}
-          onChange={(v) => setGroupBy(v as GroupBy)}
-          layoutId="service-report-group"
+          onValueChange={setGroupBy}
         />
-        <div className="w-40"><Input label="From" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} /></div>
-        <div className="w-40"><Input label="To" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} /></div>
+        <div className="w-40"><DatePicker label="From" className="[&_button[id]]:h-9" value={dateFrom} onChange={(v) => setDateFrom(v || '')} /></div>
+        <div className="w-40"><DatePicker label="To" className="[&_button[id]]:h-9" value={dateTo} onChange={(v) => setDateTo(v || '')} /></div>
         {(dateFrom || dateTo) && (
           <Button variant="ghost" size="sm" onClick={() => { setDateFrom(''); setDateTo(''); }}>Clear dates</Button>
         )}
@@ -103,10 +103,10 @@ export const ServiceReportsPage: React.FC = () => {
 
       <Card noPadding contentClassName="py-0" className="overflow-hidden">
         {isLoading ? (
-          <div className="py-24 text-center"><div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" /></div>
+          <div className="py-24 text-center"><Spinner className="size-8 text-blue-600" /></div>
         ) : !data || data.rows.length === 0 ? (
-          <div className="py-24 text-center">
-            <PieChart className="w-12 h-12 text-slate-400 mx-auto mb-4" />
+          <div className="m-4 rounded-lg border border-dashed border-slate-200 py-16 text-center">
+            <span className="mx-auto mb-3 grid size-10 place-items-center rounded-full bg-slate-100 text-slate-500"><PieChart className="size-5" /></span>
             <p className="text-slate-900 font-semibold">Nothing to show</p>
             <p className="text-slate-500 text-sm mt-2">No service activity matches this view{dateFrom || dateTo ? ' for these dates' : ''}.</p>
           </div>

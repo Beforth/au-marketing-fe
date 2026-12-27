@@ -5,9 +5,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
+import { Select, Input, DatePicker } from '../components/befui/adapters';
+import { Checkbox } from '../components/befui/checkbox';
+import { ConfirmModal } from '../components/ui/ConfirmModal';
+import { Badge } from '../components/befui/badge';
+import { Spinner } from '../components/befui/spinner';
 import { Button } from '../components/ui/Button';
-import { Select } from '../components/ui/Select';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
@@ -79,6 +82,7 @@ export const ServiceStorePage: React.FC = () => {
   const emptyShip = { sent_on: new Date().toISOString().slice(0, 10), quantity_sent: '', docket_no: '', transporter: '', note: '', completes_part: false };
   const [shipFor, setShipFor] = useState<number | null>(null);
   const [ship, setShip] = useState(emptyShip);
+  const [removing, setRemoving] = useState<Parameters<typeof removeShipment> | null>(null);
   const [savingShip, setSavingShip] = useState(false);
 
   const load = useCallback(async () => {
@@ -136,7 +140,7 @@ export const ServiceStorePage: React.FC = () => {
   };
 
   const removeShipment = async (m: WorkOrderMaterial, dispatchId: number) => {
-    if (!m.id || !window.confirm('Remove this shipment record?')) return;
+    if (!m.id) return;
     try {
       await marketingAPI.deleteMaterialDispatch(m.id, dispatchId);
       await load();
@@ -173,11 +177,11 @@ export const ServiceStorePage: React.FC = () => {
       breadcrumbs={breadcrumbs}
     >
       {isLoading ? (
-        <Card><div className="text-center py-12"><div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" /></div></Card>
+        <Card><div className="text-center py-12"><Spinner className="size-8 text-blue-600" /></div></Card>
       ) : rows.length === 0 ? (
         <Card>
-          <div className="py-16 text-center">
-            <Package className="w-12 h-12 text-slate-400 mx-auto mb-4" />
+          <div className="m-4 rounded-lg border border-dashed border-slate-200 py-16 text-center">
+            <span className="mx-auto mb-3 grid size-10 place-items-center rounded-full bg-slate-100 text-slate-500"><Package className="size-5" /></span>
             <p className="text-slate-900 font-semibold">Nothing to dispatch</p>
             <p className="text-slate-500 text-sm mt-2">Approved work orders with pending material show up here.</p>
           </div>
@@ -244,6 +248,7 @@ export const ServiceStorePage: React.FC = () => {
                         <div className="flex items-center gap-2">
                           <div className="w-44">
                             <Select
+                              triggerClassName="h-9"
                               options={DISPATCH_OPTIONS}
                               value={m.dispatch_status || 'not_dispatched'}
                               onChange={(v) => canDispatch && setDispatch(m, (v as ServiceDispatchStatus) || 'not_dispatched')}
@@ -277,8 +282,8 @@ export const ServiceStorePage: React.FC = () => {
                         </div>
                       </div>
                       {canDispatch && (
-                        <input
-                          className="w-full mt-2 px-3 py-1.5 border border-slate-200 rounded-lg text-sm"
+                        <Input
+                          containerClassName="mt-2"
                           placeholder="What was actually sent (optional note)"
                           value={noteDraft[m.id!] ?? m.dispatched_note ?? ''}
                           onChange={(e) => setNoteDraft((p) => ({ ...p, [m.id!]: e.target.value }))}
@@ -298,7 +303,7 @@ export const ServiceStorePage: React.FC = () => {
                                 {d.note ? ` — ${d.note}` : ''}
                               </span>
                               {canDispatch && (
-                                <button type="button" className="text-slate-400 hover:text-rose-600" title="Remove this record" onClick={() => removeShipment(m, d.id)}>
+                                <button type="button" className="text-slate-400 hover:text-rose-600" title="Remove this record" onClick={() => setRemoving([m, d.id])}>
                                   <X size={13} />
                                 </button>
                               )}
@@ -315,22 +320,14 @@ export const ServiceStorePage: React.FC = () => {
                       {canDispatch && shipFor === m.id && (
                         <div className="mt-2 rounded-lg border border-blue-200 bg-blue-50/40 p-3 space-y-2">
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <label className="text-xs text-slate-600">Sent on
-                              <input type="date" className="mt-0.5 w-full px-3 py-1.5 border border-slate-200 rounded-lg text-sm bg-white" value={ship.sent_on} onChange={(e) => setShip((p) => ({ ...p, sent_on: e.target.value }))} />
-                            </label>
-                            <label className="text-xs text-slate-600">Quantity sent
-                              <input className="mt-0.5 w-full px-3 py-1.5 border border-slate-200 rounded-lg text-sm bg-white" placeholder="e.g. 2 nos" value={ship.quantity_sent} onChange={(e) => setShip((p) => ({ ...p, quantity_sent: e.target.value }))} />
-                            </label>
-                            <label className="text-xs text-slate-600">Docket / consignment no.
-                              <input className="mt-0.5 w-full px-3 py-1.5 border border-slate-200 rounded-lg text-sm bg-white" value={ship.docket_no} onChange={(e) => setShip((p) => ({ ...p, docket_no: e.target.value }))} />
-                            </label>
-                            <label className="text-xs text-slate-600">Courier / transporter
-                              <input className="mt-0.5 w-full px-3 py-1.5 border border-slate-200 rounded-lg text-sm bg-white" value={ship.transporter} onChange={(e) => setShip((p) => ({ ...p, transporter: e.target.value }))} />
-                            </label>
+                            <DatePicker label="Sent on" value={ship.sent_on} onChange={(v) => setShip((p) => ({ ...p, sent_on: v || '' }))} />
+                            <Input label="Quantity sent" placeholder="e.g. 2 nos" value={ship.quantity_sent} onChange={(e) => setShip((p) => ({ ...p, quantity_sent: e.target.value }))} />
+                            <Input label="Docket / consignment no." value={ship.docket_no} onChange={(e) => setShip((p) => ({ ...p, docket_no: e.target.value }))} />
+                            <Input label="Courier / transporter" value={ship.transporter} onChange={(e) => setShip((p) => ({ ...p, transporter: e.target.value }))} />
                           </div>
-                          <input className="w-full px-3 py-1.5 border border-slate-200 rounded-lg text-sm bg-white" placeholder="Note (optional)" value={ship.note} onChange={(e) => setShip((p) => ({ ...p, note: e.target.value }))} />
+                          <Input placeholder="Note (optional)" value={ship.note} onChange={(e) => setShip((p) => ({ ...p, note: e.target.value }))} />
                           <label className="flex items-center gap-2 text-sm text-slate-700">
-                            <input type="checkbox" checked={ship.completes_part} onChange={(e) => setShip((p) => ({ ...p, completes_part: e.target.checked }))} />
+                            <Checkbox checked={ship.completes_part} onCheckedChange={(v) => setShip((p) => ({ ...p, completes_part: v }))} />
                             This shipment completes the part (mark as Fully sent)
                           </label>
                           <div className="flex gap-2">
@@ -360,6 +357,8 @@ export const ServiceStorePage: React.FC = () => {
           ))}
         </div>
       )}
+      <ConfirmModal isOpen={!!removing} onClose={() => setRemoving(null)} onConfirm={() => removeShipment(...removing!)}
+        title="Remove shipment" message="Remove this shipment record?" confirmLabel="Remove" variant="danger" />
     </PageLayout>
   );
 };
