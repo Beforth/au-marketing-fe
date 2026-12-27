@@ -1,3 +1,5 @@
+import { Input } from '../befui/adapters';
+import { Checkbox } from '../befui/checkbox';
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Clock } from 'lucide-react';
 import { Modal } from '../ui/Modal';
@@ -33,8 +35,6 @@ interface Row {
   /** DSR already created from this log (not rejected) — row is locked so it can't be duplicated. */
   existing?: DSRTask;
 }
-
-const timeInput = 'h-8 w-[6.5rem] px-2 text-xs bg-white border border-slate-300 rounded-md focus:outline-hidden focus:ring-1 focus:ring-blue-500 focus:border-blue-500';
 
 /**
  * "Create DSR from lead activity": one DSR per lead log. Each log is a row with a tick box and its
@@ -168,14 +168,7 @@ export const CreateDSRFromLeadsModal: React.FC<CreateDSRFromLeadsModalProps> = (
             return (
               <div key={r.log.id} className={`px-4 py-3 ${r.existing ? 'bg-slate-50' : ''} ${r.include ? '' : 'opacity-60'}`}>
                 <div className="flex items-start gap-3">
-                  <input
-                    type="checkbox"
-                    checked={r.include}
-                    disabled={!!r.existing}
-                    onChange={e => update(r.log.id, { include: e.target.checked })}
-                    className="mt-1 h-4 w-4 rounded-sm border-slate-300 text-blue-600"
-                    aria-label={`Include ${r.log.title}`}
-                  />
+                  <Checkbox checked={r.include} onCheckedChange={(v) => update(r.log.id, { include: v })} disabled={!!r.existing} aria-label={`Include ${r.log.title}`} className="mt-1" />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-slate-900">
                       {logCompany(r.log)} <span className="font-normal text-slate-500">— {r.log.title}</span>
@@ -195,11 +188,11 @@ export const CreateDSRFromLeadsModal: React.FC<CreateDSRFromLeadsModalProps> = (
                   </div>
                   <div className="flex flex-col items-end gap-1 shrink-0">
                     <div className="flex items-center gap-1.5">
-                      <input type="time" value={r.start} disabled={!r.include || !!r.existing} aria-label="Start time"
-                        onChange={e => update(r.log.id, { start: e.target.value })} className={timeInput} />
+                      <Input containerClassName="w-[7.5rem]" className="h-8 px-2 text-xs" type="time" value={r.start} disabled={!r.include || !!r.existing} aria-label="Start time"
+                        onChange={e => update(r.log.id, { start: e.target.value })} />
                       <span className="text-xs text-slate-400">to</span>
-                      <input type="time" value={r.end} disabled={!r.include || !!r.existing} aria-label="End time"
-                        onChange={e => update(r.log.id, { end: e.target.value })} className={timeInput} />
+                      <Input containerClassName="w-[7.5rem]" className="h-8 px-2 text-xs" type="time" value={r.end} disabled={!r.include || !!r.existing} aria-label="End time"
+                        onChange={e => update(r.log.id, { end: e.target.value })} />
                     </div>
                     <p className="flex items-center gap-1 text-[11px] text-slate-500">
                       <Clock size={11} className="text-slate-400" />

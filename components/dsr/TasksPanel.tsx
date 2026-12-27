@@ -1,15 +1,18 @@
+import { SearchInput } from '../ui/SearchInput';
+import { Select } from '../befui/adapters';
+import { textareaClass } from '../domains/FormParts';
 import React, { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, CircleCheck, ListTodo, Pencil, Search, Trash2 } from 'lucide-react';
+import { CheckCircle2, CircleCheck, ListTodo, Pencil, Trash2 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
-import { Input } from '../ui/Input';
-import { DatePicker } from '../ui/DatePicker';
+import { Input, DatePicker } from '../befui/adapters';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { hrmsRBACClient, TodoTask } from '../../lib/hrms-rbac';
 import { matchesSearch } from '../../lib/dsr-helpers';
 import { isTodoDone, todoDueParts, todoAssignedByName, isAssignedBy } from '../../lib/todo-helpers';
 import type { EmployeeOption } from './useEmployeeOptions';
 import { useApp } from '../../App';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../befui/table';
 
 /**
  * HRMS To-Do tasks on DSR History (guide §9.3 "REST API for ToDoItem"):
@@ -93,30 +96,22 @@ export const TasksPanel: React.FC<TasksPanelProps> = ({ token, mode, employees =
       setDeleting(null);
     }
   };
-
-  const filterInput = 'h-9 px-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-blue-500 focus:border-blue-500';
-  const th = 'px-3 py-2.5 border-r border-slate-200';
-  const td = 'px-3 py-2.5 border-r border-slate-100 align-top';
+  const th = '';
+  const td = 'align-top';
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
       <div className="bg-slate-50/80 border-b border-slate-200 p-4 flex flex-wrap items-center gap-3">
         {mode === 'assigned' && (
-          <select value={employee} onChange={e => setEmployee(e.target.value)} className={`${filterInput} max-w-[16rem]`} aria-label="Employee">
-            <option value="">— Pick an employee —</option>
-            {employees.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
+          <div className="w-64">
+            <Select triggerClassName="h-9" aria-label="Employee" placeholder="— Pick an employee —" value={employee} onChange={(v) => setEmployee(String(v || ''))} options={employees} />
+          </div>
         )}
-        <div className="relative min-w-[14rem]">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input type="text" value={q} onChange={e => setQ(e.target.value)} placeholder="Search tasks..."
-            className={`${filterInput} w-full pl-9 placeholder:text-slate-400`} />
+        <SearchInput containerClassName="min-w-[14rem] max-w-xs" placeholder="Search tasks..." value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} />
+        <div className="w-40">
+          <Select triggerClassName="h-9" aria-label="Status" searchable={false} clearable={false} value={status} onChange={(v) => setStatus(v as StatusFilter)}
+            options={[{ value: 'pending', label: 'Pending' }, { value: 'completed', label: 'Completed' }, { value: 'all', label: 'All' }]} />
         </div>
-        <select value={status} onChange={e => setStatus(e.target.value as StatusFilter)} className={filterInput} aria-label="Status">
-          <option value="pending">Pending</option>
-          <option value="completed">Completed</option>
-          <option value="all">All</option>
-        </select>
       </div>
 
       {mode === 'assigned' && !employee ? (
@@ -133,43 +128,43 @@ export const TasksPanel: React.FC<TasksPanelProps> = ({ token, mode, employees =
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-slate-100/90 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                <th className={th}>Task</th>
-                <th className={th} style={{ width: '14%' }}>Assigned by</th>
-                <th className={th} style={{ width: '18%' }}>Complete by</th>
-                <th className={`${th} text-center`} style={{ width: '11%' }}>Status</th>
-                <th className="px-2 py-2.5 text-center" style={{ width: '12%' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200/70 bg-white">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className={th}>Task</TableHead>
+                <TableHead className={th} style={{ width: '14%' }}>Assigned by</TableHead>
+                <TableHead className={th} style={{ width: '18%' }}>Complete by</TableHead>
+                <TableHead className={`${th} text-center`} style={{ width: '11%' }}>Status</TableHead>
+                <TableHead className="text-center" style={{ width: '12%' }}>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-200/70 bg-white">
               {visible.map(t => {
                 const done = isTodoDone(t);
                 const due = formatDue(t);
                 return (
-                  <tr key={t.id} className="hover:bg-slate-50/60">
-                    <td className={`${td} text-slate-900`}>
+                  <TableRow key={t.id}>
+                    <TableCell className={`${td} text-slate-900`}>
                       <span className="font-medium">{t.title || `Task #${t.id}`}</span>
                       {t.description && <p className="text-xs text-slate-600 mt-0.5 whitespace-pre-line">{t.description}</p>}
-                    </td>
-                    <td className={td}>{todoAssignedByName(t) || <span className="text-slate-300">Self</span>}</td>
-                    <td className={td}>
+                    </TableCell>
+                    <TableCell className={td}>{todoAssignedByName(t) || <span className="text-slate-300">Self</span>}</TableCell>
+                    <TableCell className={td}>
                       {due ? <span className={t.is_overdue && !done ? 'font-semibold text-red-600' : ''}>{due}</span> : <span className="text-slate-300">No deadline</span>}
                       {t.overdue_by && (
                         <p className={`text-[11px] mt-0.5 ${done ? 'text-red-500' : 'text-red-600 font-semibold'}`}>
                           {done ? `Completed ${t.overdue_by} late` : `Overdue by ${t.overdue_by}`}
                         </p>
                       )}
-                    </td>
-                    <td className={`${td} text-center`}>
+                    </TableCell>
+                    <TableCell className={`${td} text-center`}>
                       {done
                         ? <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800"><span className="w-1.5 h-1.5 rounded-full bg-green-500" /> Done</span>
                         : t.is_overdue
                           ? <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium bg-red-100 text-red-800"><span className="w-1.5 h-1.5 rounded-full bg-red-500" /> Overdue</span>
                           : <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium bg-orange-100 text-orange-800"><span className="w-1.5 h-1.5 rounded-full bg-orange-500" /> Pending</span>}
-                    </td>
-                    <td className="px-2 py-2.5 text-center whitespace-nowrap align-top">
+                    </TableCell>
+                    <TableCell className="text-center whitespace-nowrap align-top">
                       <div className="inline-flex items-center gap-1">
                         {mode === 'mine' && !done && (
                           <button type="button" onClick={() => setCompleting(t)} title="Mark done (creates the DSR)"
@@ -182,12 +177,12 @@ export const TasksPanel: React.FC<TasksPanelProps> = ({ token, mode, employees =
                         <button type="button" onClick={() => setDeleting(t)} title="Delete task"
                           className="p-1 rounded-sm text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"><Trash2 size={14} /></button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 
@@ -271,7 +266,7 @@ const TodoEditModal: React.FC<{ token: string; task: TodoTask | null; onClose: (
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold text-slate-700 ml-0.5">Task Description</label>
           <textarea rows={3} value={description} onChange={e => setDescription(e.target.value)}
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" />
+            className={textareaClass} />
         </div>
         <div className="grid grid-cols-2 gap-4">
           <DatePicker label="Complete By Date" value={dueDate} onChange={v => setDueDate(v || '')} placeholder="No deadline" />

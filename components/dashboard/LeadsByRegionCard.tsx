@@ -1,3 +1,4 @@
+import { Select } from '../befui/adapters';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ReactApexChart from 'react-apexcharts';
@@ -118,14 +119,17 @@ export const LeadsByRegionCard: React.FC<{ size?: CardSize }> = ({ size = 'mediu
             {periodLabel(period)} · bars: counts · ₹ quotes at latest price, counted when first sent · won by Won date · lost by the date marked lost
           </p>
         </div>
-        <select
-          value={period}
-          onChange={(e) => setPeriod(e.target.value as PeriodKey)}
-          className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
-          aria-label="Period"
-        >
-          {PERIOD_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
+        <div className="w-44 shrink-0">
+          <Select
+            aria-label="Period"
+            triggerClassName="h-8 text-xs"
+            searchable={false}
+            clearable={false}
+            value={period}
+            onChange={(v) => setPeriod(v as PeriodKey)}
+            options={PERIOD_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+          />
+        </div>
       </div>
       <div className="flex-1 min-h-0 flex flex-col">
         {loading ? (

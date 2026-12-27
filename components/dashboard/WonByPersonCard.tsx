@@ -11,6 +11,9 @@ type Period = 'month' | 'quarter' | 'year';
 const QUARTER_MONTHS = ['Apr–Jun', 'Jul–Sep', 'Oct–Dec', 'Jan–Mar'];
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+// gold, silver, bronze
+const MEDALS = ['bg-amber-400 text-amber-950', 'bg-slate-300 text-slate-900', 'bg-orange-300 text-orange-950'];
+
 /** Won lead value per person for a month / financial-year quarter / financial year (super admin only). */
 export const WonByPersonCard: React.FC = () => {
   const now = new Date();
@@ -72,7 +75,7 @@ export const WonByPersonCard: React.FC = () => {
           )}
         </div>
       }
-      className="h-96"
+      className="max-h-96"
       bodyClassName="overflow-y-auto"
     >
       {failed ? (
@@ -84,17 +87,17 @@ export const WonByPersonCard: React.FC = () => {
       ) : (
         <ul className="divide-y divide-slate-100">
           {data.people.map((p, i) => (
-            <li key={p.employee_id} className="flex items-center gap-3 px-4 py-2.5">
-              <span className="w-5 shrink-0 text-center text-xs font-bold text-slate-400">{i + 1}</span>
-              <Avatar name={p.employee_name} className="h-8 w-8 shrink-0 rounded-full text-xs" />
+            <li key={p.employee_id} className="flex items-center gap-2.5 px-4 py-1.5">
+              <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] font-bold ${MEDALS[i] ?? 'text-muted-foreground'}`}>{i + 1}</span>
+              <Avatar name={p.employee_name} className="h-7 w-7 shrink-0 rounded-full text-[11px]" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="truncate text-sm font-semibold text-slate-900" title={p.employee_name}>{p.employee_name}</span>
                   <span className="shrink-0 text-sm font-bold text-slate-900">{formatINRShort(p.won_value)}</span>
                 </div>
                 <div className="mt-1 flex items-center gap-2">
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-                    <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.max((p.won_value / top) * 100, 2)}%` }} />
+                  <div className="h-1 flex-1 overflow-hidden rounded-full bg-secondary">
+                    <div className="h-full rounded-full bg-success" style={{ width: `${Math.max((p.won_value / top) * 100, 2)}%` }} />
                   </div>
                   <span className="w-14 shrink-0 text-right text-[11px] text-slate-400">{p.won_count} lead{p.won_count === 1 ? '' : 's'}</span>
                 </div>

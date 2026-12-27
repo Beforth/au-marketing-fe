@@ -1,8 +1,9 @@
+import { Checkbox } from '../befui/checkbox';
+import { textareaClass } from '../domains/FormParts';
 import React, { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
-import { Input } from '../ui/Input';
+import { Input, DatePicker } from '../befui/adapters';
 import { Button } from '../ui/Button';
-import { DatePicker } from '../ui/DatePicker';
 import { hrmsRBACClient } from '../../lib/hrms-rbac';
 import { useEmployeeOptions } from './useEmployeeOptions';
 import { useApp } from '../../App';
@@ -97,12 +98,11 @@ export const AssignDSRForm: React.FC<AssignDSRFormProps> = ({ token, onSaved }) 
         <div className={`rounded-lg border ${errors.assignee ? 'border-red-400' : 'border-slate-200'}`}>
           <div className="relative border-b border-slate-100">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
+            <Input containerClassName="w-full" className="border-0 pl-9 shadow-none"
               type="text"
               value={filter}
               onChange={e => setFilter(e.target.value)}
               placeholder="Search employees…"
-              className="w-full h-9 pl-9 pr-3 text-sm bg-transparent focus:outline-hidden"
             />
           </div>
           <div className="max-h-52 overflow-y-auto py-1">
@@ -110,12 +110,7 @@ export const AssignDSRForm: React.FC<AssignDSRFormProps> = ({ token, onSaved }) 
               <p className="px-3 py-2 text-xs text-slate-400">{selectable.length ? 'No employees match' : 'Loading employees…'}</p>
             ) : visible.map(o => (
               <label key={o.hrmsEmployeeId} className="flex items-center gap-2.5 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={picked.has(o.hrmsEmployeeId as number)}
-                  onChange={() => toggle(o.hrmsEmployeeId as number)}
-                  className="h-4 w-4 rounded-sm border-slate-300 text-blue-600"
-                />
+                <Checkbox checked={picked.has(o.hrmsEmployeeId as number)} onCheckedChange={() => toggle(o.hrmsEmployeeId as number)} />
                 {o.label}
                 <span className="text-xs text-slate-400">@{o.value}</span>
               </label>
@@ -145,7 +140,7 @@ export const AssignDSRForm: React.FC<AssignDSRFormProps> = ({ token, onSaved }) 
           value={description}
           onChange={e => setDescription(e.target.value)}
           placeholder="Details of the task..."
-          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+          className={textareaClass}
         />
       </div>
       {/* [&_label]:block: DatePicker renders its label inline, which drops it below the Time label */}

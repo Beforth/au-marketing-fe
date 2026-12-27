@@ -40,7 +40,7 @@ export interface EmptyAction { label: string; to: string }
 export const EmptyState: React.FC<{ icon: React.ReactNode; message: string; action?: React.ReactNode; link?: EmptyAction }> = ({ icon, message, action, link }) => (
   <div className="h-full flex flex-col items-center justify-center gap-2 px-4 text-center">
     <div className="h-12 w-12 rounded-full bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400">{icon}</div>
-    <p className="text-sm text-slate-500">{message}</p>
+    <p className="font-hand text-xl text-slate-500">{message}</p>
     {link && (
       <Link to={link.to} className="mt-1 inline-flex items-center gap-1 rounded-full bg-blue-50 border border-blue-100 px-3 py-1 text-xs font-semibold text-blue-700 hover:bg-blue-100 transition-colors">
         {link.label} <ArrowRight size={12} />

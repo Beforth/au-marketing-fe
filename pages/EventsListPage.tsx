@@ -1,17 +1,20 @@
+import { Checkbox } from '../components/befui/checkbox';
 import React, { useState, useEffect, useCallback } from 'react';
+import { Select } from '../components/befui/adapters';
+import { SearchInput } from '../components/ui/SearchInput';
+import { Segmented } from '../components/befui/segmented';
 import { fyOf, eventBudget, EVENT_TYPE_LABEL } from '../lib/event-costs';
 import { useRestorableState, useScrollMemory } from '../hooks/useListMemory';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Edit, Trash2, Eye, CalendarCheck, Search, FileText, BookOpen } from 'lucide-react';
+import { Plus, Edit, Trash2, Eye, CalendarCheck, FileText, BookOpen } from 'lucide-react';
 import { Tooltip } from '../UI/Tooltip';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Badge } from '../components/ui/Badge';
+import { Badge } from '../components/befui/badge';
 import { DataTable, Column } from '../components/ui/DataTable';
 import { Pagination } from '../components/ui/Pagination';
 import { EventDrawer } from '../components/events/EventDrawer';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
-import { SegmentToggle } from '../components/ui/SegmentToggle';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useCanSeeEventAmounts } from '../hooks/useCanSeeEventAmounts';
@@ -119,8 +122,9 @@ export const EventsListPage: React.FC = () => {
           label: '',
           width: 40,
           render: (row: ExhibitionEvent) => (
-            <input type="checkbox" className="h-4 w-4 accent-blue-600 cursor-pointer align-middle" aria-label={`Select ${row.name}`}
-              checked={selected.includes(row.id)} onChange={() => toggle(row.id)} onClick={(e) => e.stopPropagation()} />
+            <span className="inline-flex align-middle" onClick={(e) => e.stopPropagation()}>
+              <Checkbox aria-label={`Select ${row.name}`} checked={selected.includes(row.id)} onCheckedChange={() => toggle(row.id)} />
+            </span>
           ),
         },
     {
@@ -275,29 +279,17 @@ export const EventsListPage: React.FC = () => {
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <SegmentToggle<EventType>
+          <div className="flex items-center gap-2">
+          <SearchInput placeholder="Search events..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} containerClassName="max-w-xs shadow-none" />
+          <Select aria-label="Financial year" containerClassName="w-40" searchable={false} clearable={false} placeholder="All years" value={year}
+            options={[{ value: '', label: 'All years' }, ...years.map((y) => ({ value: String(y), label: `FY ${y}` }))]}
+            onChange={(v) => { setYear(String(v ?? '')); setSelected([]); setPage(1); }} />
+          </div>
+          <Segmented<EventType>
             options={TYPE_OPTIONS}
             value={eventType}
-            onChange={(val) => { setEventType(val); setYear(''); setSelected([]); setPage(1); }}
+            onValueChange={(val) => { setEventType(val); setYear(''); setSelected([]); setPage(1); }}
           />
-          <div className="flex items-center gap-2">
-          <select aria-label="Financial year" value={year}
-            onChange={(e) => { setYear(e.target.value); setSelected([]); setPage(1); }}
-            className="py-2 px-3 border border-slate-300 rounded-lg text-sm bg-white focus:outline-hidden focus:ring-2 focus:ring-blue-500">
-            <option value="">All years</option>
-            {years.map((y) => <option key={y} value={y}>FY {y}</option>)}
-          </select>
-          <div className="relative max-w-xs">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search events..."
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-          </div>
         </div>
 
         {canMakeBudgetReport && filtered.length > 0 && (

@@ -5,9 +5,9 @@
  * points can't drift apart the way the Won-flow entry points already have.
  */
 import React, { useEffect, useRef, useState } from 'react';
+import { Input, Select } from '../befui/adapters';
+import { textareaClass } from '../domains/FormParts';
 import { Button } from '../ui/Button';
-import { Input } from '../ui/Input';
-import { Select } from '../ui/Select';
 import { useApp } from '../../App';
 import { useAppSelector } from '../../store/hooks';
 import { selectHasPermission } from '../../store/slices/authSlice';
@@ -176,7 +176,7 @@ export const ServiceComplaintFormFields: React.FC<ServiceComplaintFormFieldsProp
 
       {/* Customer */}
       <div className="relative max-w-xl">
-        <label className="block text-sm font-medium text-slate-700 mb-1.5">Customer</label>
+        <label className="mb-1.5 block text-[13px] font-medium">Customer</label>
         {customerId != null ? (
           <div className="flex items-center justify-between gap-2 p-3 bg-slate-50 rounded-lg border border-slate-200">
             <span className="text-sm font-medium text-slate-800">{customerLabel || `Customer #${customerId}`}</span>
@@ -282,9 +282,9 @@ export const ServiceComplaintFormFields: React.FC<ServiceComplaintFormFieldsProp
         </p>
 
         <div className="mt-4">
-          <label className="block text-sm font-medium text-slate-700 mb-1.5">Describe the problem</label>
+          <label className="mb-1.5 block text-[13px] font-medium">Describe the problem</label>
           <textarea
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+            className={textareaClass}
             rows={4}
             value={description}
             onChange={(e) => setDescription(e.target.value)}

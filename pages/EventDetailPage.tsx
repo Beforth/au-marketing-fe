@@ -1,21 +1,20 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Input, CurrencyInput, Select, AsyncSelect, DatePicker } from '../components/befui/adapters';
+import { StatCard, StatStrip } from '../components/ui/StatCard';
+import { DataTable } from '../components/ui/DataTable';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Edit, ArrowLeft, Save, X, Upload, FileText, Eye, Plus, Trash2, CalendarCheck, Download, FileDown } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { CurrencyInput } from '../components/ui/CurrencyInput';
-import { Select } from '../components/ui/Select';
-import { AsyncSelect } from '../components/ui/AsyncSelect';
-import { DatePicker } from '../components/ui/DatePicker';
-import { Badge } from '../components/ui/Badge';
+import { Badge } from '../components/befui/badge';
 import { Modal } from '../components/ui/Modal';
 import { PdfPreviewModal } from '../components/ui/PdfPreviewModal';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { MultiCombobox } from '../components/ui/MultiCombobox';
 import { Combobox } from '../components/ui/Combobox';
 import { EventAnalysis } from '../components/events/EventAnalysis';
-import { SegmentToggle } from '../components/ui/SegmentToggle';
+import { Segmented } from '../components/befui/segmented';
+import { Checkbox } from '../components/befui/checkbox';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useCanSeeEventAmounts } from '../hooks/useCanSeeEventAmounts';
 import { EVENT_TYPE_LABEL, bookingLabel, suppliesLabel, LECTURER_LABEL, differencePercent, eventCostCategories, withEntryIds, newEntryId, stayAmount, stayRoomsTotal, planTotal, differenceText, eventReportDoc, downloadExcel, printPdf } from '../lib/event-costs';
@@ -26,6 +25,7 @@ import {
   marketingAPI, ExhibitionEvent, Installment, StallVendor,
   BannerSource, EventType, EventUpdateInput, BudgetPlan, TravelTrip, TravelMode, HotelStay, MachineTransport, CostEntry, PriceSuggestion,
 } from '../lib/marketing-api';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '../components/befui/table';
 
 const TAB_LABELS: Record<TabKey, string> = {
   overview: 'Overview', employees: 'Employees', space_booking: 'Space Booking', stall_design: 'Stall Design', banner_design: 'Banner Design',
@@ -464,27 +464,27 @@ export const EventDetailPage: React.FC = () => {
       <Card>
         <div className="grid grid-cols-2 gap-6">
           <div>
-            <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Name</p>
+            <p className="text-xs font-semibold text-slate-500">Name</p>
             <p className="text-lg font-bold text-slate-900 mt-1">{event.name}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Location</p>
+            <p className="text-xs font-semibold text-slate-500">Location</p>
             <p className="text-lg font-bold text-slate-900 mt-1">{event.location}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Start Date</p>
+            <p className="text-xs font-semibold text-slate-500">Start Date</p>
             <p className="text-sm font-medium text-slate-700 mt-1">{new Date(event.start_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">End Date</p>
+            <p className="text-xs font-semibold text-slate-500">End Date</p>
             <p className="text-sm font-medium text-slate-700 mt-1">{new Date(event.end_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
           </div>
           <div>
-            <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Type</p>
+            <p className="text-xs font-semibold text-slate-500">Type</p>
             <Badge variant={event.type === 'exhibition' ? 'success' : 'default'} className="mt-1">{EVENT_TYPE_LABEL[event.type]}</Badge>
           </div>
           <div>
-            <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Status</p>
+            <p className="text-xs font-semibold text-slate-500">Status</p>
             <Badge variant={event.status === 'active' ? 'success' : 'default'} className="mt-1">{event.status === 'active' ? 'Active' : 'Ended'}</Badge>
           </div>
         </div>
@@ -576,11 +576,11 @@ export const EventDetailPage: React.FC = () => {
                     setEvent({ ...event, space_booking_installments: updated });
                   }} placeholder="Amount" containerClassName="w-32" />
                   <label className="flex items-center gap-2 text-sm whitespace-nowrap">
-                    <input type="checkbox" checked={entry.paid} onChange={(e) => {
+                    <Checkbox checked={entry.paid} disabled={isEnded || !canEdit} onCheckedChange={(paid) => {
                       const updated = [...(event.space_booking_installments || [])];
-                      updated[idx] = { ...updated[idx], paid: e.target.checked };
+                      updated[idx] = { ...updated[idx], paid };
                       setEvent({ ...event, space_booking_installments: updated });
-                    }} disabled={isEnded || !canEdit} className="w-4 h-4 text-blue-600 border-slate-300 rounded-sm focus:ring-blue-500" />
+                    }} />
                     Paid
                   </label>
                   {(event.space_invoices || []).filter((f) => f.entry_index === entry.id).map((f) => (
@@ -741,10 +741,10 @@ export const EventDetailPage: React.FC = () => {
         </div>
         <div className="mb-4">
           <label className="block text-sm font-medium text-slate-700 mb-2">Design Source</label>
-          <SegmentToggle<BannerSource>
+          <Segmented<BannerSource>
             options={BANNER_SOURCE_OPTIONS}
             value={event.banner_design_source || 'own'}
-            onChange={(val) => setEvent({ ...event, banner_design_source: val })}
+            onValueChange={(val) => setEvent({ ...event, banner_design_source: val })}
           />
           {event.banner_design_source === 'stall_vendor' && event.stall_selected_vendor_id && (
             <p className="text-sm text-slate-500 mt-2">Using designs from selected vendor: {event.stall_vendors.find(v => v.id === event.stall_selected_vendor_id)?.name}</p>
@@ -1440,38 +1440,38 @@ export const EventDetailPage: React.FC = () => {
 
         <h4 className="font-semibold text-slate-900 mb-3">Per-Category Breakdown</h4>
         <div className="overflow-x-auto border border-slate-200 rounded-xl">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-slate-50">
-                <th className="text-left px-4 py-3 font-semibold text-slate-600">Category</th>
-                {showMoney && hasPlan && <th className="text-right px-4 py-3 font-semibold text-slate-600">Planned</th>}
-                {showMoney && <th className="text-right px-4 py-3 font-semibold text-slate-600">{hasPlan ? 'Actual' : 'Spent'}</th>}
-                <th className="text-right px-4 py-3 font-semibold text-slate-600">{hasPlan ? 'Difference' : hasPlannedBudget ? '% of Budget' : '% of Total'}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="text-left">Category</TableHead>
+                {showMoney && hasPlan && <TableHead className="text-right">Planned</TableHead>}
+                {showMoney && <TableHead className="text-right">{hasPlan ? 'Actual' : 'Spent'}</TableHead>}
+                <TableHead className="text-right">{hasPlan ? 'Difference' : hasPlannedBudget ? '% of Budget' : '% of Total'}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100">
               {expenseCategories.map((cat) => (
-                <tr key={cat.label}>
-                  <td className="px-4 py-3 text-slate-700">{cat.label}</td>
-                  {showMoney && hasPlan && <td className="px-4 py-3 text-right text-slate-600">₹{cat.planned.toLocaleString('en-IN')}</td>}
-                  {showMoney && <td className="px-4 py-3 text-right font-medium text-slate-900">₹{cat.amount.toLocaleString('en-IN')}</td>}
-                  <td className={`px-4 py-3 text-right ${hasPlan && cat.amount > cat.planned ? 'text-rose-600 font-semibold' : 'text-slate-600'}`}>
+                <TableRow key={cat.label}>
+                  <TableCell className="text-slate-700">{cat.label}</TableCell>
+                  {showMoney && hasPlan && <TableCell className="text-right text-slate-600">₹{cat.planned.toLocaleString('en-IN')}</TableCell>}
+                  {showMoney && <TableCell className="text-right font-medium text-slate-900">₹{cat.amount.toLocaleString('en-IN')}</TableCell>}
+                  <TableCell className={` text-right ${hasPlan && cat.amount > cat.planned ? 'text-rose-600 font-semibold' : 'text-slate-600'}`}>
                     {hasPlan ? (showMoney ? differenceText : differencePercent)(cat.planned, cat.amount) : percentOf(cat.amount)}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-            <tfoot className="bg-slate-50 font-semibold">
-              <tr>
-                <td className="px-4 py-3 text-slate-800">Total</td>
-                {showMoney && hasPlan && <td className="px-4 py-3 text-right text-slate-900">₹{Number(event.budget).toLocaleString('en-IN')}</td>}
-                {showMoney && <td className="px-4 py-3 text-right text-slate-900">₹{totalSpent.toLocaleString('en-IN')}</td>}
-                <td className="px-4 py-3 text-right text-slate-600">
+            </TableBody>
+            <TableFooter className="bg-slate-50 font-semibold">
+              <TableRow>
+                <TableCell className="text-slate-800">Total</TableCell>
+                {showMoney && hasPlan && <TableCell className="text-right text-slate-900">₹{Number(event.budget).toLocaleString('en-IN')}</TableCell>}
+                {showMoney && <TableCell className="text-right text-slate-900">₹{totalSpent.toLocaleString('en-IN')}</TableCell>}
+                <TableCell className="text-right text-slate-600">
                   {hasPlan ? (showMoney ? differenceText : differencePercent)(Number(event.budget), totalSpent) : percentOf(totalSpent)}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
+                </TableCell>
+              </TableRow>
+            </TableFooter>
+          </Table>
         </div>
       </Card>
 
@@ -1492,58 +1492,39 @@ export const EventDetailPage: React.FC = () => {
           </p>
         ) : (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                <p className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Leads</p>
-                <p className="text-xl font-bold text-slate-800 mt-1">{attribution.leads_count}</p>
-                <p className="text-[11px] text-slate-400 mt-0.5">{attribution.open_count} open · {attribution.won_count} won · {attribution.lost_count} lost</p>
-              </div>
-              <div className="p-3 bg-blue-50 rounded-xl border border-blue-100">
-                <p className="text-xs text-blue-600 font-semibold uppercase tracking-wider">Open Pipeline</p>
-                <p className="text-xl font-bold text-blue-700 mt-1">₹{attribution.pipeline_value.toLocaleString('en-IN')}</p>
-              </div>
-              <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-100">
-                <p className="text-xs text-emerald-600 font-semibold uppercase tracking-wider">Won Value</p>
-                <p className="text-xl font-bold text-emerald-700 mt-1">₹{attribution.won_value.toLocaleString('en-IN')}</p>
-              </div>
-              <div className="p-3 bg-amber-50 rounded-xl border border-amber-100">
-                <p className="text-xs text-amber-600 font-semibold uppercase tracking-wider">Return vs Spend</p>
-                <p className="text-xl font-bold text-amber-700 mt-1">
+            <StatStrip>
+              <StatCard label="Leads">
+                <p className="text-xl font-bold text-slate-800">{attribution.leads_count}</p>
+                <p className="text-[11px] text-slate-400">{attribution.open_count} open · {attribution.won_count} won · {attribution.lost_count} lost</p>
+              </StatCard>
+              <StatCard label="Open Pipeline">
+                <p className="text-xl font-bold text-blue-700">₹{attribution.pipeline_value.toLocaleString('en-IN')}</p>
+              </StatCard>
+              <StatCard label="Won Value">
+                <p className="text-xl font-bold text-emerald-700">₹{attribution.won_value.toLocaleString('en-IN')}</p>
+              </StatCard>
+              <StatCard label="Return vs Spend">
+                <p className="text-xl font-bold text-amber-700">
                   {(totalSpent || event.total_spent || 0) > 0
                     ? `${(attribution.won_value / (totalSpent || event.total_spent || 1)).toFixed(1)}x`
                     : '—'}
                 </p>
-              </div>
-            </div>
+              </StatCard>
+            </StatStrip>
 
-            <div className="overflow-hidden border border-slate-200 rounded-xl mt-3">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-slate-50">
-                    <th className="text-left px-4 py-2 font-semibold text-slate-600">Lead</th>
-                    <th className="text-left px-4 py-2 font-semibold text-slate-600">Status</th>
-                    <th className="text-right px-4 py-2 font-semibold text-slate-600">Potential</th>
-                    <th className="text-right px-4 py-2 font-semibold text-slate-600">Won</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {attribution.leads.map((l) => (
-                    <tr key={l.id} className="hover:bg-slate-50 cursor-pointer" onClick={() => navigate(`/leads/${l.id}/edit`)}>
-                      <td className="px-4 py-2 text-slate-700">
-                        {l.contact_name || l.company_name || `Lead #${l.id}`}
-                        {l.series && <span className="text-xs text-slate-400 ml-1">{l.series}</span>}
-                      </td>
-                      <td className="px-4 py-2">
-                        {l.is_won ? <Badge variant="success" className="text-[10px]">Won</Badge>
-                          : l.is_lost ? <Badge variant="error" className="text-[10px]">Lost</Badge>
-                          : <span className="text-xs text-slate-500">{l.status || 'Open'}</span>}
-                      </td>
-                      <td className="px-4 py-2 text-right text-slate-700">₹{(l.potential_value || 0).toLocaleString('en-IN')}</td>
-                      <td className="px-4 py-2 text-right text-slate-700">{l.closed_value ? `₹${l.closed_value.toLocaleString('en-IN')}` : '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="overflow-hidden border border-slate-200 rounded-xl">
+              <DataTable<(typeof attribution.leads)[number]>
+                data={attribution.leads}
+                rowKey={(l) => l.id}
+                onRowClick={(l) => navigate(`/leads/${l.id}/edit`)}
+                dense
+                columns={[
+                  { key: 'lead', label: 'Lead', render: (l) => <>{l.contact_name || l.company_name || `Lead #${l.id}`}{l.series && <span className="text-xs text-slate-400 ml-1">{l.series}</span>}</> },
+                  { key: 'status', label: 'Status', render: (l) => l.is_won ? <Badge variant="success" className="text-[10px]">Won</Badge> : l.is_lost ? <Badge variant="danger" className="text-[10px]">Lost</Badge> : <span className="text-xs text-slate-500">{l.status || 'Open'}</span> },
+                  { key: 'potential_value', label: 'Potential', align: 'right', render: (l) => `₹${(l.potential_value || 0).toLocaleString('en-IN')}` },
+                  { key: 'closed_value', label: 'Won', align: 'right', render: (l) => l.closed_value ? `₹${l.closed_value.toLocaleString('en-IN')}` : '—' },
+                ]}
+              />
             </div>
           </>
         )}
@@ -1749,7 +1730,7 @@ export const EventDetailPage: React.FC = () => {
           <div className="space-y-4">
             <div>
               <span className={lbl}>How are they travelling?</span>
-              <SegmentToggle<TravelMode> options={TRAVEL_MODES} value={tripDraft.data.mode || 'flight'} onChange={(m) => patchTrip({ mode: m })} />
+              <Segmented<TravelMode> options={TRAVEL_MODES} value={tripDraft.data.mode || 'flight'} onValueChange={(m) => patchTrip({ mode: m })} />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Input label="From (optional)" value={tripDraft.data.from || ''} onChange={(e) => patchTrip({ from: e.target.value })} placeholder="e.g. Nashik" />

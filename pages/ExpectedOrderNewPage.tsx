@@ -1,10 +1,10 @@
+import { Checkbox } from '../components/befui/checkbox';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageLayout } from '../components/layout/PageLayout';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
+import { Input, Select } from '../components/befui/adapters';
 import { marketingAPI, Lead, leadDisplayName, leadDisplayCompany } from '../lib/marketing-api';
 import { formatINRShort } from '../lib/region-report';
 import { useApp } from '../App';
@@ -176,12 +176,12 @@ export const ExpectedOrderNewPage: React.FC = () => {
                 />
               </div>
               <label className="flex items-center gap-2 text-sm text-slate-600 cursor-pointer select-none">
-                <input type="checkbox" checked={closingSoon} onChange={(e) => setClosingSoon(e.target.checked)} className="rounded-sm border-slate-300 text-blue-600" />
+                <Checkbox checked={closingSoon} onCheckedChange={(v) => setClosingSoon(v)} />
                 Closing within 30 days
               </label>
               <div className="flex-1" />
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={selectable.length > 0 && selectable.every((l) => selectedIds.has(l.id))} onChange={toggleAll} className="rounded-sm border-slate-300 text-blue-600" />
+                <Checkbox checked={selectable.length > 0 && selectable.every((l) => selectedIds.has(l.id))} onCheckedChange={() => toggleAll()} />
                 <span className="text-sm font-medium text-slate-700">Select all ({selectable.length})</span>
               </label>
             </div>

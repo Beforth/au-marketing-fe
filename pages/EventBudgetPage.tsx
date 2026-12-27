@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { CurrencyInput } from '../components/befui/adapters';
+import { Alert } from '../components/befui/alert';
 import { useNavigate, useParams } from 'react-router-dom';
 import { FileDown, FileText } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { CurrencyInput } from '../components/ui/CurrencyInput';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
@@ -128,7 +129,7 @@ export const EventBudgetPage: React.FC = () => {
       }
     >
       <form onSubmit={save} className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-5 items-start">
-        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
           <div className={`${COLS} hidden sm:grid py-3 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-600`}>
             <span>Item</span>
             <span className="text-right">Details</span>
@@ -160,9 +161,9 @@ export const EventBudgetPage: React.FC = () => {
           </div>
         </div>
 
-        <aside className="bg-white border border-slate-200 rounded-2xl p-5 xl:sticky xl:top-4 space-y-4">
+        <aside className="bg-white border border-slate-200 rounded-xl p-5 xl:sticky xl:top-4 space-y-4">
           {showMoney && <div>
-            <p className="text-[11px] font-bold uppercase tracking-widest text-slate-500">Total budget</p>
+            <p className="text-xs font-semibold text-slate-500">Total budget</p>
             <p className="text-3xl font-bold text-blue-700 tabular-nums mt-1" aria-live="polite">{money(total)}</p>
           </div>}
           {!showMoney ? null : total > 0 ? (
@@ -185,7 +186,7 @@ export const EventBudgetPage: React.FC = () => {
           <div className="space-y-2 border-t border-slate-100 pt-4">
             {locked ? (
               <>
-                <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Budget is locked. Ask an admin to change it.</p>
+                <Alert variant="warning">Budget is locked. Ask an admin to change it.</Alert>
                 <Button type="button" variant="outline" onClick={toEvent} className="w-full">Back to event</Button>
               </>
             ) : (

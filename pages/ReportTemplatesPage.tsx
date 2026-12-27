@@ -1,10 +1,10 @@
+import { Checkbox } from '../components/befui/checkbox';
+import { textareaClass } from '../components/domains/FormParts';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
-import { DatePicker } from '../components/ui/DatePicker';
+import { Input, Select, DatePicker } from '../components/befui/adapters';
 import { Modal } from '../components/ui/Modal';
 import { PageLayout } from '../components/layout/PageLayout';
 import {
@@ -32,6 +32,7 @@ import {
   ArrowUp,
   ArrowDown,
 } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/befui/table';
 
 const AI_SCOPE_OPTIONS = [
   { value: 'auto', label: 'Auto' },
@@ -573,30 +574,28 @@ export const ReportTemplatesPage: React.FC = () => {
                               <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-slate-100 bg-slate-50/30">
                                 <div className="flex items-center gap-1.5 min-w-[200px]">
                                   <Search size={14} className="text-slate-400 shrink-0" />
-                                  <input
+                                  <Input containerClassName="flex-1" className="h-9"
                                     type="text"
                                     placeholder="Search in section..."
                                     value={sectionSearch[sec.id] ?? ''}
                                     onChange={(e) => setSectionSearch((prev) => ({ ...prev, [sec.id]: e.target.value }))}
-                                    className="flex-1 rounded-sm border border-slate-200 px-2 py-1.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                                   />
                                 </div>
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <span className="text-xs text-slate-500">Filter by column:</span>
-                                  <select
-                                    value={filterCol}
-                                    onChange={(e) => setSectionFilter((prev) => ({
-                                      ...prev,
-                                      [sec.id]: { column: e.target.value, value: prev[sec.id]?.value ?? '' },
-                                    }))}
-                                    className="rounded-sm border border-slate-200 px-2 py-1.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                                  >
-                                    <option value="">— Column —</option>
-                                    {columns.map((c) => (
-                                      <option key={c} value={c}>{c}</option>
-                                    ))}
-                                  </select>
-                                  <input
+                                  <div className="w-44">
+                                    <Select
+                                      triggerClassName="h-9"
+                                      placeholder="— Column —"
+                                      value={filterCol}
+                                      onChange={(v) => setSectionFilter((prev) => ({
+                                        ...prev,
+                                        [sec.id]: { column: String(v || ''), value: prev[sec.id]?.value ?? '' },
+                                      }))}
+                                      options={[{ value: '', label: '— Column —' }, ...columns.map((c) => ({ value: c, label: c }))]}
+                                    />
+                                  </div>
+                                  <Input containerClassName="w-32" className="h-9"
                                     type="text"
                                     placeholder="Value..."
                                     value={filterVal}
@@ -604,7 +603,6 @@ export const ReportTemplatesPage: React.FC = () => {
                                       ...prev,
                                       [sec.id]: { column: prev[sec.id]?.column ?? '', value: e.target.value },
                                     }))}
-                                    className="w-32 rounded-sm border border-slate-200 px-2 py-1.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                                   />
                                 </div>
                                 <span className="text-xs text-slate-500">
@@ -618,13 +616,13 @@ export const ReportTemplatesPage: React.FC = () => {
                               ) : rows.length === 0 ? (
                                 <p className="p-3 text-sm text-slate-500">No data</p>
                               ) : (
-                                <table className="w-full text-sm">
-                                  <thead>
-                                    <tr className="border-b border-slate-200 bg-slate-50/50">
+                                <Table>
+                                  <TableHeader>
+                                    <TableRow>
                                       {columns.map((k) => (
-                                        <th
+                                        <TableHead
                                           key={k}
-                                          className="text-left px-3 py-2 font-medium text-slate-700 cursor-pointer select-none hover:bg-slate-100"
+                                          className="text-left cursor-pointer select-none hover:bg-slate-100"
                                           onClick={() => {
                                             const nextDir = sortState?.column === k
                                               ? (sortState.dir === 'asc' ? 'desc' : 'asc')
@@ -638,22 +636,22 @@ export const ReportTemplatesPage: React.FC = () => {
                                               ? (sortState.dir === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />)
                                               : <ArrowUpDown size={12} className="text-slate-300" />}
                                           </span>
-                                        </th>
+                                        </TableHead>
                                       ))}
-                                    </tr>
-                                  </thead>
-                                  <tbody>
+                                    </TableRow>
+                                  </TableHeader>
+                                  <TableBody>
                                     {filteredRows.map((row, i) => (
-                                      <tr key={i} className="border-b border-slate-100 hover:bg-slate-50/50">
+                                      <TableRow key={i}>
                                         {Object.entries(row).map(([k, v]) => (
-                                          <td key={k} className="px-3 py-2 text-slate-800">
+                                          <TableCell key={k} className="text-slate-800">
                                             {v != null ? String(v) : '—'}
-                                          </td>
+                                          </TableCell>
                                         ))}
-                                      </tr>
+                                      </TableRow>
                                     ))}
-                                  </tbody>
-                                </table>
+                                  </TableBody>
+                                </Table>
                               )}
                             </div>
                           </div>
@@ -712,7 +710,7 @@ export const ReportTemplatesPage: React.FC = () => {
                 <p className="text-xs font-semibold">AI section generator</p>
               </div>
               <textarea
-                className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm min-h-[80px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className={textareaClass}
                 value={aiPrompt}
                 onChange={(e) => setAiPrompt(e.target.value)}
                 placeholder="Describe the report section you need. Example: list leads by status with count for my scope this month."
@@ -752,7 +750,7 @@ export const ReportTemplatesPage: React.FC = () => {
                 Use {'{{employee_id}}'}, {'{{date_from}}'}, {'{{date_to}}'} for scope — write date placeholders without quotes (e.g. created_at &gt;= {'{{date_from}}'}). For entity-wise data use {'{{lead_id}}'}, {'{{domain_id}}'}, etc. <Link to="/schema" className="text-blue-600 hover:underline">Schema</Link>
               </p>
               <textarea
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-mono min-h-[120px]"
+                className={textareaClass}
                 value={sectionSql}
                 onChange={(e) => setSectionSql(e.target.value)}
                 placeholder="SELECT ..."
@@ -789,7 +787,7 @@ export const ReportTemplatesPage: React.FC = () => {
                 searchable
               />
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={assignCanEdit} onChange={(e) => setAssignCanEdit(e.target.checked)} />
+                <Checkbox checked={assignCanEdit} onCheckedChange={(v) => setAssignCanEdit(v)} />
                 <span className="text-sm text-slate-700">Can edit template</span>
               </label>
               <Button size="sm" onClick={handleAssign} disabled={!assignEmployeeId.trim() || assigning || assignableLoading}>

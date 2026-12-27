@@ -23,7 +23,7 @@ export type { SelectOption } from '../ui/Select';
 
 // Look given to the old controls that are kept as fallbacks, so they sit in line with the befui fields.
 const OLD_TRIGGER =
-  'h-10 rounded-[8px] border-bf-input px-3 text-sm font-normal text-bf-foreground bg-bf-background shadow-[0_1px_1px_rgb(0_0_0/0.02)] ' +
+  'h-9 rounded-[8px] border-bf-input px-3 text-sm font-normal text-bf-foreground bg-bf-background shadow-[0_1px_1px_rgb(0_0_0/0.02)] ' +
   'hover:border-bf-muted-foreground/40 hover:bg-bf-background focus:ring-3 focus:ring-bf-ring/15 focus:border-bf-ring ' +
   '[&>span.text-slate-400]:text-bf-muted-foreground';
 const OLD_LABEL =
@@ -71,7 +71,7 @@ Input.displayName = 'Input';
 type LegacySelectProps = React.ComponentProps<typeof LegacySelect>;
 const EMPTY = '__empty__'; // befui/Radix cannot use '' as an item value
 
-export const Select: React.FC<LegacySelectProps & { icon?: React.ReactNode }> = ({ icon, ...props }) => {
+export const Select: React.FC<LegacySelectProps & { icon?: React.ReactNode; 'aria-label'?: string }> = ({ icon, 'aria-label': ariaLabel, ...props }) => {
   const {
     options, value, onChange, placeholder = 'Select an option...', disabled, required, className, searchable = true, clearable = true,
     getSearchText, exactValueMatchWhenQueryMatches, getOptionKey, label, hint, error, containerClassName, triggerClassName,
@@ -112,7 +112,7 @@ export const Select: React.FC<LegacySelectProps & { icon?: React.ReactNode }> = 
         onValueChange={(k) => onChange(fromKey(k))}
         disabled={disabled}
       >
-        <SelectTrigger id={autoId} aria-invalid={invalid} className={cn(icon && 'ps-9', clearable && hasValue && '[&>span]:pr-6', triggerClassName)}>
+        <SelectTrigger id={autoId} aria-label={ariaLabel} aria-invalid={invalid} className={cn(icon && 'ps-9', clearable && hasValue && '[&>span]:pr-6', triggerClassName)}>
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>

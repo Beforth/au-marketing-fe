@@ -5,9 +5,8 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageLayout } from '../components/layout/PageLayout';
 import { Card } from '../components/ui/Card';
-import { Select } from '../components/ui/Select';
-import { Combobox } from '../components/ui/Combobox';
-import { DatePicker } from '../components/ui/DatePicker';
+import { Select, DatePicker } from '../components/befui/adapters';
+import { Combobox } from '../components/befui/combobox';
 import { DataTable, Column } from '../components/ui/DataTable';
 import { Pagination } from '../components/ui/Pagination';
 import { FilterPopover } from '../components/ui/FilterPopover';
@@ -15,7 +14,7 @@ import { Badge } from '../components/ui/Badge';
 import { marketingAPI, QuotationListItem, QuotationFilterOptions, Domain, Region, Series, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '../lib/marketing-api';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
-import { Download, ExternalLink, Eye, AlertTriangle, Upload, SlidersHorizontal } from 'lucide-react';
+import { Download, ExternalLink, Eye, AlertTriangle, Upload, SlidersHorizontal, FileText } from 'lucide-react';
 import { Tooltip } from '../UI/Tooltip';
 import { Button } from '../components/ui/Button';
 import { SearchInput } from '../components/ui/SearchInput';
@@ -190,7 +189,7 @@ export const EnquiryQuotationsPage: React.FC = () => {
       label: 'Quotation No.',
       sortable: false,
       render: (q) => (
-        <span className="font-semibold text-slate-800">{q.quotation_number || '—'}</span>
+        <span className="text-[13px] font-bold text-slate-900">{q.quotation_number || '—'}</span>
       ),
     },
     {
@@ -199,7 +198,8 @@ export const EnquiryQuotationsPage: React.FC = () => {
       sortable: false,
       render: (q) => (
         <div className="flex items-center gap-2">
-          <span className="text-slate-600">{q.file_name || '—'}</span>
+          {q.file_name && <FileText size={15} className="shrink-0 text-blue-600" />}
+          <span className="max-w-[260px] truncate text-slate-700" title={q.file_name || undefined}>{q.file_name || '—'}</span>
           {q.media_exists === false && (
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[10px] font-bold bg-red-50 text-red-600 border border-red-200">
               <AlertTriangle size={10} /> {q.file_name ? 'Media Missing' : 'No file yet'}
@@ -213,9 +213,9 @@ export const EnquiryQuotationsPage: React.FC = () => {
       label: 'Lead',
       sortable: false,
       render: (q) => (
-        <div className="flex items-center flex-wrap gap-1">
-          <span className="font-semibold text-slate-800">{q.lead_series || '—'}</span>
-          <span className="text-slate-500">({q.lead_name || '—'})</span>
+        <div className="min-w-0 leading-tight">
+          <p className="font-semibold text-slate-800">{q.lead_name || '—'}</p>
+          <p className="text-[11px] tabular-nums text-slate-500">{q.lead_series || '—'}</p>
         </div>
       ),
     },
@@ -237,7 +237,7 @@ export const EnquiryQuotationsPage: React.FC = () => {
       sortable: false,
       render: (q) => (
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="text-slate-400 font-medium shrink-0">#{q.inquiry_number ?? '—'}</span>
+          <span className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold tabular-nums text-slate-600">#{q.inquiry_number ?? '—'}</span>
           <Tooltip content={q.activity_title}>
             <span className="text-slate-500 truncate max-w-[150px] inline-block font-medium">
               {q.activity_title}
@@ -270,7 +270,7 @@ export const EnquiryQuotationsPage: React.FC = () => {
                 <Button
                   variant="ghost"
                   size="xs"
-                  className="w-8 h-8 p-0 text-amber-600 hover:text-amber-700 hover:bg-transparent transition-colors"
+                  className="w-8 h-8 p-0 border border-slate-200 bg-white text-amber-600 hover:text-amber-700 hover:bg-slate-50 transition-colors"
                   disabled={reattachingId === q.id}
                   onClick={() => reattachInputRefs.current.get(q.id)?.click()}
                 >
@@ -288,7 +288,7 @@ export const EnquiryQuotationsPage: React.FC = () => {
                 <Button
                   variant="ghost"
                   size="xs"
-                  className="w-8 h-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-transparent transition-colors"
+                  className="w-8 h-8 p-0 border border-slate-200 bg-white text-blue-600 hover:text-blue-700 hover:bg-slate-50 transition-colors"
                   onClick={() => handleViewFile(q.lead_id, q.activity_id, q.id, q.file_name)}
                 >
                   <Eye size={15} strokeWidth={2} />
@@ -298,7 +298,7 @@ export const EnquiryQuotationsPage: React.FC = () => {
                 <Button
                   variant="ghost"
                   size="xs"
-                  className="w-8 h-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-transparent transition-colors"
+                  className="w-8 h-8 p-0 border border-slate-200 bg-white text-blue-600 hover:text-blue-700 hover:bg-slate-50 transition-colors"
                   onClick={() => handleDownload(q.lead_id, q.activity_id, q.id, q.file_name)}
                 >
                   <Download size={15} strokeWidth={2} />
@@ -310,7 +310,7 @@ export const EnquiryQuotationsPage: React.FC = () => {
             <Button
               variant="ghost"
               size="xs"
-              className="w-8 h-8 p-0 text-slate-500 hover:text-slate-700 hover:bg-transparent transition-colors"
+              className="w-8 h-8 p-0 border border-slate-200 bg-white text-slate-500 hover:text-slate-700 hover:bg-slate-50 transition-colors"
               onClick={() => navigate(`/leads/${q.lead_id}/edit?tab=enquiry`)}
             >
               <ExternalLink size={15} strokeWidth={2} />
@@ -338,25 +338,24 @@ export const EnquiryQuotationsPage: React.FC = () => {
     >
       <Card noPadding contentClassName="py-0" className="overflow-hidden">
         {/* ── Command bar ─────────────────────────────────────────── */}
-        <div className="px-5 py-3 bg-white border-b border-slate-100 flex flex-wrap gap-3 items-end">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-0.5">Search</label>
+        <div className="px-4 py-3 bg-white border-b border-slate-100 flex flex-wrap gap-2 items-center">
+          <div className="flex-1 min-w-[240px] max-w-xl">
+            <span className="sr-only">Search</span>
             <SearchInput
               placeholder="Search quotation no., file..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               onClear={() => setSearchInput('')}
-              inputSize="sm"
-              containerClassName="min-w-[200px] max-w-[280px]"
+              containerClassName="w-full"
             />
           </div>
 
-          <div className="flex flex-col gap-1.5 shrink-0">
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-0.5">Series</label>
+          <div className="shrink-0">
+            <span className="sr-only">Series</span>
             <Combobox
               options={seriesOptions}
               value={filterSeriesCode}
-              onValueChange={(v) => { setFilterSeriesCode(v); setPage(1); }}
+              onValueChange={(v) => { setFilterSeriesCode(v ?? ''); setPage(1); }}
               placeholder="All series"
               searchPlaceholder="Search series…"
               className="min-w-[200px]"
@@ -364,22 +363,21 @@ export const EnquiryQuotationsPage: React.FC = () => {
             />
           </div>
 
-          <div className="flex flex-col gap-1.5 shrink-0">
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-0.5">&nbsp;</label>
-            <button
+          <div className="shrink-0">
+                        <Button
               ref={filterButtonRef}
-              type="button"
+              variant="outline"
+              size="sm"
               onClick={() => setShowFilterPopover((v) => !v)}
-              className="h-9 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5 transition-colors"
+              leftIcon={<SlidersHorizontal size={14} />}
             >
-              <SlidersHorizontal size={14} />
               Filters
               {advancedFilterCount > 0 && (
-                <Badge variant="default" className="px-1.5 py-0 text-[10px] leading-4">
+                <Badge variant="default" className="ml-1.5 px-1.5 py-0 text-[10px] leading-4">
                   {advancedFilterCount}
                 </Badge>
               )}
-            </button>
+            </Button>
 
             <FilterPopover
               isOpen={showFilterPopover}
@@ -426,7 +424,7 @@ export const EnquiryQuotationsPage: React.FC = () => {
                       ...filterOptions.industries.map((ind) => ({ value: ind, label: ind })),
                     ]}
                     value={filterIndustry}
-                    onValueChange={setFilterIndustry}
+                    onValueChange={(v) => setFilterIndustry(v ?? '')}
                     searchPlaceholder="Search industry…"
                   />
                 </div>
@@ -442,7 +440,7 @@ export const EnquiryQuotationsPage: React.FC = () => {
                         ]}
                         value={filterDomainId === '' ? '' : String(filterDomainId)}
                         onValueChange={(val) => {
-                          setFilterDomainId(val === '' ? '' : Number(val));
+                          setFilterDomainId(val ? Number(val) : '');
                           setFilterRegionId('');
                         }}
                         searchPlaceholder="Search domain…"
@@ -457,7 +455,7 @@ export const EnquiryQuotationsPage: React.FC = () => {
                           ...regions.map((r) => ({ value: String(r.id), label: r.name })),
                         ]}
                         value={filterRegionId === '' ? '' : String(filterRegionId)}
-                        onValueChange={(val) => setFilterRegionId(val === '' ? '' : Number(val))}
+                        onValueChange={(val) => setFilterRegionId(val ? Number(val) : '')}
                         searchPlaceholder="Search region…"
                       />
                     </div>
@@ -467,8 +465,8 @@ export const EnquiryQuotationsPage: React.FC = () => {
             </FilterPopover>
           </div>
 
-          <div className="flex flex-col gap-1.5 shrink-0">
-            <label className="text-[10px] font-bold text-slate-400 uppercase tracking-widest px-0.5">Sort by</label>
+          <div className="shrink-0">
+            <span className="sr-only">Sort by</span>
             <div className="flex items-center gap-2">
               <Select
                 options={[
@@ -480,7 +478,7 @@ export const EnquiryQuotationsPage: React.FC = () => {
                 ]}
                 value={sortBy}
                 onChange={(val) => setSortBy((val as SortField) ?? 'quotation_number')}
-                className="min-w-[130px]"
+                className="w-44"
                 searchable={false}
                 clearable={false}
               />
@@ -491,7 +489,7 @@ export const EnquiryQuotationsPage: React.FC = () => {
                 ]}
                 value={sortOrder}
                 onChange={(val) => setSortOrder((val as SortOrder) ?? 'asc')}
-                className="min-w-[120px]"
+                className="w-36"
                 searchable={false}
                 clearable={false}
               />
@@ -511,13 +509,13 @@ export const EnquiryQuotationsPage: React.FC = () => {
                 setFilterDomainId('');
                 setFilterRegionId('');
               }}
-              className="text-xs text-blue-600 hover:underline self-end pb-1"
+              className="h-9 px-2 text-xs font-semibold text-blue-600 hover:underline"
             >
               Clear filters
             </button>
           )}
 
-          <span className="ml-auto self-end pb-1 text-xs text-slate-400 shrink-0">
+          <span className="ml-auto shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold tabular-nums text-slate-600">
             {!loading && `${total} quotation${total !== 1 ? 's' : ''}`}
           </span>
         </div>
@@ -529,6 +527,7 @@ export const EnquiryQuotationsPage: React.FC = () => {
           rowKey={(q) => q.id}
           isLoading={loading}
           bordered={false}
+          dense
         />
 
         <div className="border-t border-slate-200 px-4 py-3">

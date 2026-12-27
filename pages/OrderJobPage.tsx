@@ -9,17 +9,18 @@ import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
-import { Input, Select } from '../components/befui/adapters';
-import { Segmented } from '../components/befui/segmented';
+import { Input, Select, SectionTitle } from '../components/befui/adapters';
+import { Card } from '../components/ui/Card';
+import { Segmented, YES_NO } from '../components/befui/segmented';
 import { Button } from '../components/befui/button';
 import { Badge } from '../components/befui/badge';
 import { Alert } from '../components/befui/alert';
+import { Label } from '../components/befui/label';
 import { Modal } from '../components/ui/Modal';
 import { marketingAPI, leadDisplayCompany, type JobRevision, type Order, type OrderSetup, type WoFormatField, type WorkOrderFormat } from '../lib/marketing-api';
 import { ODD_SIZE, allFields, cleanSpec, formatsFor, hasAnyDetails, hasWoSection, isVisible, jobSections, lockedKeys, missingFields, printModel, progress, setLine, setSize, withFormatDefaults, withWoOptions, type JobSpec } from '../lib/job-spec';
 import { printJobWorkOrder } from '../lib/job-spec-print';
 
-const YES_NO = [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }];
 const COMPANY_NAME: Record<string, string> = { ap: 'Aureole Pharmatech', apeq: 'Aureole Process Equipment' };
 const fmtDate = (d?: string | null) => (d ? new Date(`${d.slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB') : 'Not set');
 /** Names of the people who approved the work order (printed on every job once it is fully approved). */
@@ -27,18 +28,24 @@ const approvedBy = (w: { approval_status?: string | null; approval_history?: { a
   w.approval_status === 'approved' ? Array.from(new Set((w.approval_history ?? []).filter((h) => h.action === 'approved').map((h) => h.by_name || h.by_username || ''))).filter(Boolean).join(', ') : '';
 const COPY_SKIP = ['equipment_no', 'delivery_date', 'filled']; // job-specific, never copied from another job
 
-export const Block: React.FC<{ title: string; hint?: string; children: React.ReactNode }> = ({ title, hint, children }) => (
-  <fieldset className="border-t border-slate-200 py-6 first:border-t-0 first:pt-0">
-    <legend className="sr-only">{title}</legend>
-    <div className="mb-4"><h3 className="text-lg font-semibold text-bf-foreground">{title}</h3>{hint && <p className="text-sm text-slate-600">{hint}</p>}</div>
-    <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">{children}</div>
-  </fieldset>
-);
+/** A form section, headed like the lead form: a numbered SectionTitle. A title without a number gets a plain heading. */
+export const Block: React.FC<{ title: string; hint?: string; children: React.ReactNode }> = ({ title, hint, children }) => {
+  const [, n, name] = /^(\d+)\.\s*(.*)$/.exec(title) ?? [];
+  return (
+    <fieldset className="relative mt-8 border-t-2 border-slate-200 pt-8 first:mt-0 first:border-t-0 first:pt-0 before:absolute before:-top-0.5 before:left-0 before:h-0.5 before:w-40 before:bg-[linear-gradient(to_right,var(--color-bf-primary)_0,var(--color-bf-primary)_50%,transparent_100%)] before:content-[''] first:before:hidden">
+      <legend className="sr-only">{title}</legend>
+      {n ? <SectionTitle n={Number(n)} description={hint}>{name}</SectionTitle> : (
+        <div className="mb-4"><h3 className="text-xl font-bold tracking-tight text-bf-foreground">{title}</h3>{hint && <p className="text-[15px] text-slate-600">{hint}</p>}</div>
+      )}
+      <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">{children}</div>
+    </fieldset>
+  );
+};
 
 const YesNo: React.FC<{ label: string; value: unknown; disabled?: boolean; onChange: (v: boolean) => void }> = ({ label, value, disabled, onChange }) => (
-  <div className="flex items-center justify-between gap-3 rounded-bf-md border border-bf-border px-3 py-2">
-    <span className="text-sm font-medium text-slate-800">{label}</span>
-    <Segmented value={value ? 'yes' : 'no'} onValueChange={(v) => !disabled && onChange(v === 'yes')} options={YES_NO} />
+  <div className="grid content-start justify-items-start gap-1.5">
+    <Label>{label}</Label>
+    <Segmented value={value ? 'yes' : 'no'} onValueChange={(v) => !disabled && onChange(v === 'yes')} options={YES_NO} className={disabled ? 'opacity-60' : undefined} />
   </div>
 );
 
@@ -260,6 +267,7 @@ export const OrderJobPage: React.FC = () => {
       description={`Work order ${wo.wo_number}. ${issued ? `Saved as ${revLabel(job.revision!)}. Click Edit to make a new revision.` : 'Fill the details once; the work order is prepared from them.'}`}
       breadcrumbs={[{ label: 'Orders', href: '/orders' }, { label: order.series || `Order #${order.id}`, href: back }, { label: job.job_number }]}
     >
+      <Card>
       <div>
         {needsOptions && issued && (
           <Alert variant="warning" title="Options and packaging is not filled yet" className="mb-6 max-w-3xl">
@@ -271,7 +279,8 @@ export const OrderJobPage: React.FC = () => {
             ) : 'It is the last step, after every job of this work order is saved. Printing opens after it.'}
           </Alert>
         )}
-        <div className="mb-6 grid max-w-3xl gap-4 md:grid-cols-2">
+            <Block title="1. Job">
+        <div className="grid gap-x-6 gap-y-4 md:col-span-2 md:grid-cols-2">
           <Select
             label="Work order format" value={format ? String(format.id) : ''} disabled={ro || formatOptions.length === 0}
             onChange={(v) => v && chooseFormat(Number(v))} options={formatOptions} placeholder={formatOptions.length ? 'Pick the format' : 'No formats yet'} clearable={false}
@@ -289,27 +298,30 @@ export const OrderJobPage: React.FC = () => {
         </div>
 
         {def && prog && (
-          <div className="mb-6 max-w-3xl">
-            <div className="mb-1 flex items-center justify-between text-sm"><span className="font-medium text-slate-800">{prog.percent}% filled</span><span className="text-slate-500">{prog.total === 0 ? 'No required lines' : `${prog.done} of ${prog.total} required lines`}</span></div>
-            <div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-bf-primary transition-all" style={{ width: `${prog.percent}%` }} /></div>
+          <div className="md:col-span-2">
+            <div className="mb-1.5 flex items-center justify-between text-[13px]"><span className="font-medium text-bf-foreground">{prog.percent}% filled</span><span className="text-bf-muted-foreground">{prog.total === 0 ? 'No required lines' : `${prog.done} of ${prog.total} required lines`}</span></div>
+            <div className="h-1 overflow-hidden rounded-full bg-bf-secondary"><div className="h-full rounded-full bg-bf-primary transition-all duration-500" style={{ width: `${prog.percent}%` }} /></div>
           </div>
         )}
+              {def && (
+              <dl className="grid gap-4 sm:grid-cols-3 md:col-span-2">
+                {[['Job number (equipment no.)', String(spec.equipment_no || job.job_number)], ['Delivery date (from the work order)', fmtDate(wo.delivery_date)], ['FAT (from the work order)', wo.fat || 'Not set']].map(([k, v]) => (
+                  <div key={k} className="min-w-0"><dt className="text-[13px] text-bf-muted-foreground">{k}</dt><dd className="mt-1 text-sm font-semibold text-bf-foreground">{v}</dd></div>
+                ))}
+              </dl>
+              )}
+            </Block>
 
         {!def ? (
-          <div className="rounded-bf-md border border-amber-200 bg-amber-50 px-4 py-6 text-sm text-amber-900">
+          <Alert variant="warning" className="mt-6">
             {formatOptions.length === 0
               ? 'No work order formats exist yet. An admin can add them in Settings, under Work order formats.'
               : fitting.length === 0
                 ? `There is no format for ${job.equipment}. Pick the closest one above, or ask an admin to add one in Settings.`
                 : `${fitting.length} formats fit ${job.equipment}. Pick the one for this job above.`}
-          </div>
+          </Alert>
         ) : (
           <>
-            <Block title="1. Job">
-              <Input label="Job number (equipment no.)" value={String(spec.equipment_no || job.job_number)} disabled />
-              <Input label="Delivery date (from the work order)" value={fmtDate(wo.delivery_date)} disabled />
-              <Input label="FAT (from the work order)" value={wo.fat || 'Not set'} disabled />
-            </Block>
 
             {jobSections(def).map((sec, i) => {
               const locked = lockedKeys(def, spec);
@@ -345,7 +357,7 @@ export const OrderJobPage: React.FC = () => {
         )}
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-bf-border pt-5 pb-8">
+      <div className="mt-8 flex flex-wrap items-center gap-3 border-t-2 border-slate-200 pt-5">
         {def && (missing.length > 0 ? <Badge variant="warning">Still to fill: {missing.join(', ')}</Badge> : <Badge variant="success">All details filled</Badge>)}
         {canFill && def && !issued && <span className="text-sm text-slate-500">{saving ? 'Saving...' : dirty ? 'Unsaved changes, saving automatically' : savedAt ? `Draft saved at ${savedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : 'Draft: changes save automatically'}</span>}
         {woLocked && <Badge variant={wo.approval_status === 'approved' ? 'success' : 'warning'}>{wo.approval_status === 'approved' ? 'Work order approved' : 'Work order waiting for approval'}</Badge>}
@@ -361,6 +373,7 @@ export const OrderJobPage: React.FC = () => {
           {!issued && canFill && <Button loading={saving} disabled={!def} onClick={issue}><Save /> Save work order</Button>}
         </div>
       </div>
+      </Card>
       <Modal isOpen={historyOpen} onClose={() => setHistoryOpen(false)} title="Revision history" contentClassName="max-w-2xl">
         {!revisions ? <p className="py-6 text-center text-slate-500">Loading...</p> : (
           <ul className="divide-y divide-bf-border">

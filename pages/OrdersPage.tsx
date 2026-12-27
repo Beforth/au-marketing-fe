@@ -8,16 +8,14 @@ import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { DataTable, Column } from '../components/ui/DataTable';
 import { SearchInput } from '../components/ui/SearchInput';
-import { Input } from '../components/ui/Input';
+import { Input, Select, DatePicker } from '../components/befui/adapters';
 import { Button } from '../components/ui/Button';
 import { Pagination } from '../components/ui/Pagination';
 import { Modal } from '../components/ui/Modal';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { SegmentToggle } from '../components/ui/SegmentToggle';
 import { Tooltip } from '../UI/Tooltip';
-import { Select } from '../components/ui/Select';
-import { DatePicker } from '../components/ui/DatePicker';
-import { FilterPopover } from '../components/ui/FilterPopover';
+import { EmployeeFilter, filterChip } from '../components/ui/ListFilters';
 import { getStoredMarketingScope } from '../lib/marketing-scope';
 import { format, startOfMonth, endOfMonth } from 'date-fns';
 import { periodRange } from '../lib/period-ranges';
@@ -99,8 +97,6 @@ export const OrdersPage: React.FC = () => {
   const [createdByMeOnly, setCreatedByMeOnly] = useRestorableState('orders:createdByMeOnly', false);
   const [hideEmptyColumns, setHideEmptyColumns] = useRestorableState('orders:hideEmptyColumns', false);
   const [selectedAssignedToIds, setSelectedAssignedToIds] = useRestorableState<number[]>('orders:selectedAssignedToIds', []);
-  const [showEmployeeFilterPopover, setShowEmployeeFilterPopover] = useState(false);
-  const employeeFilterRef = React.useRef<HTMLDivElement>(null);
   const [isScopeLoading, setIsScopeLoading] = useState(true);
   const [reportScope, setReportScope] = useState<ReportScopeResponse | null>(() => {
     const cached = getStoredMarketingScope();
@@ -662,13 +658,13 @@ export const OrdersPage: React.FC = () => {
       render: (o) => (
         <div className="flex items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
           <Tooltip content="Quick view">
-            <Button variant="ghost" size="xs" className="w-8 h-8 p-0 text-blue-500 hover:text-blue-600 hover:bg-transparent transition-colors" onClick={() => setViewOrder(o)}>
+            <Button variant="ghost" size="xs" className="w-8 h-8 p-0 border border-slate-200 bg-white text-blue-500 hover:text-blue-600 hover:bg-slate-50 transition-colors" onClick={() => setViewOrder(o)}>
               <Eye size={15} strokeWidth={2} />
             </Button>
           </Tooltip>
           {canEdit && (
             <Tooltip content="Edit order">
-              <Button variant="ghost" size="xs" className="w-8 h-8 p-0 text-slate-500 hover:text-slate-700 hover:bg-transparent transition-colors" onClick={() => navigate(`/orders/${o.id}`)}>
+              <Button variant="ghost" size="xs" className="w-8 h-8 p-0 border border-slate-200 bg-white text-slate-500 hover:text-slate-700 hover:bg-slate-50 transition-colors" onClick={() => navigate(`/orders/${o.id}`)}>
                 <Pencil size={15} strokeWidth={2} />
               </Button>
             </Tooltip>
@@ -678,7 +674,7 @@ export const OrdersPage: React.FC = () => {
               <Button
                 variant="ghost"
                 size="xs"
-                className="w-8 h-8 p-0 text-rose-500 hover:text-rose-600 hover:bg-transparent transition-colors"
+                className="w-8 h-8 p-0 border border-slate-200 bg-white text-rose-500 hover:text-rose-600 hover:bg-slate-50 transition-colors"
                 onClick={() => setDeleteOrderId(o.id)}
               >
                 <Trash2 size={15} strokeWidth={2} />
@@ -698,7 +694,7 @@ export const OrdersPage: React.FC = () => {
       breadcrumbs={breadcrumbs}
     >
       <div className="space-y-3">
-        <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-xs">
           <SegmentToggle<OrdersTab>
             value={ordersTab}
             onChange={setOrdersTab}
@@ -723,16 +719,13 @@ export const OrdersPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setCreatedByMeOnly((v) => !v)}
-                    className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-all border ${
-                      createdByMeOnly
-                        ? 'bg-blue-50 text-blue-700 border-blue-200 shadow-xs'
-                        : 'bg-slate-50 text-slate-500 border-slate-200 hover:text-slate-700 hover:border-slate-300'
-                    }`}
+                    aria-pressed={createdByMeOnly}
+                    className={filterChip(createdByMeOnly)}
                   >
                     <User size={12} />
                     Only mine
                   </button>
-                  <div ref={employeeFilterRef} className="flex items-center gap-1.5 ml-1">
+                  <div className="flex items-center gap-1.5 ml-1">
                     {isScopeLoading ? (
                       <div className="flex items-center gap-1 animate-pulse">
                         <div className="w-7 h-7 rounded-full bg-slate-200" />
@@ -752,15 +745,7 @@ export const OrdersPage: React.FC = () => {
                             );
                           })}
                         </div>
-                        <Tooltip content="Filter by employee">
-                          <button
-                            type="button"
-                            onClick={() => setShowEmployeeFilterPopover((v) => !v)}
-                            className="w-7 h-7 rounded-full border border-dashed border-slate-300 text-slate-400 hover:border-blue-400 hover:text-blue-600 flex items-center justify-center transition-all bg-white hover:shadow-xs"
-                          >
-                            <Plus size={12} strokeWidth={2.5} />
-                          </button>
-                        </Tooltip>
+                        <EmployeeFilter employees={reportScope?.employees ?? []} selected={selectedAssignedToIds} onChange={setSelectedAssignedToIds} />
                       </>
                     )}
                   </div>
@@ -782,7 +767,7 @@ export const OrdersPage: React.FC = () => {
                       ]}
                       placeholder="Select range"
                       containerClassName="w-[140px]"
-                      triggerClassName="h-8 text-[11px]"
+                      triggerClassName="h-9 text-xs"
                       searchable={false}
                       clearable={false}
                     />
@@ -804,16 +789,18 @@ export const OrdersPage: React.FC = () => {
                   )}
                 </div>
               )}
-              <select
-                className="rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              <Select
                 value={stageFilter}
-                onChange={(e) => { setStageFilter(e.target.value); setPage(1); }}
-              >
-                <option value="">All stages</option>
-                {Object.entries(STAGE_LABEL).map(([k, label]) => (
-                  <option key={k} value={k}>{k === 'complete' ? 'Complete' : `Waiting for: ${label}`}</option>
-                ))}
-              </select>
+                onChange={(v) => { setStageFilter(v ? String(v) : ''); setPage(1); }}
+                options={[
+                  { value: '', label: 'All stages' },
+                  ...Object.entries(STAGE_LABEL).map(([k, label]) => ({ value: k, label: k === 'complete' ? 'Complete' : `Waiting for: ${label}` })),
+                ]}
+                containerClassName="w-52"
+                triggerClassName="h-9 text-xs"
+                searchable={false}
+                clearable={false}
+              />
             </>
           )}
         </div>
@@ -838,30 +825,6 @@ export const OrdersPage: React.FC = () => {
           </div>
         )}
 
-        <FilterPopover
-          isOpen={showEmployeeFilterPopover}
-          onClose={() => setShowEmployeeFilterPopover(false)}
-          triggerRef={employeeFilterRef}
-          onClear={() => setSelectedAssignedToIds([])}
-        >
-          <div className="p-2 min-w-[200px] max-h-[280px] overflow-y-auto">
-            <p className="text-xs font-medium text-slate-600 mb-2">Filter by assigned employee</p>
-            {reportScope && reportScope.employees.map((emp) => (
-              <label key={emp.id} className="flex items-center gap-2 py-1.5 cursor-pointer hover:bg-slate-50 rounded-sm px-1">
-                <input
-                  type="checkbox"
-                  checked={selectedAssignedToIds.includes(emp.id)}
-                  onChange={() => setSelectedAssignedToIds((prev) => (prev.includes(emp.id) ? prev.filter((id) => id !== emp.id) : [...prev, emp.id]))}
-                  className="rounded-sm border-slate-300 text-blue-600"
-                />
-                <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] font-medium shrink-0">
-                  {getInitials(emp.name)}
-                </span>
-                <span className="text-sm text-slate-800 truncate">{emp.name}</span>
-              </label>
-            ))}
-          </div>
-        </FilterPopover>
 
         {ordersTab === 'lost' ? (
           <Card noPadding contentClassName="py-0" className="overflow-hidden">
@@ -874,54 +837,33 @@ export const OrdersPage: React.FC = () => {
               </div>
             ) : (
               <>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-slate-200 bg-slate-50/50 text-left text-slate-600">
-                        <th className="px-4 py-3 font-medium">Lead</th>
-                        <th className="px-4 py-3 font-medium">Company</th>
-                        <th className="px-4 py-3 font-medium">Date lost</th>
-                        <th className="px-4 py-3 font-medium">Reason (from enquiry log)</th>
-                        <th className="px-4 py-3 font-medium w-24"></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {lostLeads.map((lead) => (
-                        <tr
-                          key={lead.id}
-                          className="border-b border-slate-100 hover:bg-slate-50/50"
-                        >
-                          <td className="px-4 py-3">
-                            <span className="font-medium text-blue-600">
-                              {lead.series ? `${lead.series} – ` : ''}{leadDisplayName(lead)}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3 text-slate-700">{leadDisplayCompany(lead) || '—'}</td>
-                          <td className="px-4 py-3 text-slate-500">
-                            {lead.updated_at ? new Date(lead.updated_at).toLocaleDateString(undefined, { dateStyle: 'short' }) : '—'}
-                          </td>
-                          <td className="px-4 py-3 text-slate-700 max-w-md">
-                            <span className="line-clamp-2" title={lead.lost_reason ?? undefined}>
-                              {lead.lost_reason ?? '—'}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3">
-                            <Tooltip content="View lead & enquiry log">
-                              <Button
-                                variant="ghost"
-                                size="xs"
-                                className="w-8 h-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-transparent transition-colors"
-                                onClick={() => navigate(`/leads/${lead.id}/edit?view=1`)}
-                              >
-                                <FileText size={16} />
-                              </Button>
-                            </Tooltip>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <DataTable
+                  bordered={false}
+                  dense
+                  data={lostLeads}
+                  rowKey={(lead) => String(lead.id)}
+                  columns={[
+                    { key: 'lead', label: 'Lead', sortable: false, render: (lead) => <span className="font-medium text-blue-600">{lead.series ? `${lead.series} – ` : ''}{leadDisplayName(lead)}</span> },
+                    { key: 'company', label: 'Company', sortable: false, render: (lead) => <span className="text-slate-700">{leadDisplayCompany(lead) || '—'}</span> },
+                    { key: 'updated_at', label: 'Date lost', sortable: false, render: (lead) => <span className="text-slate-500">{lead.updated_at ? new Date(lead.updated_at).toLocaleDateString(undefined, { dateStyle: 'short' }) : '—'}</span> },
+                    { key: 'lost_reason', label: 'Reason (from enquiry log)', sortable: false, render: (lead) => <span className="line-clamp-2 max-w-md text-slate-700" title={lead.lost_reason ?? undefined}>{lead.lost_reason ?? '—'}</span> },
+                    {
+                      key: 'actions', label: '', sortable: false, align: 'right',
+                      render: (lead) => (
+                        <Tooltip content="View lead & enquiry log">
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            className="w-8 h-8 p-0 border border-slate-200 bg-white text-blue-600 hover:text-blue-700 hover:bg-slate-50 transition-colors"
+                            onClick={() => navigate(`/leads/${lead.id}/edit?view=1`)}
+                          >
+                            <FileText size={16} />
+                          </Button>
+                        </Tooltip>
+                      ),
+                    },
+                  ]}
+                />
                 <div className="border-t border-slate-200 px-4 py-3">
                   <Pagination
                     page={lostLeadsPage}

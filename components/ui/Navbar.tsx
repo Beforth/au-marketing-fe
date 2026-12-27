@@ -1,9 +1,9 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { SearchInput } from './SearchInput';
+import { CommandDialog, CommandInput } from '../befui/command';
 import { GlobalSearchResults } from './GlobalSearchResults';
-import { Search, Bell, Settings, Command, ShoppingBag, ShieldAlert, Package, MessageSquare, User, ArrowRight, LayoutDashboard, FileText, PieChart, CreditCard, X, LogOut, UserCircle, Users, Globe, Quote, Building2, Database, Ticket, SquarePlus, ClipboardCheck, UserPlus } from 'lucide-react';
+import { Search, Bell, Settings, Command, ShoppingBag, ShieldAlert, Package, MessageSquare, User, ArrowRight, LayoutDashboard, FileText, PieChart, CreditCard, X, LogOut, UserCircle, Users, Globe, Quote, Building2, Database, Ticket, SquarePlus, ClipboardCheck, UserPlus, PanelLeft } from 'lucide-react';
 import { useApp } from '../../App';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { logout, selectUserDisplayName, selectEmployee, selectUser, selectHasPermission, selectPermissions } from '../../store/slices/authSlice';
@@ -11,9 +11,12 @@ import { getDSRPermissions } from '../../lib/dsr-helpers';
 import { resolveHrmsMediaUrl } from '../../lib/hrms-rbac';
 import { Tooltip } from '../../UI/Tooltip';
 import { PresencePanel } from './PresencePanel';
+import { Popover, PopoverContent, PopoverTrigger } from '../befui/popover';
+import { Button } from '../befui/button';
+import { Badge } from '../befui/badge';
 import { Avatar } from './Avatar';
 
-export const Navbar: React.FC = () => {
+export const Navbar: React.FC<{ onToggleMenu?: () => void }> = ({ onToggleMenu }) => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const {
@@ -28,10 +31,9 @@ export const Navbar: React.FC = () => {
   const employee = useAppSelector(selectEmployee);
   const currentUser = useAppSelector(selectUser);
 
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showAddMenu, setShowAddMenu] = useState(false);
-  const addMenuRef = useRef<HTMLDivElement>(null);
   const permissionCodes = useAppSelector(selectPermissions);
   // HRMS Daily Service Report / Expense "+" menu (docs/DSR_MODULE_INTEGRATION.md)
   const hrmsDsrPerms = useMemo(
@@ -44,27 +46,13 @@ export const Navbar: React.FC = () => {
     { key: 'expense', label: 'Add Expense Report', icon: FileText, to: '/daily-service-reports/new?tab=expense', show: hrmsDsrPerms.canCreateExpense },
   ].filter(i => i.show);
   const [showPresence, setShowPresence] = useState(false);
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const notificationRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (notificationRef.current && !notificationRef.current.contains(event.target as Node)) {
-        setShowNotifications(false);
-      }
-      if (addMenuRef.current && !addMenuRef.current.contains(event.target as Node)) {
-        setShowAddMenu(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
-        searchInputRef.current?.focus();
+        setSearchOpen(true);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -147,139 +135,102 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      <header className="h-16 sticky top-0 bg-white/5 backdrop-blur-md z-40 ml-60 px-[var(--ui-padding)] flex items-center justify-between relative">
-      <div className="absolute bottom-0 left-[var(--ui-padding)] right-[var(--ui-padding)] h-px bg-slate-200/50" />
-      <div className="flex-1 max-w-lg relative">
-        <SearchInput
-          ref={searchInputRef}
-          placeholder="Search leads, contacts, orders, pages… (⌘K)"
-          value={globalSearch}
-          onChange={(e) => setGlobalSearch(e.target.value)}
-          onClear={() => setGlobalSearch('')}
-          onFocus={() => setIsSearchFocused(true)}
-          onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
-          rightElement={(
-            <>
-              <Command size={10} />
-              <span className="text-[10px] font-bold uppercase">K</span>
-            </>
-          )}
-          className="!h-9 !bg-slate-50/50 !border-slate-200/50 focus:!bg-white focus:!border-blue-500/30 transition-colors font-medium"
-        />
-
-        {isSearchFocused && globalSearch.length > 0 && (
-          <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 shadow-xl rounded-xl overflow-hidden animate-in fade-in slide-in-from-top-1 duration-200">
-            <GlobalSearchResults
-              query={globalSearch}
-              pages={searchResults}
-              onPick={(href) => { navigate(href); setGlobalSearch(''); setIsSearchFocused(false); }}
-            />
-          </div>
-        )}
+      <header className="min-h-14 max-sm:flex-wrap max-sm:py-2 sticky top-0 bg-paper/85 backdrop-blur-md z-40 lg:ml-[var(--side)] px-[var(--ui-padding)] flex items-center justify-between gap-3">
+      {onToggleMenu && (
+        <button type="button" onClick={onToggleMenu} aria-label="Toggle sidebar" className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground">
+          <PanelLeft size={16} />
+        </button>
+      )}
+      <div className="flex-1 max-w-lg min-w-0 max-sm:order-last max-sm:basis-full">
+        <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search" className="flex h-9 w-full items-center gap-2 rounded-bf-md border border-bf-input bg-bf-background px-3 text-sm text-bf-muted-foreground outline-none transition-colors hover:border-bf-muted-foreground/40 focus-visible:ring-3 focus-visible:ring-bf-ring/15">
+          <Search size={16} className="shrink-0" />
+          <span className="min-w-0 flex-1 truncate text-left">Search leads, contacts, orders, pages…</span>
+          <kbd className="shrink-0 rounded-bf-sm border bg-bf-muted px-1.5 font-mono text-[11px] font-semibold">⌘K</kbd>
+        </button>
+        <CommandDialog open={searchOpen} onOpenChange={(o) => { setSearchOpen(o); if (!o) setGlobalSearch(''); }} label="Search" shouldFilter={false}>
+          <CommandInput placeholder="Search leads, contacts, orders, pages…" value={globalSearch} onValueChange={setGlobalSearch} />
+          <GlobalSearchResults
+            query={globalSearch}
+            pages={globalSearch.trim() ? searchResults : SEARCHABLE_ITEMS}
+            onPick={(href) => { navigate(href); setGlobalSearch(''); setSearchOpen(false); }}
+          />
+        </CommandDialog>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-1.5 sm:gap-3 max-sm:ml-auto">
         {addMenuItems.length > 0 && (
-          <div className="relative" ref={addMenuRef}>
+          <Popover open={showAddMenu} onOpenChange={setShowAddMenu}>
             <Tooltip content="Add Task">
-              <button
-                onClick={() => setShowAddMenu(!showAddMenu)}
-                className={`p-2 rounded-xl transition-colors active:scale-95 ${showAddMenu ? 'bg-blue-600 text-white shadow-lg shadow-blue-100' : 'bg-slate-100/80 text-slate-700 hover:bg-slate-200/70'}`}
-                aria-label="Add Task"
-                aria-expanded={showAddMenu}
-              >
-                <SquarePlus size={18} strokeWidth={2} />
-              </button>
+              <PopoverTrigger asChild>
+                <Button variant={showAddMenu ? 'primary' : 'secondary'} size="icon" aria-label="Add Task">
+                  <SquarePlus size={18} strokeWidth={2} />
+                </Button>
+              </PopoverTrigger>
             </Tooltip>
-            {showAddMenu && (
-              <div className="absolute top-full right-0 mt-3 w-64 bg-white border border-slate-200 shadow-2xl rounded-2xl overflow-hidden z-50 py-2">
-                {addMenuItems.map(item => (
-                  <button
-                    key={item.key}
-                    onClick={() => { setShowAddMenu(false); navigate(item.to); }}
-                    className="w-full flex items-center gap-3 px-5 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors text-left"
-                  >
-                    <item.icon size={17} strokeWidth={1.75} className="text-slate-400" />
-                    {item.label}
-                  </button>
-                ))}
-                <div className="border-t border-slate-100 mt-1 pt-1">
-                  <button
-                    onClick={() => { setShowAddMenu(false); navigate('/daily-service-reports'); }}
-                    className="w-full py-2 text-[10px] font-bold text-blue-600 hover:text-blue-700 transition-colors uppercase tracking-widest flex items-center gap-2 justify-center"
-                  >
-                    View my reports <ArrowRight size={10} />
-                  </button>
-                </div>
+            <PopoverContent align="end" className="w-64 p-1.5">
+              {addMenuItems.map(item => (
+                <button
+                  key={item.key}
+                  onClick={() => { setShowAddMenu(false); navigate(item.to); }}
+                  className="flex w-full items-center gap-3 rounded-bf-md px-2.5 py-2 text-left text-sm font-medium transition-colors hover:bg-bf-secondary focus-visible:bg-bf-secondary focus-visible:outline-none"
+                >
+                  <item.icon size={16} strokeWidth={1.75} className="text-bf-muted-foreground" />
+                  {item.label}
+                </button>
+              ))}
+              <div className="mt-1.5 border-t pt-1.5">
+                <Button variant="ghost" size="sm" className="w-full" onClick={() => { setShowAddMenu(false); navigate('/daily-service-reports'); }}>
+                  View my reports <ArrowRight size={14} />
+                </Button>
               </div>
-            )}
-          </div>
+            </PopoverContent>
+          </Popover>
         )}
-        <div className="relative" ref={notificationRef}>
-          <button
-            onClick={() => setShowNotifications(!showNotifications)}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-full border transition-colors active:scale-95 ${showNotifications ? 'bg-blue-600 border-blue-600 text-white shadow-lg shadow-blue-100' : 'bg-blue-50/50 border-blue-100 text-blue-600 hover:bg-blue-50'}`}
-          >
-            <Bell size={16} strokeWidth={2} />
-            {unreadCount > 0 && (
-              <span className={`text-sm font-semibold ${showNotifications ? 'text-blue-50' : 'text-blue-600'}`}>
-                {unreadCount}
+        <Popover open={showNotifications} onOpenChange={setShowNotifications}>
+          <PopoverTrigger asChild>
+            <Button variant={showNotifications ? 'primary' : 'soft'} size={unreadCount > 0 ? 'md' : 'icon'} aria-label="Notifications">
+              <Bell size={16} strokeWidth={2} />
+              {unreadCount > 0 && <span className="text-sm font-semibold tabular-nums">{unreadCount}</span>}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-80 overflow-hidden p-0">
+            <div className="flex items-center justify-between gap-2 border-b px-4 py-2.5">
+              <span className="flex items-center gap-2 text-sm font-semibold">
+                Notifications
+                {unreadCount > 0 && <Badge variant="primary">{unreadCount}</Badge>}
               </span>
-            )}
-          </button>
-
-          {showNotifications && (
-            <div className="absolute top-full right-0 mt-3 w-80 bg-white border border-slate-200 shadow-2xl rounded-2xl overflow-hidden z-50 animate-in fade-in slide-in-from-top-2 duration-300">
-              <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                <span className="text-xs font-semibold text-slate-500">Notifications</span>
-                <button
-                  onClick={markAllAsRead}
-                  className="text-[10px] font-bold text-blue-600 hover:text-blue-700 transition-colors uppercase tracking-tight"
-                >
-                  Clear all
-                </button>
-              </div>
-              <div className="max-h-[320px] overflow-y-auto custom-scrollbar">
-                {notifications.length > 0 ? (
-                  notifications.map((notif) => (
-                    <div
-                      key={String(notif.id)}
-                      onClick={() => handleNotificationClick(notif)}
-                      className="px-4 py-2.5 hover:bg-slate-50 transition-colors cursor-pointer group flex gap-3 items-start border-b border-slate-50 last:border-0"
-                    >
-                      <div className="shrink-0 mt-0.5 opacity-80 group-hover:opacity-100 transition-opacity">
-                        {getNotificationIcon(notif.type)}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className={`text-[11px] truncate tracking-tight ${notif.read ? 'text-slate-500' : 'text-slate-900 font-bold'}`}>
-                            {notif.title}
-                          </p>
-                          {!notif.read && <div className="w-1 h-1 rounded-full bg-blue-600 shrink-0 shadow-[0_0_8px_rgba(37,99,235,0.4)]" />}
-                        </div>
-                        <p className="text-[10px] text-slate-400 line-clamp-1 mt-0.5 leading-snug">
-                          {notif.message}
-                        </p>
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="py-8 text-center text-slate-300">
-                    <p className="text-[10px] font-medium uppercase tracking-widest">No updates found</p>
-                  </div>
-                )}
-              </div>
-              <div className="p-3 bg-slate-50/50 border-t border-slate-100">
-                <button
-                  onClick={() => { navigate('/reports'); setShowNotifications(false); }}
-                  className="w-full py-1.5 text-[10px] font-bold text-slate-500 hover:text-slate-900 transition-colors uppercase tracking-widest flex items-center gap-2 justify-center"
-                >
-                  Full Activity Log <ArrowRight size={10} />
-                </button>
-              </div>
+              <Button variant="ghost" size="xs" onClick={markAllAsRead}>Clear all</Button>
             </div>
-          )}
-        </div>
+            <div className="max-h-80 overflow-y-auto p-1.5">
+              {notifications.length > 0 ? (
+                notifications.map((notif) => (
+                  <button
+                    type="button"
+                    key={String(notif.id)}
+                    onClick={() => handleNotificationClick(notif)}
+                    className="flex w-full items-start gap-3 rounded-bf-md px-2.5 py-2 text-left transition-colors hover:bg-bf-secondary focus-visible:bg-bf-secondary focus-visible:outline-none"
+                  >
+                    <span className="mt-0.5 shrink-0">{getNotificationIcon(notif.type)}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2">
+                        <span className={`truncate text-[13px] ${notif.read ? 'text-bf-muted-foreground' : 'font-semibold'}`}>{notif.title}</span>
+                        {!notif.read && <span className="size-1.5 shrink-0 rounded-full bg-bf-primary" />}
+                      </span>
+                      <span className="mt-0.5 line-clamp-2 text-xs text-bf-muted-foreground">{notif.message}</span>
+                    </span>
+                  </button>
+                ))
+              ) : (
+                <p className="py-8 text-center text-sm text-bf-muted-foreground">No updates found</p>
+              )}
+            </div>
+            <div className="border-t p-1.5">
+              <Button variant="ghost" size="sm" className="w-full" onClick={() => { navigate('/reports'); setShowNotifications(false); }}>
+                Full Activity Log <ArrowRight size={14} />
+              </Button>
+            </div>
+          </PopoverContent>
+        </Popover>
         {canViewPresence && (
           <Tooltip content="Who's online">
             <button

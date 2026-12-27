@@ -104,6 +104,59 @@ Files: `pages/SettingsPage.tsx`
 
 ## Dashboard Star Performer
 
+### Rev 11 — 2026-12-27 (v1.6.1) — [Revision]
+- Star performer is now a slim dark-blue strip under the greeting banner of every role dashboard (photo with crown, "#1 this month" and a trophy; still no numbers). On hover the card lifts, a shine sweeps across, and the crown and trophy move.
+- App background and greys changed from cream to cool neutrals
+- Top-bar search is now the befui command palette (⌘K); solid gold animated trophy; Lead Breakdown redrawn with an Open/Won/Lost bar and clickable stage and source rows.
+- Domains tab: the domain → region → people tree now uses the befui hierarchy (joined lines, animated open/close, drag or Alt+arrows to reorder regions); the target and quotation bars are four animated quarter bars, now including Q4.
+- Changing a person's role on Domains now uses a smaller befui dropdown and asks for confirmation before saving.
+- Lead page: new header with name, stage and value, a tidier details grid, befui tabs, and boxed sections in the Edit popup.
+- Leads filter bar sits in one white card with clearer on/off filter pills; the lead page's add-log form and first-quotation box use the full width in fewer rows.
+- First-quotation box: manual quote number moved below Generate, marked for older backdated leads only, and greyed out once a number is generated.
+- Small buttons are now the same height as input fields across the app; quotation lines in the enquiry log are tidy rows with proper buttons.
+- Leads: wider search box; the employee filter is now a befui popover with search, ticks and a selected count.
+- Quotations page: filters on one row, compact table with clearer quotation number, file, lead and inquiry, and boxed row buttons.
+- Fonts: Caveat for the greeting and empty messages; JetBrains Mono for codes and keyboard keys (lead and quote numbers stay in the normal font).
+- Orders page: filter bar in one white card with the same employee filter as Leads, dropdown for stages, boxed row buttons, lost leads in the standard table.
+- Mark as Won popup, New Order page and order detail page (header and history) redesigned.
+- Yes/No switches: taller, with tick and cross, green for Yes and red for No.
+- Work order creation: one plain list of companies with befui checkbox, series dropdown, date and FAT in one row.
+- Work order block: date, FAT and job count shown as badges under the number; full-width equipment search.
+- Job details page follows the lead form: one card with numbered section headings.
+- Options and packaging: when jobs are unsaved, lists each job with its status and a link to fill it.
+- Organizations: Database tabs as a segmented switch (all four Database pages), initials, industry and status badges, boxed row buttons.
+- Customer, Contact and Organization forms follow the lead form: numbered sections with dividers, switch for Active, segmented tabs on Organization.
+- Organization form: no step number; plants show as a clear list, plant fields in two columns with full-width address lines.
+- My Team: segmented period switch, shared filter pills, headline cards with icons, Team Breakdown uses the app table with progress bars; headline numbers in one strip, table scrolls inside its card, summary shown as bars.
+- Events pages: same switches, fields, tables and notices as the rest of the app.
+- Quick-view side panel: cleaner header and details laid out two across.
+- Tables, cards, page numbers, search box, buttons, popups and side panel follow the HRMS design across the app.
+- Hand-built tables (Dashboard, Reports, Settings, DSR, Service and others) use the same table as the rest of the app.
+- MIS page uses the same switches, search box, tick box and labels as the rest of the app.
+- MIS person side panel: each block in its own card, numbers in a framed grid.
+- MIS team table: column headings stay on top again while scrolling; framed totals and tighter rows.
+- Service contracts list and New/Edit contract form follow the same design as other lists and forms.
+- Service plan, visit report, service work order and the new-complaint form use the same controls, popups and labels as the rest of the app.
+- Service visits and work orders lists follow the same design as other lists.
+- Store / Dispatch, complaints and service reports follow the same design as the other pages.
+- Page backgrounds use the HRMS warm paper colours, and the remaining older dropdowns, text boxes, date boxes, checkboxes and switches now match the rest of the app.
+- Lead, order, quotation, organization, customer and contact screens use the same dropdowns, text boxes, date boxes and popups as the rest of the app.
+- The Leads page popups and settings boxes use the same fields and checkboxes as the rest of the app. The kanban board is unchanged.
+- The last few small boxes in quotations, DSR forms, report templates, numbering series and settings match the other fields.
+- Controls are 36px high, text and borders use the HRMS warm colours, and popups are built on the same dialog base as HRMS (v1.6.2).
+- The set-goal popup shows the amount in Lakh/Crore, the per-quarter and per-month split, and "Use team sum" / "Clear goal" buttons.
+- Create/Edit Domain and Region pages are split into titled sections with on/off switches and a save bar that stays in view; delete and other confirm popups redesigned, and domain/region delete now names what is being deleted.
+  Files also: `pages/DomainFormPage.tsx`, `pages/RegionFormPage.tsx`, `components/domains/FormParts.tsx`, `components/ui/ConfirmModal.tsx`
+  Files: `pages/DomainsPage.tsx`, `components/befui/hierarchy.tsx`, `components/domains/QuarterTrack.tsx`
+- Sign-in page rebuilt to match HRMS; sidebar footer is an account menu (Settings, Support, Logout); page dot pattern removed; `design.md` rewritten from the current code.
+- Top-bar quick-add and notification menus now use the befui popover and buttons; Settings and Support are full rows at the foot of the sidebar..
+- It appears at once: outline while loading, and this month's winner is remembered in the browser.
+- Greeting banner is full width and larger, with a live pipeline by stage, a "what the month needs" line and rotating motivation lines. The hot/open lead counts, date line, role preview and Refresh were removed from it.
+- The banner's quick actions are one action bar with New Lead highlighted.
+- Pointing at a pipeline stage makes it grow while the others shrink, and shows its share of all leads and its size rank.
+- Month numbers (to go, days left, per day) sit above the action buttons; many more motivation lines, chosen to fit the time of day, target and month-end; each line types itself out.
+- Files: `components/dashboard/StarPerformerCard.tsx`, `StarPerformerSlot.tsx`, `DashboardHero.tsx`, `pages/dashboards/*`, `index.css`
+
 ### Rev 10 — 2026-10-23 (v1.5.0) — [Issue]
 - A domain head could still win Star Performer. A person has two numbers (HRMS employee id, Django user id) and leads hold either: a filed-on-behalf lead holds the user id, and a lead with no explicit owner defaults `assigned_to_employee_id` to the creator's user id (`leads.py` create). The exclusion now blocks both numbers of every Domain head, the user id is taken only from that head's own `MarketingEmployee` row (looking the other way round also blocked unrelated people whose user id equals a head's employee id and could empty the card). Known limit: a different person whose employee id equals a head's user id is still skipped (the two id counters can overlap and owner numbers can't be told apart).
 - Files: `au-marketing-api/app/routers/dashboard.py`, `au-marketing-api/tests/test_star_performer.py`

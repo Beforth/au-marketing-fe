@@ -3,7 +3,7 @@
  * Value = { id: sign-in user id (what notifications use), name }. Same lookup as "Assign" on a complaint.
  */
 import React, { useRef, useState } from 'react';
-import { Input } from '../ui/Input';
+import { Input } from '../befui/adapters';
 import { X } from 'lucide-react';
 import { marketingAPI, HRMSEmployee } from '../../lib/marketing-api';
 

@@ -83,11 +83,3 @@ export function quickActions(forHead: boolean): HeroAction[] {
   ];
 }
 
-/** "3 follow-ups due · 5 hot leads · 42 open leads" — skips zero parts. */
-export function heroSubtitle(parts: [number, string, string][], fallback: string): string {
-  const text = parts
-    .filter(([n]) => n > 0)
-    .map(([n, one, many]) => `${n} ${n === 1 ? one : many}`)
-    .join(' · ');
-  return text || fallback;
-}

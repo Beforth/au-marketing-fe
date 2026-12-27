@@ -3,9 +3,10 @@
  * detail page and the Complaints kanban board (dropping a card on "Closed").
  */
 import React, { useEffect, useState } from 'react';
+import { textareaClass } from '../domains/FormParts';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
-import { Input } from '../ui/Input';
+import { Input } from '../befui/adapters';
 import { useApp } from '../../App';
 import { marketingAPI, ServiceComplaint } from '../../lib/marketing-api';
 
@@ -61,7 +62,7 @@ export const CloseComplaintModal: React.FC<CloseComplaintModalProps> = ({ compla
       </p>
       <Input label="Actual time taken (hours)" type="number" min={0} step="0.5" value={hours} onChange={(e) => setHours(e.target.value)} />
       <label className="block text-sm font-medium text-slate-700 mb-1.5 mt-3">Closing note (optional)</label>
-      <textarea className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+      <textarea className={textareaClass} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
     </Modal>
   );
 };

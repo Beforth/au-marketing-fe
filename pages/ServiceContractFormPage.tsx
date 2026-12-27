@@ -8,8 +8,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
+import { Input, Select, DatePicker, SectionTitle } from '../components/befui/adapters';
+import { Button as BefButton } from '../components/befui/button';
+import { PlusIcon as BefPlusIcon } from '../components/befui/icons';
+import { Spinner } from '../components/befui/spinner';
+import { SwitchRow, textareaClass } from '../components/domains/FormParts';
+import { formDivider } from '../components/ui/formDivider';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
@@ -695,7 +699,7 @@ export const ServiceContractFormPage: React.FC = () => {
       <PageLayout title={isEdit ? 'Edit Contract' : 'New Contract'} breadcrumbs={breadcrumbs}>
         <Card>
           <div className="text-center py-12">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+            <Spinner className="size-8 text-blue-600" />
             <p className="mt-4 text-slate-600">Loading contract...</p>
           </div>
         </Card>
@@ -723,11 +727,11 @@ export const ServiceContractFormPage: React.FC = () => {
         </div>
       }
     >
-      <Card>
-        <form onSubmit={handleSubmit} className="space-y-6">
+      <Card className="p-6">
+        <form onSubmit={handleSubmit} className="space-y-8">
           {/* Customer */}
           <div className="space-y-3">
-            <h3 className="text-lg font-semibold text-slate-900">Customer</h3>
+            <SectionTitle n={1}>Customer</SectionTitle>
 
             {customerId != null ? (
               <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between gap-2 flex-wrap">
@@ -755,7 +759,7 @@ export const ServiceContractFormPage: React.FC = () => {
                 {/* 1. Primary contact */}
                 {canCreateContact && (
                   <div className="space-y-3">
-                    <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2 tracking-tight border-l-2 border-blue-500/30 pl-3">
+                    <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
                       <UserIcon size={18} /> Primary contact
                     </h3>
                     <p className="text-sm text-slate-500 font-medium">Who is the main contact for this customer?</p>
@@ -790,7 +794,7 @@ export const ServiceContractFormPage: React.FC = () => {
                             disabled={!!linkedContact}
                             onChange={(e) => setContactName('contact_first_name', e.target.value)}
                             placeholder="First name"
-                            className="h-10"
+                            className="h-9"
                           />
                         </div>
                         <div className="col-span-12 md:col-span-6 lg:col-span-5 relative">
@@ -800,7 +804,7 @@ export const ServiceContractFormPage: React.FC = () => {
                             disabled={!!linkedContact}
                             onChange={(e) => setContactName('contact_last_name', e.target.value)}
                             placeholder="Last name"
-                            className="h-10"
+                            className="h-9"
                           />
                           {!linkedContact && (
                             <SearchSuggestion
@@ -846,7 +850,7 @@ export const ServiceContractFormPage: React.FC = () => {
                             disabled={!!linkedContact}
                             onChange={(e) => setNewCustomer((p) => ({ ...p, contact_phone: e.target.value }))}
                             placeholder="Number"
-                            className="h-10"
+                            className="h-9"
                           />
                         </div>
 
@@ -858,7 +862,7 @@ export const ServiceContractFormPage: React.FC = () => {
                             disabled={!!linkedContact}
                             onChange={(e) => setNewCustomer((p) => ({ ...p, contact_email: e.target.value }))}
                             placeholder="email@example.com"
-                            className="h-10"
+                            className="h-9"
                           />
                         </div>
                         <div className="col-span-12 md:col-span-6">
@@ -868,7 +872,7 @@ export const ServiceContractFormPage: React.FC = () => {
                             disabled={!!linkedContact}
                             onChange={(e) => setNewCustomer((p) => ({ ...p, contact_job_title: e.target.value }))}
                             placeholder="e.g. Director"
-                            className="h-10"
+                            className="h-9"
                           />
                         </div>
                       </div>
@@ -877,8 +881,8 @@ export const ServiceContractFormPage: React.FC = () => {
                 )}
 
                 {/* 2. Company / organization */}
-                <div className="space-y-3 border-t border-slate-200 pt-4">
-                  <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2 tracking-tight border-l-2 border-blue-500/30 pl-3">
+                <div className={`space-y-5 ${formDivider}`}>
+                  <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
                     <Building2 size={18} /> Organization
                   </h3>
                   <p className="text-sm text-slate-500 font-medium">Link the company or add a new one.</p>
@@ -929,8 +933,8 @@ export const ServiceContractFormPage: React.FC = () => {
 
                 {/* 3. Plant */}
                 {(selectedOrg || (orgQuery.trim().length >= 2 && canCreateOrg)) && (
-                  <div className="space-y-3 border-t border-slate-200 pt-4">
-                    <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2 tracking-tight border-l-2 border-blue-500/30 pl-3">
+                  <div className={`space-y-5 ${formDivider}`}>
+                    <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
                       <Factory size={18} /> Plant
                     </h3>
                     <p className="text-sm text-slate-500 font-medium">
@@ -976,7 +980,7 @@ export const ServiceContractFormPage: React.FC = () => {
                 )}
 
                 {/* Territory */}
-                <div className="border-t border-slate-200 pt-4 grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className={`grid grid-cols-1 md:grid-cols-2 gap-3 ${formDivider}`}>
                   <Select
                     label="Domain"
                     options={domains.map((d) => ({ value: String(d.id), label: d.name }))}
@@ -1099,8 +1103,8 @@ export const ServiceContractFormPage: React.FC = () => {
           </div>
 
           {/* Contract terms */}
-          <div className="space-y-3 border-t border-slate-200 pt-4">
-            <h3 className="text-lg font-semibold text-slate-900">Contract</h3>
+          <div className={`space-y-5 ${formDivider}`}>
+            <SectionTitle n={2}>Contract</SectionTitle>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Select
                 label="Type"
@@ -1117,32 +1121,24 @@ export const ServiceContractFormPage: React.FC = () => {
                 onChange={(val) => setStatus((val as ServiceContractStatus) || 'draft')}
                 clearable={false}
               />
-              <Input label="Start date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-              <Input label="End date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+              <DatePicker label="Start date" value={startDate} onChange={(v) => setStartDate(v || '')} />
+              <DatePicker label="End date" value={endDate} onChange={(v) => setEndDate(v || '')} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">Terms &amp; conditions</label>
+              <label className="mb-1.5 block text-[13px] font-medium">Terms &amp; conditions</label>
               <textarea
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                className={textareaClass}
                 rows={4}
                 value={terms}
                 onChange={(e) => setTerms(e.target.value)}
                 placeholder="Contract terms, SLAs, scope notes..."
               />
             </div>
-            <div className="rounded-lg border border-slate-200 bg-slate-50/40 p-3 space-y-2">
-              <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={allInclusive}
-                  onChange={(e) => setAllInclusive(e.target.checked)}
-                  className="rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500"
-                />
-                Everything inclusive, but additional charges are built into the contract
-              </label>
+            <div className="space-y-2">
+              <SwitchRow id="all-inclusive" label="Everything inclusive, but additional charges are built into the contract" checked={allInclusive} onChange={setAllInclusive} />
               {allInclusive && (
                 <textarea
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  className={textareaClass}
                   rows={2}
                   value={additionalChargesNote}
                   onChange={(e) => setAdditionalChargesNote(e.target.value)}
@@ -1153,20 +1149,15 @@ export const ServiceContractFormPage: React.FC = () => {
           </div>
 
           {/* Coverage lines */}
-          <div className="space-y-3 border-t border-slate-200 pt-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-semibold text-slate-900">What's included &amp; what's chargeable</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  e.g. spare parts included; compressor, PLC, HMI, sensors chargeable — unless agreed otherwise for this customer.
-                </p>
-              </div>
+          <div className={`space-y-5 ${formDivider}`}>
+            <div className="flex items-center justify-between gap-6 pb-3 [&>button]:shrink-0 [&>div]:mb-0 [&>div]:min-w-0">
+              <SectionTitle n={3} description={<>e.g. spare parts included; compressor, PLC, HMI, sensors chargeable — unless agreed otherwise for this customer.</>}>What's included &amp; what's chargeable</SectionTitle>
               <Button type="button" variant="outline" size="sm" leftIcon={<Plus size={14} />} onClick={() => setItems((p) => [...p, emptyItem()])}>
                 Add line
               </Button>
             </div>
             {items.length === 0 ? (
-              <p className="text-sm text-slate-400 py-2">No coverage lines yet.</p>
+              <p className="rounded-lg border border-dashed border-slate-200 py-4 text-center text-sm text-slate-400">No coverage lines yet.</p>
             ) : (
               <div className="space-y-2">
                 {items.map((it, idx) => (
@@ -1200,7 +1191,7 @@ export const ServiceContractFormPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setItems((p) => p.filter((_, i) => i !== idx))}
-                      className="p-2 text-slate-400 hover:text-rose-600"
+                      className="grid size-9 place-items-center rounded-md border border-slate-200 bg-white text-slate-400 hover:bg-slate-50 hover:text-rose-600"
                       title="Remove line"
                     >
                       <X size={16} />
@@ -1212,20 +1203,15 @@ export const ServiceContractFormPage: React.FC = () => {
           </div>
 
           {/* Customer part names (per contract) */}
-          <div className="space-y-3 border-t border-slate-200 pt-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-lg font-semibold text-slate-900">Customer's part names</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  If this customer calls a part by a different name, add it here. Work orders under this contract will then show the customer's name next to ours. Applies to this contract only.
-                </p>
-              </div>
+          <div className={`space-y-5 ${formDivider}`}>
+            <div className="flex items-center justify-between gap-6 pb-3 [&>button]:shrink-0 [&>div]:mb-0 [&>div]:min-w-0">
+              <SectionTitle n={4} description={<>If this customer calls a part by a different name, add it here. Work orders under this contract will then show the customer's name next to ours. Applies to this contract only.</>}>Customer's part names</SectionTitle>
               <Button type="button" variant="outline" size="sm" leftIcon={<Plus size={14} />} onClick={() => setAliases((p) => [...p, emptyAlias()])}>
                 Add name
               </Button>
             </div>
             {aliases.length === 0 ? (
-              <p className="text-sm text-slate-400 py-2">No customer part names yet.</p>
+              <p className="rounded-lg border border-dashed border-slate-200 py-4 text-center text-sm text-slate-400">No customer part names yet.</p>
             ) : (
               <div className="space-y-2">
                 {aliases.map((a, idx) => (
@@ -1247,7 +1233,7 @@ export const ServiceContractFormPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setAliases((p) => p.filter((_, i) => i !== idx))}
-                      className="p-2 text-slate-400 hover:text-rose-600"
+                      className="grid size-9 place-items-center rounded-md border border-slate-200 bg-white text-slate-400 hover:bg-slate-50 hover:text-rose-600"
                       title="Remove"
                     >
                       <X size={16} />
@@ -1259,12 +1245,12 @@ export const ServiceContractFormPage: React.FC = () => {
           </div>
 
           {/* Misc */}
-          <div className="space-y-3 border-t border-slate-200 pt-4">
+          <div className={`space-y-5 ${formDivider}`}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {isEdit && contractNumber ? (
                 <div>
                   <p className="text-xs font-semibold text-slate-700 ml-0.5 mb-1.5">Contract number</p>
-                  <div className="h-10 rounded-lg border border-slate-200 bg-slate-50 px-3 flex items-center text-sm font-semibold text-slate-800">{contractNumber}</div>
+                  <div className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 flex items-center text-sm font-semibold text-slate-800">{contractNumber}</div>
                   <p className="text-[11px] text-slate-400 font-medium mt-1 ml-0.5">Already numbered — a number can't be changed.</p>
                 </div>
               ) : (
@@ -1272,9 +1258,9 @@ export const ServiceContractFormPage: React.FC = () => {
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">Internal notes</label>
+              <label className="mb-1.5 block text-[13px] font-medium">Internal notes</label>
               <textarea
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                className={textareaClass}
                 rows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
@@ -1283,13 +1269,12 @@ export const ServiceContractFormPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex gap-3 justify-end pt-3 border-t border-slate-200">
-            <Button type="button" variant="outline" onClick={() => navigate('/service/contracts')}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
+          <div className={`flex flex-wrap items-center justify-end gap-3 ${formDivider}`}>
+            <BefButton variant="ghost" type="button" onClick={() => navigate('/service/contracts')}>Cancel</BefButton>
+            <BefButton type="submit" disabled={isSubmitting}>
+              {!isEdit && <BefPlusIcon />}
               {isSubmitting ? 'Saving...' : isEdit ? 'Update Contract' : 'Create Contract'}
-            </Button>
+            </BefButton>
           </div>
         </form>
       </Card>

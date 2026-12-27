@@ -42,7 +42,7 @@ export function CurrencyInput({
         onFocus={() => { focused.current = true; }}
         onBlur={() => { focused.current = false; setText(fmt(value)); }}
         onChange={(e) => change(e.target.value)}
-        className="h-10 w-full rounded-bf-md border border-bf-input bg-bf-background ps-8 pe-3 text-start text-sm tabular-nums outline-none transition-[border,box-shadow] placeholder:text-bf-muted-foreground hover:border-bf-muted-foreground/40 focus-visible:border-bf-ring focus-visible:ring-3 focus-visible:ring-bf-ring/15 disabled:opacity-50 aria-[invalid=true]:border-bf-destructive"
+        className="h-9 w-full rounded-bf-md border border-bf-input bg-bf-background ps-8 pe-3 text-start text-sm tabular-nums outline-none transition-[border,box-shadow] placeholder:text-bf-muted-foreground hover:border-bf-muted-foreground/40 focus-visible:border-bf-ring focus-visible:ring-3 focus-visible:ring-bf-ring/15 disabled:opacity-50 aria-[invalid=true]:border-bf-destructive"
       />
     </div>
   );

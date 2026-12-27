@@ -2,12 +2,14 @@
  * Contact Form Page
  * Create or edit a contact
  */
+import { SectionTitle } from '../components/befui/adapters';
+import { SwitchRow, textareaClass } from '../components/domains/FormParts';
+import { formDivider } from '../components/ui/formDivider';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
+import { Input, Select } from '../components/befui/adapters';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
@@ -310,6 +312,7 @@ export const ContactFormPage: React.FC = () => {
       <Card>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className={`md:col-span-2`}><SectionTitle n={1} description="Name, phone, email and designation.">Person</SectionTitle></div>
             {/* Person fields first: Title, First name, Last name, Phone, Email, Company */}
             <div className="flex gap-2 items-end">
               <div className="w-24 shrink-0">
@@ -323,7 +326,7 @@ export const ContactFormPage: React.FC = () => {
                 />
               </div>
               <div className="flex-1 min-w-0">
-                <label className="block text-sm font-medium text-slate-700 mb-2">First name <span className="text-red-500">*</span></label>
+                <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">First name <span className="text-red-500">*</span></label>
                 <Input
                   type="text"
                   value={formData.first_name || ''}
@@ -333,7 +336,7 @@ export const ContactFormPage: React.FC = () => {
                 />
               </div>
               <div className="flex-1 min-w-0">
-                <label className="block text-sm font-medium text-slate-700 mb-2">Last name <span className="text-red-500">*</span></label>
+                <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Last name <span className="text-red-500">*</span></label>
                 <Input
                   type="text"
                   value={formData.last_name || ''}
@@ -357,7 +360,7 @@ export const ContactFormPage: React.FC = () => {
                 />
               </div>
               <div className="flex-1 min-w-0">
-                <label className="block text-sm font-medium text-slate-700 mb-2">Phone <span className="text-red-500">*</span></label>
+                <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Phone <span className="text-red-500">*</span></label>
                 <Input
                   type="tel"
                   value={contactPhonePart}
@@ -369,7 +372,7 @@ export const ContactFormPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Email</label>
+              <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Email</label>
               <Input
                 type="text"
                 value={formData.contact_email || ''}
@@ -379,7 +382,7 @@ export const ContactFormPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Designation</label>
+              <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Designation</label>
               <Input
                 type="text"
                 value={formData.contact_job_title || ''}
@@ -388,9 +391,10 @@ export const ContactFormPage: React.FC = () => {
               />
             </div>
 
+            <div className={`md:col-span-2 ${formDivider} mt-4`}><SectionTitle n={2} description="Link an existing organization, or fill one in to create it on save.">Organization</SectionTitle></div>
             {/* Organization: search to link existing, or fill inline to create on save */}
             <div className="md:col-span-2 space-y-3">
-              <label className="block text-sm font-medium text-slate-700">
+              <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">
                 Organization
               </label>
               <div className="relative">
@@ -495,7 +499,7 @@ export const ContactFormPage: React.FC = () => {
                   </div>
                   <div className="flex gap-2 items-end">
                     <div className="min-w-[200px]">
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Plant / Location</label>
+                      <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Plant / Location</label>
                       <Select
                         options={[
                           { value: '', label: 'None' },
@@ -629,9 +633,9 @@ export const ContactFormPage: React.FC = () => {
                         />
                       </div>
                       <div className="md:col-span-2">
-                        <label className="block text-sm font-medium text-slate-700 mb-1.5">Description</label>
+                        <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Description</label>
                         <textarea
-                          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                          className={textareaClass}
                           rows={2}
                           value={newOrgForm.description}
                           onChange={(e) => setNewOrgForm(prev => ({ ...prev, description: e.target.value }))}
@@ -662,8 +666,9 @@ export const ContactFormPage: React.FC = () => {
               )}
             </div>
 
-            <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Source of contact</label>
+            <div className={`md:col-span-2 ${formDivider} mt-4`}><SectionTitle n={3} description="Where the contact came from, and any notes.">More details</SectionTitle></div>
+            <div className="md:col-span-2">
+              <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Source of contact</label>
               <Input
                 type="text"
                 value={formData.source || ''}
@@ -672,10 +677,10 @@ export const ContactFormPage: React.FC = () => {
               />
             </div>
 
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">Notes</label>
+          <div className="md:col-span-2">
+            <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Notes</label>
             <textarea
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+              className={textareaClass}
               rows={4}
               value={formData.notes || ''}
               onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
@@ -683,20 +688,9 @@ export const ContactFormPage: React.FC = () => {
             />
           </div>
 
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="is_active"
-              checked={formData.is_active ?? true}
-              onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-              className="w-4 h-4 text-blue-600 border-slate-300 rounded-sm focus:ring-blue-500"
-            />
-            <label htmlFor="is_active" className="text-sm font-medium text-slate-700">
-              Active
-            </label>
-          </div>
+          <SwitchRow id="is_active" label="Active" checked={formData.is_active ?? true} onChange={(checked) => setFormData({ ...formData, is_active: checked })} />
 
-          <div className="flex gap-3 justify-end pt-4 border-t border-slate-200">
+          <div className="flex gap-3 justify-end pt-5 border-t-2 border-slate-200 md:col-span-2">
             <Button
               type="button"
               variant="outline"

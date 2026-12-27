@@ -2,13 +2,14 @@
  * Customer Form Page
  * Create or edit a customer with location management
  */
+import { SectionTitle } from '../components/befui/adapters';
+import { SwitchRow, textareaClass } from '../components/domains/FormParts';
+import { formDivider } from '../components/ui/formDivider';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
-import { AsyncSelect } from '../components/ui/AsyncSelect';
+import { Input, Select, AsyncSelect } from '../components/befui/adapters';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
@@ -411,12 +412,9 @@ export const CustomerFormPage: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-6">
           <>
             <div className="space-y-3">
-              <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                <Building2 size={18} /> Organization (optional)
-              </h3>
-              <p className="text-sm text-slate-600">Link to an existing organization or fill details below to create one on save. Company name comes from the organization or the field above.</p>
+              <SectionTitle n={1} description="Link to an existing organization or fill details below to create one on save. Company name comes from the organization or the field above.">Organization (optional)</SectionTitle>
               <div className="relative md:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 mb-2">Company / Organization name</label>
+                <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Company / Organization name</label>
                 <Input
                   type="text"
                   value={selectedOrganization?.name ?? orgSearchQuery}
@@ -525,7 +523,7 @@ export const CustomerFormPage: React.FC = () => {
                     </div>
                     <div className="flex gap-2 items-end mt-3">
                       <div className="min-w-[200px]">
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Plant / Location</label>
+                        <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Plant / Location</label>
                         <Select
                           options={[
                             { value: '', label: 'None' },
@@ -691,8 +689,8 @@ export const CustomerFormPage: React.FC = () => {
                           <Select label="Size of organization" options={COMPANY_SIZES} value={newOrgForm.organization_size} onChange={(val) => setNewOrgForm(prev => ({ ...prev, organization_size: (val as string) || '' }))} placeholder="Select size" searchable />
                         </div>
                         <div className="md:col-span-2">
-                          <label className="block text-sm font-medium text-slate-700 mb-1.5">Description</label>
-                          <textarea className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500" rows={2} value={newOrgForm.description} onChange={(e) => setNewOrgForm(prev => ({ ...prev, description: e.target.value }))} placeholder="Notes / important details" />
+                          <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Description</label>
+                          <textarea className={textareaClass} rows={2} value={newOrgForm.description} onChange={(e) => setNewOrgForm(prev => ({ ...prev, description: e.target.value }))} placeholder="Notes / important details" />
                         </div>
                       </div>
                       <div className="pt-2 border-t border-slate-200">
@@ -719,11 +717,8 @@ export const CustomerFormPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="space-y-3 border-t border-slate-200 pt-4">
-              <h3 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                <User size={18} /> Primary contact
-              </h3>
-              <p className="text-xs text-slate-500">Primary contact is a link to a contact record. Search by email or phone and select one.</p>
+            <div className={`space-y-3 ${formDivider}`}>
+              <SectionTitle n={2} description="Primary contact is a link to a contact record. Search by email or phone and select one.">Primary contact</SectionTitle>
               {primaryContactContactId != null ? (
                 <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between gap-2 flex-wrap">
                   <div className="text-sm text-slate-800">
@@ -835,29 +830,20 @@ export const CustomerFormPage: React.FC = () => {
               )}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Notes</label>
+                  <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Notes</label>
                   <textarea
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                    className={textareaClass}
                     rows={3}
                     value={formData.notes || ''}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                     placeholder="Notes about this customer"
                   />
                 </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    id="is_active"
-                    checked={formData.is_active !== false}
-                    onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-                    className="rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500"
-                  />
-                  <label htmlFor="is_active" className="text-sm font-medium text-slate-700">Active customer</label>
-                </div>
+                <SwitchRow id="is_active" label="Active customer" checked={formData.is_active !== false} onChange={(checked) => setFormData({ ...formData, is_active: checked })} />
               </div>
             </div>
 
-            <div className="space-y-2 border-t border-slate-200 pt-4">
+            <div className={`space-y-2 ${formDivider}`}>
               <div className="border border-slate-200 rounded-lg overflow-hidden">
                 <button
                   type="button"
@@ -917,7 +903,7 @@ export const CustomerFormPage: React.FC = () => {
             </div>
           </>
 
-          <div className="flex gap-3 justify-end pt-3 border-t border-slate-200">
+          <div className="flex gap-3 justify-end pt-5 border-t-2 border-slate-200">
             <Button
               type="button"
               variant="outline"

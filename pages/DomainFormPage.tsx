@@ -6,8 +6,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { AsyncSelect } from '../components/ui/AsyncSelect';
+import { Input, AsyncSelect } from '../components/befui/adapters';
+import { FormFooter, FormSection, SwitchRow, textareaClass } from '../components/domains/FormParts';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
@@ -147,9 +147,11 @@ return (
       </Button>
     }
   >
-    <Card>
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
+    
+      <form onSubmit={handleSubmit} className="w-full space-y-3">
+<FormSection title="Domain details" step={0}>
+        <div className="grid gap-4 sm:grid-cols-2">
+<div>
           <label className="block text-sm font-medium text-slate-700 mb-2">
             Name <span className="text-red-500">*</span>
           </label>
@@ -175,19 +177,23 @@ return (
           />
           <p className="text-xs text-slate-500 mt-1">Code will be automatically converted to uppercase</p>
         </div>
+</div>
 
-        <div>
+<div>
           <label className="block text-sm font-medium text-slate-700 mb-2">Description</label>
           <textarea
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+ className={textareaClass}
             rows={4}
             value={formData.description || ''}
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
             placeholder="Domain description..."
           />
         </div>
+</FormSection>
 
-        <div>
+<FormSection title="People" step={1}>
+<div className="grid gap-4 sm:grid-cols-2">
+<div>
           <AsyncSelect
             label="Domain Head"
             loadOptions={async (search) => {
@@ -260,34 +266,16 @@ return (
             }
           />
         </div>
+</div>
+</FormSection>
 
-        <div className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            id="is_active"
-            checked={formData.is_active ?? true}
-            onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-            className="w-4 h-4 text-blue-600 border-slate-300 rounded-sm focus:ring-blue-500"
-          />
-          <label htmlFor="is_active" className="text-sm font-medium text-slate-700">
-            Active
-          </label>
-        </div>
+<FormSection title="Settings" step={3}>
+<SwitchRow id="is_active" label="Active" checked={formData.is_active ?? true} onChange={(v) => setFormData({ ...formData, is_active: v })} />
 
-        <div className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            id="is_export"
-            checked={formData.is_export ?? false}
-            onChange={(e) => setFormData({ ...formData, is_export: e.target.checked })}
-            className="w-4 h-4 text-blue-600 border-slate-300 rounded-sm focus:ring-blue-500"
-          />
-          <label htmlFor="is_export" className="text-sm font-medium text-slate-700">
-            Export Domain (International)
-          </label>
-        </div>
+        <SwitchRow id="is_export" label="Export Domain (International)" checked={formData.is_export ?? false} onChange={(v) => setFormData({ ...formData, is_export: v })} />
+</FormSection>
 
-        <div className="flex gap-3 justify-end pt-4 border-t border-slate-200">
+<FormFooter>
           <Button
             type="button"
             variant="outline"
@@ -301,9 +289,9 @@ return (
           >
             {isSubmitting ? 'Saving...' : isEdit ? 'Update Domain' : 'Create Domain'}
           </Button>
-        </div>
+        </FormFooter>
       </form>
-    </Card>
+    
   </PageLayout>
 );
 };

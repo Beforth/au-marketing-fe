@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Alert } from '../components/befui/alert';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FileDown, FileText } from 'lucide-react';
 import { Card } from '../components/ui/Card';
@@ -69,8 +70,7 @@ export const EventBudgetReportPage: React.FC = () => {
     >
       <div className="space-y-4">
         {missing.length > 0 && (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            <p className="font-semibold">{missing.length} without a budget (shown as “No budget yet”)</p>
+          <Alert variant="warning" title={`${missing.length} without a budget (shown as “No budget yet”)`}>
             <ul className="mt-1 space-y-0.5">
               {missing.map((e) => (
                 <li key={e.id}>
@@ -81,9 +81,9 @@ export const EventBudgetReportPage: React.FC = () => {
                 </li>
               ))}
             </ul>
-          </div>
+          </Alert>
         )}
-        <iframe title="Budget preview" srcDoc={reportHtml(doc)} className="w-full h-[75vh] bg-white border border-slate-200 rounded-2xl" />
+        <iframe title="Budget preview" srcDoc={reportHtml(doc)} className="w-full h-[75vh] bg-white border border-slate-200 rounded-xl" />
       </div>
     </PageLayout>
   );

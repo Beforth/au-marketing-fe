@@ -1,10 +1,12 @@
+import { SearchInput } from '../ui/SearchInput';
 import React, { useMemo, useState } from 'react';
-import { Check, CheckCircle2, Search, X } from 'lucide-react';
+import { Check, CheckCircle2, X } from 'lucide-react';
 import type { PendingDSR, PendingExpense } from '../../lib/hrms-rbac';
 import { hrmsRBACClient } from '../../lib/hrms-rbac';
 import { matchesSearch } from '../../lib/dsr-helpers';
 import { ApproveModal, RejectModal, ApprovalTarget } from './ApprovalModals';
 import { useApp } from '../../App';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../befui/table';
 
 /**
  * DSR History → "Pending My Approval" (guide §9.7): Indoor DSR, Outdoor DSR and Expense Report that
@@ -117,17 +119,13 @@ export const PendingApprovalsPanel: React.FC<{
     }
   };
 
-  const th = 'px-3 py-2.5 border-r border-slate-200';
-  const td = 'px-3 py-2.5 border-r border-slate-100 align-top';
+  const th = '';
+  const td = 'align-top';
 
   return (
     <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
       <div className="bg-slate-50/80 border-b border-slate-200 p-4 flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[15rem]">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input type="text" value={q} onChange={e => setQ(e.target.value)} placeholder="Search employee, task, destination..."
-            className="w-full h-9 pl-9 pr-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-blue-500 focus:border-blue-500 placeholder:text-slate-400" />
-        </div>
+        <SearchInput containerClassName="min-w-[15rem] max-w-xs" placeholder="Search employee, task, destination..." value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} />
         <span className="inline-flex items-center rounded-full bg-orange-100 text-orange-800 px-2.5 py-1 text-xs font-semibold">
           {rows.length} waiting on you
         </span>
@@ -145,47 +143,47 @@ export const PendingApprovalsPanel: React.FC<{
         </div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-slate-100/90 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-700">
-                <th className={th} style={{ width: '10%' }}>Date</th>
-                <th className={th} style={{ width: '15%' }}>Employee</th>
-                <th className={th} style={{ width: '12%' }}>Type</th>
-                <th className={th}>Details</th>
-                <th className={`${th} text-center`} style={{ width: '8%' }}>Level</th>
-                <th className="px-2 py-2.5 text-center" style={{ width: '8%' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-200/70 bg-white">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className={th} style={{ width: '10%' }}>Date</TableHead>
+                <TableHead className={th} style={{ width: '15%' }}>Employee</TableHead>
+                <TableHead className={th} style={{ width: '12%' }}>Type</TableHead>
+                <TableHead className={th}>Details</TableHead>
+                <TableHead className={`${th} text-center`} style={{ width: '8%' }}>Level</TableHead>
+                <TableHead className="text-center" style={{ width: '8%' }}>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-200/70 bg-white">
               {visible.length === 0 && (
-                <tr><td colSpan={6} className="px-3 py-10 text-center text-sm text-slate-400">No matches.</td></tr>
+                <TableRow><TableCell colSpan={6} className="text-center text-sm text-slate-400">No matches.</TableCell></TableRow>
               )}
               {visible.map(r => (
-                <tr key={r.key} className="hover:bg-slate-50/60">
-                  <td className={`${td} whitespace-nowrap`}>{formatDate(r.date)}</td>
-                  <td className={`${td} font-medium text-slate-800`}>{r.employee}</td>
-                  <td className={td}>
+                <TableRow key={r.key}>
+                  <TableCell className={`${td} whitespace-nowrap`}>{formatDate(r.date)}</TableCell>
+                  <TableCell className={`${td} font-medium text-slate-800`}>{r.employee}</TableCell>
+                  <TableCell className={td}>
                     <span className={`inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-semibold border ${TYPE_BADGE[r.kind].cls}`}>
                       {TYPE_BADGE[r.kind].label}
                     </span>
-                  </td>
-                  <td className={`${td} text-slate-900`}>
+                  </TableCell>
+                  <TableCell className={`${td} text-slate-900`}>
                     <span className="font-medium">{r.details}</span>
                     {r.sub && <p className="text-xs text-slate-500 mt-0.5 whitespace-pre-line">{r.sub}</p>}
-                  </td>
-                  <td className={`${td} text-center`}>{r.level ?? '—'}</td>
-                  <td className="px-2 py-2.5 text-center whitespace-nowrap align-top">
+                  </TableCell>
+                  <TableCell className={`${td} text-center`}>{r.level ?? '—'}</TableCell>
+                  <TableCell className="text-center whitespace-nowrap align-top">
                     <div className="inline-flex items-center gap-1">
                       <button type="button" onClick={() => setApproveTarget(targetFor(r))} title="Approve"
                         className="p-1 rounded-sm text-green-600 hover:bg-green-50 transition-colors"><Check size={16} /></button>
                       <button type="button" onClick={() => setRejectTarget(targetFor(r))} title="Reject"
                         className="p-1 rounded-sm text-red-600 hover:bg-red-50 transition-colors"><X size={16} /></button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

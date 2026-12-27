@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Clock, Phone, Sparkles } from 'lucide-react';
-import { Input } from '../ui/Input';
-import { DatePicker } from '../ui/DatePicker';
+import { Input, DatePicker, Select } from '../befui/adapters';
 import { Button } from '../ui/Button';
-import { Select } from '../ui/Select';
 import { hrmsRBACClient, DSRTask, DSRInput, DSRType } from '../../lib/hrms-rbac';
 import { validateDSRInput, hoursBetween, hoursToWords, formatTimeRange } from '../../lib/dsr-helpers';
 import { EntryRows } from './EntryRows';

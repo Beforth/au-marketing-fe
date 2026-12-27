@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Input, AsyncSelect, DatePicker } from '../components/befui/adapters';
+import { Badge } from '../components/befui/badge';
+import { Segmented } from '../components/befui/segmented';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { DatePicker } from '../components/ui/DatePicker';
-import { AsyncSelect, AsyncSelectOption } from '../components/ui/AsyncSelect';
+import { AsyncSelectOption } from '../components/ui/AsyncSelect';
 import { PageLayout } from '../components/layout/PageLayout';
-import { SegmentToggle } from '../components/ui/SegmentToggle';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
@@ -193,17 +193,17 @@ export const EventFormPage: React.FC = () => {
           {/* Event Type toggle — always at top for create; hidden on edit */}
           {!isEdit && (
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-widest text-slate-500 mb-2">
+              <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">
                 Event Type <span className="text-rose-600">*</span>
               </label>
-              <SegmentToggle<EventType>
+              <Segmented<EventType>
                 options={[
                   { value: 'exhibition', label: 'Exhibition' },
                   { value: 'roadshow', label: 'Roadshow' },
                   { value: 'seminar', label: 'Seminar' },
                 ]}
                 value={eventType}
-                onChange={setEventType}
+                onValueChange={setEventType}
               />
             </div>
           )}
@@ -211,7 +211,7 @@ export const EventFormPage: React.FC = () => {
           {/* Domain — below event type for create; read-only for edit */}
           {isEdit ? (
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-widest text-slate-500 mb-2">Domain</label>
+              <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">Domain</label>
               <Input
                 type="text"
                 value={domainName || 'Loading domain...'}
@@ -221,7 +221,7 @@ export const EventFormPage: React.FC = () => {
             </div>
           ) : (
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-widest text-slate-500 mb-2">
+              <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">
                 Domain <span className="text-rose-600">*</span>
               </label>
               <AsyncSelect
@@ -243,7 +243,7 @@ export const EventFormPage: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-widest text-slate-500 mb-2">
+              <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">
                 Name <span className="text-rose-600">*</span>
               </label>
               <Input
@@ -255,7 +255,7 @@ export const EventFormPage: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-widest text-slate-500 mb-2">
+              <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">
                 Location <span className="text-rose-600">*</span>
               </label>
               <Input
@@ -270,14 +270,14 @@ export const EventFormPage: React.FC = () => {
 
           <div className="grid grid-cols-2 gap-4">
             <DatePicker
-              label="Start Date *"
+              label="Start Date"
               value={startDate}
               onChange={setStartDate}
               placeholder="Select start date..."
               required
             />
             <DatePicker
-              label="End Date *"
+              label="End Date"
               value={endDate}
               onChange={setEndDate}
               placeholder="Select end date..."
@@ -288,7 +288,7 @@ export const EventFormPage: React.FC = () => {
           {isEdit && (
           <div className="grid grid-cols-2 gap-4">
             {showMoney ? <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-widest text-slate-500 mb-2">
+              <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">
                 Overall Budget
               </label>
               <Input
@@ -304,7 +304,7 @@ export const EventFormPage: React.FC = () => {
               )}
             </div> : <div />}
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-widest text-slate-500 mb-2">
+              <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">
                 Employees (travel, hotel)
               </label>
               <AsyncSelect
@@ -332,10 +332,7 @@ export const EventFormPage: React.FC = () => {
               {selectedEmployees.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-2">
                   {selectedEmployees.map((empId) => (
-                    <span
-                      key={empId}
-                      className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium bg-blue-50 text-blue-700 rounded-full border border-blue-200"
-                    >
+                    <Badge key={empId} variant="info">
                       {employeeCacheRef.current.get(empId) || `Employee #${empId}`}
                       <button
                         type="button"
@@ -344,7 +341,7 @@ export const EventFormPage: React.FC = () => {
                       >
                         &times;
                       </button>
-                    </span>
+                    </Badge>
                   ))}
                 </div>
               )}

@@ -5,6 +5,19 @@ Format: `[Date] — Category: Description`
 
 ---
 
+## [2026-12-27] — A cleaner, consistent new look (v1.6.2)
+
+### 🖥️ Frontend
+
+#### New look across the app
+- Screens now share one style: the same menu, page headings, cards, tables, page numbers, search boxes, popups and side panel.
+- Softer warm page colours, text and borders.
+- Dropdowns, text boxes, date boxes, checkboxes and buttons look alike everywhere and share one height.
+- Delete and remove actions ask for confirmation in the app's own popup instead of the browser's grey box.
+- Your fields, buttons and steps work the way they did before, and the Leads board is unchanged.
+
+---
+
 ## [2026-12-27] — Work order format changes (v1.6.1)
 
 ### 🖥️ Frontend

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { DashboardHero } from '../../components/dashboard/DashboardHero';
-import { BentoGrid, Tile, HalfPair, quickActions, heroSubtitle } from '../../components/dashboard/DashboardFrame';
+import { BentoGrid, Tile, HalfPair, quickActions } from '../../components/dashboard/DashboardFrame';
 import { StarPerformerSlot } from '../../components/dashboard/StarPerformerSlot';
 import { TargetRingCard } from '../../components/dashboard/TargetRingCard';
 import { LeadBreakdownCard } from '../../components/dashboard/LeadBreakdownCard';
@@ -41,16 +41,9 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ data, 
   return (
     <BentoGrid>
       {/* Row 1: hero (9) · star performer (3) */}
-      <Tile span="hero" height="auto" index={0}>
+      <Tile span="full" height="auto" index={0}>
         <DashboardHero
-          dashboardName="Marketing Overview"
-          subtitle={heroSubtitle(
-            [
-              [data.hot_leads_count, 'hot lead', 'hot leads'],
-              [data.open_leads, 'open lead', 'open leads'],
-            ],
-            'Every domain, every region, every lead — org-wide'
-          )}
+          data={data}
           actions={quickActions(true)}
         />
       </Tile>
@@ -89,7 +82,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ data, 
       {/* Row 4+: secondary pairs — 320px */}
       <HalfPair index={10} left={<MyTodoCard size="medium" />} />
 
-      <Tile span="full" height="big" index={12}><LeadBreakdownCard stages={data.by_status} sources={data.lead_source_breakdown} title="Lead Breakdown" /></Tile>
+      <Tile span="full" height="auto" index={12}><LeadBreakdownCard stages={data.by_status} sources={data.lead_source_breakdown} title="Lead Breakdown" /></Tile>
     </BentoGrid>
   );
 };

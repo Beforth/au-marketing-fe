@@ -5,8 +5,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
-import { Select } from '../components/ui/Select';
+import { Badge } from '../components/befui/badge';
+import { Select } from '../components/befui/adapters';
+import { Spinner } from '../components/befui/spinner';
 import { PageLayout } from '../components/layout/PageLayout';
 import { SearchInput } from '../components/ui/SearchInput';
 import { DataTable } from '../components/ui/DataTable';
@@ -24,11 +25,11 @@ import {
   SERVICE_VISIT_STATUSES,
 } from '../lib/marketing-api';
 
-const VISIT_STATUS_VARIANT: Record<ServiceVisitStatus, 'success' | 'warning' | 'outline' | 'error'> = {
+const VISIT_STATUS_VARIANT: Record<ServiceVisitStatus, 'success' | 'warning' | 'outline' | 'danger'> = {
   planned: 'outline',
   scheduled: 'warning',
   done: 'success',
-  cancelled: 'error',
+  cancelled: 'danger',
 };
 
 export const ServiceVisitsPage: React.FC = () => {
@@ -96,16 +97,17 @@ export const ServiceVisitsPage: React.FC = () => {
       description="All planned, scheduled and completed visits across contracts."
       breadcrumbs={breadcrumbs}
     >
-      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs px-5 py-3 mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
         <SearchInput
           placeholder="Filter by title, customer, contract, plant..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onClear={() => setSearch('')}
-          containerClassName="max-w-sm shadow-none"
+          containerClassName="max-w-sm"
         />
         <div className="w-40">
           <Select
+            triggerClassName="h-9"
             options={[{ value: '', label: 'All statuses' }, ...SERVICE_VISIT_STATUSES.map((s) => ({ value: s, label: s }))]}
             value={statusFilter}
             onChange={(v) => setStatusFilter((v as ServiceVisitStatus) || '')}
@@ -114,6 +116,7 @@ export const ServiceVisitsPage: React.FC = () => {
         </div>
         <div className="w-40">
           <Select
+            triggerClassName="h-9"
             options={[
               { value: '', label: 'All kinds' },
               { value: 'scheduled', label: 'Scheduled' },
@@ -129,12 +132,12 @@ export const ServiceVisitsPage: React.FC = () => {
       <Card noPadding contentClassName="py-0" className="overflow-hidden">
         {isLoading ? (
           <div className="py-24 text-center">
-            <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+            <Spinner className="size-8 text-blue-600" />
             <p className="mt-4 text-slate-600">Loading visits...</p>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="py-24 text-center">
-            <CalendarClock className="w-12 h-12 text-slate-400 mx-auto mb-4" />
+          <div className="m-4 rounded-lg border border-dashed border-slate-200 py-16 text-center">
+            <span className="mx-auto mb-3 grid size-10 place-items-center rounded-full bg-slate-100 text-slate-500"><CalendarClock className="size-5" /></span>
             <p className="text-slate-900 font-semibold">No visits found</p>
             <p className="text-slate-500 text-sm mt-2">Visits appear here once a contract has a service plan, or once one is scheduled for a complaint.</p>
           </div>
@@ -158,7 +161,7 @@ export const ServiceVisitsPage: React.FC = () => {
                 label: 'Visit',
                 render: (v) => (
                   <div>
-                    <div className="font-medium text-slate-900">{v.title || `Visit ${v.visit_number ?? v.id}`}</div>
+                    <div className="font-semibold text-slate-900">{v.title || `Visit ${v.visit_number ?? v.id}`}</div>
                     <div className="text-xs text-slate-500">
                       {v.contract_number || (v.complaint_number ? `Complaint ${v.complaint_number}` : v.contract_id ? `Contract #${v.contract_id}` : 'No contract')}
                     </div>
@@ -200,7 +203,7 @@ export const ServiceVisitsPage: React.FC = () => {
                         <Button
                           variant="ghost"
                           size="xs"
-                          className="w-8 h-8 p-0 text-slate-500 hover:text-blue-700 hover:bg-transparent"
+                          className="w-8 h-8 p-0 border border-slate-200 bg-white text-slate-500 hover:text-blue-700 hover:bg-slate-50"
                           onClick={(e) => {
                             e.stopPropagation();
                             navigate(`/service/contracts/${v.contract_id}/plan`);
@@ -214,7 +217,7 @@ export const ServiceVisitsPage: React.FC = () => {
                         <Button
                           variant="ghost"
                           size="xs"
-                          className="w-8 h-8 p-0 text-slate-500 hover:text-blue-700 hover:bg-transparent"
+                          className="w-8 h-8 p-0 border border-slate-200 bg-white text-slate-500 hover:text-blue-700 hover:bg-slate-50"
                           onClick={(e) => {
                             e.stopPropagation();
                             navigate(`/service/complaints/${v.complaint_id}`);
@@ -228,7 +231,7 @@ export const ServiceVisitsPage: React.FC = () => {
                       <Button
                         variant="ghost"
                         size="xs"
-                        className="w-8 h-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-transparent"
+                        className="w-8 h-8 p-0 border border-slate-200 bg-white text-blue-600 hover:text-blue-700 hover:bg-slate-50"
                         onClick={(e) => {
                           e.stopPropagation();
                           navigate(visitWorkOrderPath(v));
@@ -241,7 +244,7 @@ export const ServiceVisitsPage: React.FC = () => {
                       <Button
                         variant="ghost"
                         size="xs"
-                        className={`w-8 h-8 p-0 hover:bg-transparent ${v.report_status === 'submitted' ? 'text-emerald-600' : 'text-slate-500 hover:text-blue-700'}`}
+                        className={`w-8 h-8 p-0 border border-slate-200 bg-white hover:bg-slate-50 ${v.report_status === 'submitted' ? 'text-emerald-600' : 'text-slate-500 hover:text-blue-700'}`}
                         onClick={(e) => {
                           e.stopPropagation();
                           navigate(`/service/visits/${v.id}/report`);

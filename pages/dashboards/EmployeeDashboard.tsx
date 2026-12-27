@@ -1,6 +1,6 @@
 import React from 'react';
 import { DashboardHero } from '../../components/dashboard/DashboardHero';
-import { BentoGrid, Tile, HalfPair, quickActions, heroSubtitle } from '../../components/dashboard/DashboardFrame';
+import { BentoGrid, Tile, HalfPair, quickActions } from '../../components/dashboard/DashboardFrame';
 import { StarPerformerSlot } from '../../components/dashboard/StarPerformerSlot';
 import { TargetRingCard } from '../../components/dashboard/TargetRingCard';
 import { PipelineStagesCard } from '../../components/dashboard/PipelineStagesCard';
@@ -20,17 +20,9 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ data, onRe
   return (
     <BentoGrid>
       {/* Row 1: hero (9) · star performer (3) */}
-      <Tile span="hero" height="auto" index={0}>
+      <Tile span="full" height="auto" index={0}>
         <DashboardHero
-          dashboardName="My Dashboard"
-          subtitle={heroSubtitle(
-            [
-              [data.follow_ups_total ?? data.follow_ups_due?.length ?? 0, 'follow-up needed', 'follow-ups needed'],
-              [data.hot_leads_count, 'hot lead', 'hot leads'],
-              [data.open_leads, 'open lead', 'open leads'],
-            ],
-            'Your leads, orders and monthly target'
-          )}
+          data={data}
           actions={quickActions(false)}
         />
       </Tile>

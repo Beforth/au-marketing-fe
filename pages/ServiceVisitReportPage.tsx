@@ -5,10 +5,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
+import { Input, Select } from '../components/befui/adapters';
+import { Badge } from '../components/befui/badge';
+import { textareaClass } from '../components/domains/FormParts';
+import { Spinner } from '../components/befui/spinner';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
 import { Modal } from '../components/ui/Modal';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
@@ -25,9 +26,10 @@ const VISIT_TYPE_OPTS = [
 const EMAIL_HINT = 'Email sending isn’t set up yet — the outcome is recorded here.';
 
 const SectionHeading: React.FC<{ n: number; title: string; optional?: boolean; done?: boolean }> = ({ n, title, optional, done }) => (
-  <div className="flex items-center gap-2.5 mb-3">
-    <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${done ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-500'}`}>{n}</span>
-    <h3 className="text-[15px] font-semibold text-slate-900">{title}</h3>
+  <div className="mb-5 flex items-center gap-3.5">
+    <span className={`grid size-9 shrink-0 place-items-center rounded-full text-base font-bold text-white ${done ? 'bg-emerald-500' : 'bg-bf-primary'}`}>{n}</span>
+    <span className="h-7 w-px shrink-0 bg-slate-200" aria-hidden />
+    <h3 className="text-lg font-bold tracking-tight text-slate-900">{title}</h3>
     {optional && <span className="text-xs text-slate-400">optional</span>}
   </div>
 );
@@ -177,7 +179,7 @@ export const ServiceVisitReportPage: React.FC = () => {
   if (isLoading || !b) {
     return (
       <PageLayout title="Visit report" breadcrumbs={breadcrumbs}>
-        <Card><div className="text-center py-12"><div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" /></div></Card>
+        <Card><div className="text-center py-12"><Spinner className="size-8 text-blue-600" /></div></Card>
       </PageLayout>
     );
   }
@@ -219,8 +221,7 @@ export const ServiceVisitReportPage: React.FC = () => {
 
       {/* Read-only view: all five sections share ONE box (thin dividing lines); while editing they are separate cards */}
       <div
-        className={isEditing ? '' : 'mb-4 bg-white border border-slate-200/50 shadow-[0_1px_3px_rgba(0,0,0,0.05),0_10px_40px_-15px_rgba(0,0,0,0.02)] divide-y divide-slate-100 overflow-hidden'}
-        style={isEditing ? undefined : { borderRadius: '1.25rem' }}
+        className={isEditing ? '' : 'mb-4 bg-card border rounded-xl shadow-[0_1px_2px_rgb(0_0_0/0.03)] divide-y divide-slate-200 overflow-hidden'}
       >
       {/* 1. The visit */}
       <Box editing={isEditing}>
@@ -248,12 +249,12 @@ export const ServiceVisitReportPage: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {/* same label markup above both fields so their boxes line up */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 ml-0.5 mb-1.5">Visit type</label>
+            <label className="mb-1.5 block text-[13px] font-medium">Visit type</label>
             <Select options={VISIT_TYPE_OPTS} value={vt} onChange={(v) => setVt(String(v ?? 'normal'))} clearable={false} disabled={!canVisit} />
           </div>
           {vt === 'fitting_only' && (
             <div>
-              <label className="block text-xs font-semibold text-slate-700 ml-0.5 mb-1.5">Which part was fitted?</label>
+              <label className="mb-1.5 block text-[13px] font-medium">Which part was fitted?</label>
               <Input value={fittingPart} onChange={(e) => setFittingPart(e.target.value)} disabled={!canVisit} />
             </div>
           )}
@@ -273,9 +274,9 @@ export const ServiceVisitReportPage: React.FC = () => {
           </div>
         )}
         <div className="mt-4">
-          <label className="block text-sm font-medium text-slate-700 mb-1.5">What the engineer did</label>
+          <label className="mb-1.5 block text-[13px] font-medium">What the engineer did</label>
           <textarea
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+            className={textareaClass}
             rows={3}
             value={engNotes}
             onChange={(e) => setEngNotes(e.target.value)}
@@ -343,7 +344,7 @@ export const ServiceVisitReportPage: React.FC = () => {
                       Extra charge {p.additional_charge}{p.charge_applies ? ' — applies' : ' — pending'}
                     </Badge>
                   )}
-                  <Badge variant={p.customer_response === 'accepted' ? 'success' : p.customer_response === 'rejected' ? 'error' : 'warning'}>
+                  <Badge variant={p.customer_response === 'accepted' ? 'success' : p.customer_response === 'rejected' ? 'danger' : 'warning'}>
                     Customer: {p.customer_response}
                   </Badge>
                   <div className="flex-1" />
@@ -428,9 +429,9 @@ export const ServiceVisitReportPage: React.FC = () => {
           </div>
         ) : (
         <>
-        <label className="block text-sm font-medium text-slate-700 mb-1.5">Summary <span className="text-rose-500">*</span></label>
+        <label className="mb-1.5 block text-[13px] font-medium">Summary <span className="text-rose-500">*</span></label>
         <textarea
-          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+          className={textareaClass}
           rows={5}
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
@@ -440,7 +441,7 @@ export const ServiceVisitReportPage: React.FC = () => {
         <details className="mt-3">
           <summary className="text-sm text-slate-600 cursor-pointer">Customer machine-software data (optional)</summary>
           <textarea
-            className="w-full mt-2 px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+            className={`${textareaClass} mt-2 !text-xs font-mono`}
             rows={4}
             value={imported}
             onChange={(e) => setImported(e.target.value)}
@@ -545,12 +546,12 @@ export const ServiceVisitReportPage: React.FC = () => {
       >
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">What the PO says</label>
-            <textarea className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" rows={2} value={poReq} onChange={(e) => setPoReq(e.target.value)} placeholder="e.g. 24h validation + 1h calibration" />
+            <label className="mb-1.5 block text-[13px] font-medium">What the PO says</label>
+            <textarea className={textareaClass} rows={2} value={poReq} onChange={(e) => setPoReq(e.target.value)} placeholder="e.g. 24h validation + 1h calibration" />
           </div>
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">What was actually needed</label>
-            <textarea className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" rows={2} value={poActual} onChange={(e) => setPoActual(e.target.value)} placeholder="e.g. 36h validation" />
+            <label className="mb-1.5 block text-[13px] font-medium">What was actually needed</label>
+            <textarea className={textareaClass} rows={2} value={poActual} onChange={(e) => setPoActual(e.target.value)} placeholder="e.g. 36h validation" />
           </div>
           <Input label="Extra charge (optional)" type="number" min={0} value={poCharge} onChange={(e) => setPoCharge(e.target.value)} />
         </div>

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CardShell } from './ListCard';
 import { formatINRShort } from '../../lib/region-report';
-import { getBarGradient } from '../../lib/bar-gradient';
 import type { DashboardMonthPoint } from '../../lib/marketing-api';
 
 interface TargetRingCardProps {
@@ -42,7 +41,7 @@ const PaceBar: React.FC<{ achieved: number; target: number; day: number; daysInM
     return () => clearTimeout(t);
   }, [achieved, target, projection]);
   const donePct = target > 0 ? (achieved / target) * 100 : 0;
-  const fillGradient = getBarGradient(donePct);
+  const fill = donePct >= 100 ? 'bg-success' : gap > 0 ? 'bg-warning' : 'bg-primary'; // behind pace = amber
   const tips = {
     achieved: { at: achieved, title: 'Achieved', body: formatINRShort(achieved) },
     expected: { at: expected, title: 'Should be here today', body: `${formatINRShort(expected)} · day ${day} of ${daysInMonth}` },
@@ -65,7 +64,7 @@ const PaceBar: React.FC<{ achieved: number; target: number; day: number; daysInM
     </span>
   );
   const stat = (label: string, value: string, tone = 'text-slate-900') => (
-    <div className="min-w-0">
+    <div className="min-w-0 rounded-xl bg-muted px-3 py-2">
       <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</p>
       <p className={`text-base font-bold tabular-nums whitespace-nowrap ${tone}`}>{value}</p>
     </div>
@@ -80,18 +79,16 @@ const PaceBar: React.FC<{ achieved: number; target: number; day: number; daysInM
           {past ? (gap > 0 ? `Missed by ${formatINRShort(target - achieved)}` : 'Target met') : gap > 0 ? `Behind pace by ${formatINRShort(gap)}` : 'Ahead of pace'}
         </span>
       </div>
-      <div className="relative mt-9 h-4 rounded-full border border-slate-200 bg-slate-100 shadow-inner">
+      <div className="relative mt-6 h-3 rounded-full bg-secondary">
         {/* Same look as the Domains quarter bars: gradient fill that follows % of target, glass highlight, % inside */}
         <div className="absolute inset-0 overflow-hidden rounded-full">
           <span className="absolute inset-y-0 left-0 bg-slate-300/40" style={{ width: pct(projection) }} />
           <span
-            className={`absolute inset-y-0 left-0 cursor-pointer bg-linear-to-r shadow-md transition-[width] duration-1000 ease-out ${fillGradient}`}
+            className={`absolute inset-y-0 left-0 cursor-pointer rounded-full transition-[width] duration-1000 ease-out ${fill}`}
             style={{ width: grown ? pct(achieved) : '0%' }}
             onMouseEnter={() => setHover('achieved')}
             onMouseLeave={() => setHover(null)}
           />
-          <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[40%] bg-linear-to-b from-white/20 via-white/5 to-transparent" />
-          <span className="pointer-events-none absolute inset-0 z-20 flex items-center justify-end pr-4 text-[9px] font-semibold text-white mix-blend-difference">{donePct.toFixed(1)}%</span>
         </div>
         {!past && marker('expected', 'bg-amber-500')}
         {marker('target', 'bg-slate-900')}
@@ -108,11 +105,12 @@ const PaceBar: React.FC<{ achieved: number; target: number; day: number; daysInM
         )}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
-        <span className="flex items-center gap-1"><span className={`h-2 w-3 rounded-xs bg-linear-to-r ${fillGradient}`} />Achieved</span>
+        <span className="flex items-center gap-1"><span className={`h-2 w-3 rounded-xs ${fill}`} />Achieved</span>
         {!past && <span className="flex items-center gap-1"><span className="h-3 w-0.5 rounded-full bg-amber-500" />Where you should be today</span>}
         <span className="flex items-center gap-1"><span className="h-3 w-0.5 rounded-full bg-slate-900" />Target</span>
+        <span className="ml-auto font-semibold tabular-nums text-slate-700">{donePct.toFixed(1)}%</span>
       </div>
-      <div className="mt-4 grid grid-cols-1 gap-3 border-t border-slate-100 pt-3 sm:grid-cols-3 sm:gap-4">
+      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
         {stat('Avg / day', formatINRShort(avgPerDay))}
         {past ? stat('Period', 'Ended') : stat(daysLeft > 0 ? `Needed / day (${daysLeft} left)` : 'Period ended', daysLeft > 0 ? formatINRShort(needPerDay) : '—', needPerDay > avgPerDay * 1.5 ? 'text-rose-600' : 'text-slate-900')}
         {past ? stat('Gap to target', gap > 0 ? formatINRShort(target - achieved) : 'None', gap > 0 ? 'text-rose-600' : 'text-emerald-600') : stat('Projected', formatINRShort(projection), 'text-blue-600')}
@@ -200,19 +198,19 @@ export const TargetRingCard: React.FC<TargetRingCardProps> = ({ target: t, achie
           {period !== 'month' && <span className="text-[11px] text-slate-400">{period === 'quarter' ? `${QUARTER_MONTHS[quarter - 1]} · financial year` : 'Apr–Mar financial year'}</span>}
         </div>
       )}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-8">
-      <div className="flex items-end justify-between gap-4 lg:w-56 lg:shrink-0 lg:flex-col lg:items-start lg:justify-center lg:gap-3">
+      <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-600">Achieved</p>
-          <p className="text-4xl font-extrabold text-slate-900 tabular-nums leading-tight">{formatINRShort(achieved)}</p>
-          <p className="mt-0.5 text-base font-semibold text-slate-700 tabular-nums">of {target > 0 ? formatINRShort(target) : 'no target set'}</p>
-          <div className="mt-2 space-y-0.5 text-sm text-slate-600 tabular-nums">
+          <p className="inline text-4xl font-extrabold text-slate-900 tabular-nums leading-tight">{formatINRShort(achieved)}</p>
+          <p className="ml-2 inline text-base font-semibold text-slate-700 tabular-nums">of {target > 0 ? formatINRShort(target) : 'no target set'}</p>
+          <div className="mt-1 flex flex-wrap gap-x-4 text-sm text-slate-600 tabular-nums">
             {wonN != null && <p><span className="font-bold text-slate-900">{wonN}</span> lead{wonN === 1 ? '' : 's'} won</p>}
             <p><span className="font-bold text-slate-900">{formatINRShort(avgPerDay)}</span> per day on average</p>
           </div>
         </div>
-        <div className="text-right shrink-0 lg:text-left">
-          <span className={`${pctText.length > 4 ? 'text-2xl' : 'text-3xl lg:text-5xl'} font-bold tabular-nums leading-none ${over ? 'text-emerald-600' : 'text-slate-900'}`}>{target > 0 ? pctText : '—'}</span>
+        <div className="text-right shrink-0">
+          <span className={`${pctText.length > 4 ? 'text-2xl' : 'text-4xl'} font-bold tabular-nums leading-none ${over ? 'text-emerald-600' : 'text-slate-900'}`}>{target > 0 ? pctText : '—'}</span>
           <p className="mt-1 text-sm font-medium text-slate-600">of target</p>
         </div>
       </div>

@@ -4,6 +4,7 @@ import { Plus, Edit2, Trash2, Save, X, RefreshCw, Layers, Calendar, HelpCircle, 
 import { Button, Input, Label } from '../../UI';
 import { useApp } from '../../App';
 import { cn } from '../../lib/utils';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../befui/table';
 
 interface SectionFormState {
   title: string;
@@ -334,30 +335,30 @@ export const VersionsSettings: React.FC = () => {
         </div>
       ) : (
         <div className="overflow-x-auto border border-slate-100 rounded-2xl shadow-xs">
-          <table className="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-slate-100 bg-slate-50/50">
-                <th className="px-4 py-3 font-semibold text-slate-500 uppercase tracking-wider text-[10px] w-28">Version</th>
-                <th className="px-4 py-3 font-semibold text-slate-500 uppercase tracking-wider text-[10px] w-40">Release Date</th>
-                <th className="px-4 py-3 font-semibold text-slate-500 uppercase tracking-wider text-[10px]">Sections & Bullet Points</th>
-                <th className="px-4 py-3 font-semibold text-slate-500 uppercase tracking-wider text-[10px] w-24 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 bg-white">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-28">Version</TableHead>
+                <TableHead className="w-40">Release Date</TableHead>
+                <TableHead>Sections & Bullet Points</TableHead>
+                <TableHead className="w-24 text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100 bg-white">
               {versions.map(v => (
-                <tr key={v.id} className="hover:bg-slate-50/30 transition-colors">
-                  <td className="px-4 py-3 font-bold text-blue-600 align-top">
+                <TableRow key={v.id}>
+                  <TableCell className="font-bold text-blue-600 align-top">
                     <span className="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-100 text-[10px]">
                       {v.version}
                     </span>
-                  </td>
-                  <td className="px-4 py-3 text-slate-600 font-medium align-top">
+                  </TableCell>
+                  <TableCell className="text-slate-600 font-medium align-top">
                     <div className="flex items-center gap-1.5">
                       <Calendar size={12} className="text-slate-400" />
                       {v.release_date}
                     </div>
-                  </td>
-                  <td className="px-4 py-3 align-top space-y-2 text-slate-500">
+                  </TableCell>
+                  <TableCell className="align-top space-y-2 text-slate-500">
                     {v.sections.map((s, idx) => (
                       <div key={idx} className="text-[11px] leading-relaxed">
                         <span className="font-bold text-slate-700 uppercase tracking-wide text-[9px] block">
@@ -368,8 +369,8 @@ export const VersionsSettings: React.FC = () => {
                         </span>
                       </div>
                     ))}
-                  </td>
-                  <td className="px-4 py-3 text-right align-top">
+                  </TableCell>
+                  <TableCell className="text-right align-top">
                     <div className="flex justify-end gap-1.5">
                       <button
                         onClick={() => openEditForm(v)}
@@ -386,11 +387,11 @@ export const VersionsSettings: React.FC = () => {
                         <Trash2 size={13} />
                       </button>
                     </div>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { Checkbox } from '../components/befui/checkbox';
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useRestorableState } from '../hooks/useListMemory';
@@ -46,12 +47,6 @@ import {
   Switch,
   Breadcrumb,
   BreadcrumbItem,
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
   SegmentToggle,
 } from '../UI';
 import { Select } from '../components/befui/adapters';
@@ -67,6 +62,7 @@ import { resolveHrmsMediaUrl } from '../lib/hrms-rbac';
 import { Avatar } from '../components/ui/Avatar';
 import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/befui/table';
 
 type SettingsTab = 'Profile' | 'Audit Logs' | 'Versions' | 'Visibility' | 'Approvals' | 'Work Order Formats';
 
@@ -475,32 +471,32 @@ return (
                   </button>
                   {syncResultsOpen && (
                     <div className="overflow-x-auto">
-                      <table className="w-full text-xs">
-                        <thead>
-                          <tr className="bg-slate-50/50 border-b border-slate-200">
-                            <th className="text-left px-4 py-2 font-bold text-slate-500 uppercase tracking-wider">Employee</th>
-                            <th className="text-left px-4 py-2 font-bold text-slate-500 uppercase tracking-wider">Role</th>
-                            <th className="text-left px-4 py-2 font-bold text-slate-500 uppercase tracking-wider">Domain / Region</th>
-                          </tr>
-                        </thead>
-                        <tbody>
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead className="text-left">Employee</TableHead>
+                            <TableHead className="text-left">Role</TableHead>
+                            <TableHead className="text-left">Domain / Region</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
                           {syncResults.employees.map((emp) => (
-                            <tr key={emp.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50/50">
-                              <td className="px-4 py-2 text-slate-900 font-semibold">
+                            <TableRow key={emp.id} className="last:border-0">
+                              <TableCell className="text-slate-900 font-semibold">
                                 {`${emp.first_name} ${emp.last_name}`.trim() || emp.email || emp.username || `ID ${emp.hrms_employee_id}`}
-                              </td>
-                              <td className="px-4 py-2">
+                              </TableCell>
+                              <TableCell>
                                 <BefBadge variant={emp.role === 'domain_head' || emp.role === 'domain_coordinator' ? 'info' : emp.role === 'region_head' || emp.role === 'region_coordinator' ? 'warning' : 'default'} className="capitalize">
                                   {emp.role ? emp.role.split('_').join(' ') : '—'}
                                 </BefBadge>
-                              </td>
-                              <td className="px-4 py-2 text-slate-500">
+                              </TableCell>
+                              <TableCell className="text-slate-500">
                                 {[emp.domain_name, emp.region_name].filter(Boolean).join(' / ') || '—'}
-                              </td>
-                            </tr>
+                              </TableCell>
+                            </TableRow>
                           ))}
-                        </tbody>
-                      </table>
+                        </TableBody>
+                      </Table>
                     </div>
                   )}
                   <div className="px-4 py-2 bg-slate-50/50 border-t border-slate-200 text-[10px] font-semibold text-slate-400 text-right">
@@ -664,17 +660,11 @@ return (
                             alreadyAssigned ? "opacity-40 cursor-not-allowed" : "hover:bg-slate-50"
                           )}
                         >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            disabled={alreadyAssigned}
-                            onChange={() => {
+                          <Checkbox checked={checked} disabled={alreadyAssigned} onCheckedChange={() => {
                               setVisibilitySelectedUserIds((prev) =>
                                 prev.includes(u.id) ? prev.filter((id) => id !== u.id) : [...prev, u.id]
                               );
-                            }}
-                            className="size-4 rounded-sm border-slate-300 accent-[var(--color-bf-primary)]"
-                          />
+                            }} />
                           <div className="w-7 h-7 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] font-bold shrink-0 uppercase">
                             {u.first_name?.[0]}{u.last_name?.[0]}
                           </div>

@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from './popover';
 export const formatDate = (d: Date, locale = 'en-GB') => new Intl.DateTimeFormat(locale, { day: '2-digit', month: 'short', year: 'numeric' }).format(d);
 
 const trigger =
-  'group flex h-10 w-full items-center gap-2 rounded-bf-md border border-bf-input bg-bf-background px-3 text-start text-sm outline-none transition-[border,box-shadow] hover:border-bf-muted-foreground/40 focus-visible:border-bf-ring focus-visible:ring-3 focus-visible:ring-bf-ring/15 disabled:cursor-not-allowed disabled:opacity-50 data-[state=open]:border-bf-ring data-[state=open]:ring-3 data-[state=open]:ring-bf-ring/15 aria-[invalid=true]:border-bf-destructive';
+  'group flex h-9 w-full items-center gap-2 rounded-bf-md border border-bf-input bg-bf-background px-3 text-start text-sm outline-none transition-[border,box-shadow] hover:border-bf-muted-foreground/40 focus-visible:border-bf-ring focus-visible:ring-3 focus-visible:ring-bf-ring/15 disabled:cursor-not-allowed disabled:opacity-50 data-[state=open]:border-bf-ring data-[state=open]:ring-3 data-[state=open]:ring-bf-ring/15 aria-[invalid=true]:border-bf-destructive';
 
 interface PickerProps<V> {
   value?: V;

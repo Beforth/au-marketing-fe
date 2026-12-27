@@ -6,15 +6,16 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { AsyncSelect } from '../components/ui/AsyncSelect';
+import { Input, AsyncSelect, Select } from '../components/befui/adapters';
+import { FormFooter, FormSection, SwitchRow, textareaClass } from '../components/domains/FormParts';
+import { Select as RoleSelect, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/befui/select';
+import { RoleChange } from '../components/domains/RoleChange';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
 import { marketingAPI, Region, AssignmentWithEmployee } from '../lib/marketing-api';
 import { ArrowLeft, Trash2, UserPlus, User } from 'lucide-react';
-import { Select } from '../components/ui/Select';
 import { Badge } from '../components/ui/Badge';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { Tooltip } from '../UI/Tooltip';
@@ -66,6 +67,7 @@ export const RegionFormPage: React.FC = () => {
   const [assignmentsLoading, setAssignmentsLoading] = useState(false);
   const [removeAssignmentId, setRemoveAssignmentId] = useState<number | null>(null);
   const [removeSubmitting, setRemoveSubmitting] = useState(false);
+  const [roleChange, setRoleChange] = useState<{ assignment: AssignmentWithEmployee; role: RegionAssignmentRole } | null>(null);
   const [newEmployeeId, setNewEmployeeId] = useState<number | undefined>(undefined);
   const [newEmployeeRole, setNewEmployeeRole] = useState<RegionAssignmentRole>('coordinator');
   const [addAssignmentSubmitting, setAddAssignmentSubmitting] = useState(false);
@@ -287,14 +289,16 @@ export const RegionFormPage: React.FC = () => {
         </Button>
       }
     >
-      <Card>
-        <form onSubmit={handleSubmit} className="space-y-4">
+      
+        <form onSubmit={handleSubmit} className="w-full space-y-3">
+<FormSection title="Region details" step={0}>
           {!isEdit && domainName && (
             <p className="text-sm text-slate-600">
               Creating region under domain: <strong>{domainName}</strong>
             </p>
           )}
-          <div>
+          <div className="grid gap-4 sm:grid-cols-2">
+<div>
             <label className="block text-sm font-medium text-slate-700 mb-2">
               Name <span className="text-red-500">*</span>
             </label>
@@ -343,19 +347,23 @@ export const RegionFormPage: React.FC = () => {
             />
             <p className="text-xs text-slate-500 mt-1">Code will be automatically converted to uppercase</p>
           </div>
+</div>
 
-          <div>
+<div>
             <label className="block text-sm font-medium text-slate-700 mb-2">Description</label>
             <textarea
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+ className={textareaClass}
               rows={4}
               value={formData.description || ''}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               placeholder="Region description..."
             />
           </div>
+</FormSection>
 
-          <div>
+<FormSection title="People" step={1}>
+<div className="grid gap-4 sm:grid-cols-2">
+<div>
             <AsyncSelect
               label="Region Head"
               loadOptions={async (search) => {
@@ -426,15 +434,12 @@ export const RegionFormPage: React.FC = () => {
               }
             />
           </div>
+</div>
+</FormSection>
 
-          {isEdit && (
-            <div className="border-t border-slate-200 pt-4">
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Employees in this Region
-              </label>
-              <p className="text-xs text-slate-500 mb-3">
-                Anyone listed here (including additional coordinators — they get the same access as the Region Coordinator above) must be removed before this region can be deleted.
-              </p>
+{isEdit && (
+            <FormSection title="Employees in this Region" hint="Anyone listed here (including additional coordinators — they get the same access as the Region Coordinator above) must be removed before this region can be deleted." step={2}>
+<div>
               {assignmentsLoading ? (
                 <p className="text-sm text-slate-500">Loading...</p>
               ) : assignments.length === 0 ? (
@@ -459,13 +464,12 @@ export const RegionFormPage: React.FC = () => {
                         )}
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        <Select
-                          options={ROLE_OPTIONS}
-                          value={a.role}
-                          onChange={(val) => handleChangeAssignmentRole(a.id, (val as RegionAssignmentRole) || 'employee')}
-                          searchable={false}
-                          className="min-w-[110px]"
-                        />
+                        <RoleSelect value={a.role} onValueChange={(role) => { if (role !== a.role) setRoleChange({ assignment: a, role: role as RegionAssignmentRole }); }}>
+                          <SelectTrigger aria-label="Role" className="h-8 w-32 text-[13px]"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {ROLE_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                          </SelectContent>
+                        </RoleSelect>
                         <Tooltip content="Remove from region">
                           <Button
                             type="button"
@@ -526,31 +530,39 @@ export const RegionFormPage: React.FC = () => {
                 </Button>
               </div>
             </div>
+</FormSection>
           )}
 
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="is_active"
-              checked={formData.is_active ?? true}
-              onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-              className="w-4 h-4 text-blue-600 border-slate-300 rounded-sm focus:ring-blue-500"
-            />
-            <label htmlFor="is_active" className="text-sm font-medium text-slate-700">
-              Active
-            </label>
-          </div>
+          <FormSection title="Settings" step={3}>
+<SwitchRow id="is_active" label="Active" checked={formData.is_active ?? true} onChange={(v) => setFormData({ ...formData, is_active: v })} />
+</FormSection>
 
-          <div className="flex gap-3 justify-end pt-4 border-t border-slate-200">
+<FormFooter>
             <Button type="button" variant="outline" onClick={() => navigate('/domains')}>
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? 'Saving...' : isEdit ? 'Update Region' : 'Create Region'}
             </Button>
-          </div>
+          </FormFooter>
         </form>
-      </Card>
+      
+
+      <ConfirmModal
+        isOpen={roleChange != null}
+        onClose={() => setRoleChange(null)}
+        onConfirm={() => handleChangeAssignmentRole(roleChange!.assignment.id, roleChange!.role)}
+        title="Change role"
+        message={roleChange && (
+          <RoleChange
+            name={roleChange.assignment.employee_name || roleChange.assignment.employee_email || `Employee #${roleChange.assignment.employee_id}`}
+            from={ROLE_OPTIONS.find((o) => o.value === roleChange.assignment.role)?.label ?? roleChange.assignment.role}
+            to={ROLE_OPTIONS.find((o) => o.value === roleChange.role)?.label ?? roleChange.role}
+          />
+        )}
+        confirmLabel="Change role"
+        variant="primary"
+      />
 
       <ConfirmModal
         isOpen={removeAssignmentId != null}

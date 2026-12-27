@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PageLayout } from '../components/layout/PageLayout';
 import { Card } from '../components/ui/Card';
-import { Select } from '../components/ui/Select';
+import { Select, DatePicker } from '../components/befui/adapters';
 import { Button } from '../components/ui/Button';
-import { DatePicker } from '../components/ui/DatePicker';
 import { marketingAPI, ReportScopeResponse, DashboardTargetStats, ReportSummaryResponse, InquiriesByTypeItem, ExpectedOrderReportItem, ODPlanReportItem, Domain, Region } from '../lib/marketing-api';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
@@ -12,6 +11,13 @@ import { getCached, setCache, getCacheKey, clearCache } from '../lib/api-cache';
 import { hrmsRBACClient, DSRTask } from '../lib/hrms-rbac';
 import { getStoredMarketingScope } from '../lib/marketing-scope';
 import { periodRange } from '../lib/period-ranges';
+import { Avatar } from '../components/ui/Avatar';
+import { StatCard, StatStrip } from '../components/ui/StatCard';
+import { DataTable, Column } from '../components/ui/DataTable';
+import { filterChip } from '../components/ui/ListFilters';
+import { Segmented } from '../components/befui/segmented';
+import { Badge } from '../components/befui/badge';
+import { Alert } from '../components/befui/alert';
 import { UserCheck, Target, Trophy, XCircle, Calendar, MapPin, FileText, TrendingUp, Users, MessageSquare, Building2, Phone, BarChart3, PieChart, Activity, ClipboardList, CheckCircle2, Clock, RefreshCw } from 'lucide-react';
 
 type DatePreset = 'today' | 'this_week' | 'this_month' | 'this_quarter' | 'this_year' | 'custom';
@@ -134,6 +140,25 @@ function mergeSummaries(summaries: ReportSummaryResponse[]): ReportSummaryRespon
   return merged;
 }
 
+/** A labelled list of counts, each with a bar sized against the largest. */
+const Bars: React.FC<{ title: string; icon: React.ReactNode; rows: { key: string | number; label: string; count: number }[] }> = ({ title, icon, rows }) => {
+  const max = Math.max(...rows.map(r => r.count), 1);
+  return (
+    <div>
+      <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-600">{icon} {title}</p>
+      <ul className="space-y-1.5">
+        {rows.map(r => (
+          <li key={r.key} className="grid grid-cols-[10rem_1fr_2.5rem] items-center gap-3 text-xs">
+            <span className="truncate capitalize text-slate-700" title={r.label}>{r.label.replace(/_/g, ' ')}</span>
+            <span className="h-2 overflow-hidden rounded-full bg-slate-100"><span className="block h-full rounded-full bg-blue-500" style={{ width: `${(r.count / max) * 100}%` }} /></span>
+            <span className="text-right font-semibold text-slate-900">{r.count}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
 const SummaryContent: React.FC<{ loading: boolean; summary: ReportSummaryResponse | null }> = ({ loading, summary }) => {
   if (loading) {
     return (
@@ -159,57 +184,41 @@ const SummaryContent: React.FC<{ loading: boolean; summary: ReportSummaryRespons
   }
   return (
     <>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-4">
-        <div className="bg-slate-50 rounded-lg p-3 text-center">
-          <MessageSquare size={18} className="text-blue-500 mx-auto mb-1" />
-          <p className="text-lg font-bold text-slate-900">{summary.inquiries_count}</p>
+      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-5">
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 bg-white px-4 py-2.5">
+          <MessageSquare size={18} className="row-span-2 text-blue-500" />
+          <p className="text-lg font-bold leading-tight text-slate-900">{summary.inquiries_count}</p>
           <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Inquiries</p>
         </div>
-        <div className="bg-slate-50 rounded-lg p-3 text-center">
-          <FileText size={18} className="text-blue-500 mx-auto mb-1" />
-          <p className="text-lg font-bold text-slate-900">{summary.quotations_sent_count}</p>
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 bg-white px-4 py-2.5">
+          <FileText size={18} className="row-span-2 text-blue-500" />
+          <p className="text-lg font-bold leading-tight text-slate-900">{summary.quotations_sent_count}</p>
           <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Quotations</p>
         </div>
-        <div className="bg-slate-50 rounded-lg p-3 text-center">
-          <BarChart3 size={18} className="text-blue-500 mx-auto mb-1" />
-          <p className="text-lg font-bold text-slate-900">{summary.leads_total}</p>
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 bg-white px-4 py-2.5">
+          <BarChart3 size={18} className="row-span-2 text-blue-500" />
+          <p className="text-lg font-bold leading-tight text-slate-900">{summary.leads_total}</p>
           <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Total Leads</p>
         </div>
-        <div className="bg-slate-50 rounded-lg p-3 text-center">
-          <Phone size={18} className="text-blue-500 mx-auto mb-1" />
-          <p className="text-lg font-bold text-slate-900">{summary.total_contacts}</p>
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 bg-white px-4 py-2.5">
+          <Phone size={18} className="row-span-2 text-blue-500" />
+          <p className="text-lg font-bold leading-tight text-slate-900">{summary.total_contacts}</p>
           <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Contacts</p>
         </div>
-        <div className="bg-slate-50 rounded-lg p-3 text-center">
-          <Building2 size={18} className="text-blue-500 mx-auto mb-1" />
-          <p className="text-lg font-bold text-slate-900">{summary.total_customers}</p>
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 bg-white px-4 py-2.5">
+          <Building2 size={18} className="row-span-2 text-blue-500" />
+          <p className="text-lg font-bold leading-tight text-slate-900">{summary.total_customers}</p>
           <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Customers</p>
         </div>
       </div>
-      {summary.inquiries_by_type.length > 0 && (
-        <div className="border-t border-slate-100 pt-4">
-          <p className="text-xs font-semibold text-slate-600 mb-2">Inquiries by type</p>
-          <div className="flex flex-wrap gap-2">
-            {summary.inquiries_by_type.map(item => (
-              <span key={item.activity_type} className="inline-flex items-center gap-1.5 text-xs bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">
-                <Activity size={11} /> {item.activity_type}: {item.count}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-      {summary.leads_by_status.length > 0 && (
-        <div className="border-t border-slate-100 pt-4 mt-4">
-          <p className="text-xs font-semibold text-slate-600 mb-2">Leads by status</p>
-          <div className="flex flex-wrap gap-2">
-            {summary.leads_by_status.map(item => (
-              <span key={item.status_id} className="inline-flex items-center gap-1.5 text-xs bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">
-                <PieChart size={11} /> {item.status_label}: {item.count}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
+      <div className="grid gap-6 md:grid-cols-2">
+        {summary.inquiries_by_type.length > 0 && (
+          <Bars title="Inquiries by type" icon={<Activity size={13} />} rows={summary.inquiries_by_type.map(i => ({ key: i.activity_type, label: i.activity_type, count: i.count }))} />
+        )}
+        {summary.leads_by_status.length > 0 && (
+          <Bars title="Leads by status" icon={<PieChart size={13} />} rows={summary.leads_by_status.map(i => ({ key: i.status_id, label: i.status_label, count: i.count }))} />
+        )}
+      </div>
     </>
   );
 };
@@ -631,6 +640,38 @@ export const MyTeamPage: React.FC = () => {
     { value: 'custom', label: 'Custom' },
   ];
 
+  const money = (emp: { id: number }, key: 'monthly_target' | 'achieved_this_month') => formatCurrency(employeeStats.get(emp.id)?.[key] ?? 0);
+  const tint = (n: number | undefined, on: string, text: React.ReactNode) => <span className={n ? on : 'text-slate-400'}>{text}</span>;
+  const teamColumns: Column<(typeof filteredEmployees)[number]>[] = [
+    {
+      key: 'name', label: 'Employee', render: (emp) => (
+        <div className="flex items-center gap-2.5">
+          <Avatar name={emp.name} className="size-7 rounded-full bg-blue-50 text-xs font-bold text-blue-700" />
+          <span className="font-semibold text-slate-900">{emp.name}</span>
+        </div>
+      ),
+    },
+    { key: 'target', label: 'Target', render: (emp) => money(emp, 'monthly_target') },
+    { key: 'achieved', label: 'Achieved', render: (emp) => tint(employeeStats.get(emp.id)?.achieved_this_month, 'text-emerald-600', money(emp, 'achieved_this_month')) },
+    {
+      key: 'pct', label: '%', width: 200, render: (emp) => {
+        const st = employeeStats.get(emp.id);
+        if (!st || !(st.monthly_target > 0)) return <span className="text-slate-400">—</span>;
+        const pct = Math.round((st.achieved_this_month / st.monthly_target) * 100);
+        return (
+          <div className="flex items-center gap-2">
+            <div className="h-1.5 w-28 overflow-hidden rounded-full bg-slate-100">
+              <div className={`h-full rounded-full ${pct >= 100 ? 'bg-emerald-500' : pct >= 50 ? 'bg-amber-500' : 'bg-rose-500'}`} style={{ width: `${Math.min(pct, 100)}%` }} />
+            </div>
+            <span className={`text-xs font-semibold ${pct >= 100 ? 'text-emerald-600' : pct >= 50 ? 'text-amber-600' : pct > 0 ? 'text-rose-500' : 'text-slate-400'}`}>{pct}%</span>
+          </div>
+        );
+      },
+    },
+    { key: 'won', label: 'Won', render: (emp) => { const n = employeeStats.get(emp.id)?.won_leads_count_this_month ?? 0; return tint(n, 'font-semibold text-emerald-600', n); } },
+    { key: 'lost', label: 'Lost', render: (emp) => { const n = employeeStats.get(emp.id)?.lost_leads_count_this_month ?? 0; return tint(n, 'font-semibold text-rose-500', n); } },
+  ];
+
   const breadcrumbs = [{ label: 'My Team', href: '/my-team' }];
 
   return (
@@ -667,18 +708,7 @@ export const MyTeamPage: React.FC = () => {
             <div className="flex flex-wrap items-end gap-3">
               <div className="flex flex-col gap-1">
                 <label className="text-xs font-semibold text-slate-700 ml-0.5">Period</label>
-                <div className="flex gap-1.5">
-                  {dateFilterOptions.map(opt => (
-                    <Button
-                      key={opt.value}
-                      variant={datePreset === opt.value ? 'default' : 'outline'}
-                      size="sm"
-                      onClick={() => setDatePreset(opt.value)}
-                    >
-                      {opt.label}
-                    </Button>
-                  ))}
-                </div>
+                <Segmented value={datePreset} onValueChange={setDatePreset} options={dateFilterOptions} />
               </div>
               {datePreset === 'custom' && (
                 <>
@@ -722,13 +752,13 @@ export const MyTeamPage: React.FC = () => {
                   </div>
                 )}
                 {scope?.role && scope.role !== 'self' && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                  <Badge variant="primary" className="mb-2">
                     <UserCheck size={13} />
                     {scope.role === 'domain_head' ? 'Domain Head' : scope.role === 'region_head' ? 'Region Head' : scope.role === 'super_admin' ? 'Super Admin' : 'Team Lead'}
                     {selectedEmployeeId === ALL_ID && scope.employees.length > 0 && (
                       <> · {filteredEmployees.length} member{filteredEmployees.length !== 1 ? 's' : ''}</>
                     )}
-                  </span>
+                  </Badge>
                 )}
               </div>
             )}
@@ -738,15 +768,11 @@ export const MyTeamPage: React.FC = () => {
               (scope.role === 'domain_head' && pillDomains.length > 0) ||
               (scope.role === 'region_head' && pillRegions.length > 0)
             ) && (
-              <div className="mt-3 flex flex-wrap gap-1.5">
+              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
                 <button
                   type="button"
                   onClick={() => { setScopeFilter({ type: 'all' }); setSelectedEmployeeId(ALL_ID); }}
-                  className={`px-3 py-1 text-xs font-semibold rounded-full border transition-colors ${
-                    scopeFilter?.type === 'all'
-                      ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
-                  }`}
+                  className={filterChip(scopeFilter?.type === 'all')}
                 >
                   All
                 </button>
@@ -764,11 +790,7 @@ export const MyTeamPage: React.FC = () => {
                         }
                         setSelectedEmployeeId(ALL_ID);
                       }}
-                      className={`px-3 py-1 text-xs font-semibold rounded-full border transition-colors ${
-                        isActive
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
-                      }`}
+                      className={filterChip(isActive)}
                     >
                       {d.name}
                     </button>
@@ -788,11 +810,7 @@ export const MyTeamPage: React.FC = () => {
                         }
                         setSelectedEmployeeId(ALL_ID);
                       }}
-                      className={`px-3 py-1 text-xs font-semibold rounded-full border transition-colors ${
-                        isActive
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
-                      }`}
+                      className={filterChip(isActive)}
                     >
                       {r.name}
                     </button>
@@ -801,7 +819,7 @@ export const MyTeamPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleRefreshScope}
-                  className="px-2.5 py-1 text-xs font-semibold rounded-full border border-slate-300 text-slate-500 hover:bg-slate-50 transition-colors flex items-center gap-1"
+                  className={`${filterChip(false)} ml-auto`}
                   title="Refresh team data"
                 >
                   <RefreshCw size={12} />
@@ -821,19 +839,14 @@ export const MyTeamPage: React.FC = () => {
           )}
 
           {selectedEmployeeId === ALL_ID && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-              <Card noPadding>
-                <div className="p-4">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-2">
-                    <Target size={14} /> {targetLabel}
-                  </div>
-                  {loadingTarget ? (
-                    <div className="h-7 w-28 rounded-sm shimmer-block mt-0.5 mb-1" />
-                  ) : targetStats ? (
+            <StatStrip>
+              <StatCard label={targetLabel} icon={<Target size={18} />} tone="blue" loading={loadingTarget}>
+
+                  {targetStats ? (
                     <>
                       <p className="text-xl font-bold text-slate-900">{formatCurrency(targetStats.monthly_target)}</p>
                       {targetStats.monthly_target > 0 && (
-                        <div className="mt-2">
+                        <div className="mt-1.5">
                           <div className="w-full bg-slate-100 rounded-full h-1.5">
                             <div className="bg-blue-600 h-1.5 rounded-full transition-all" style={{ width: `${Math.min((targetStats.achieved_this_month / targetStats.monthly_target) * 100, 100)}%` }} />
                           </div>
@@ -844,16 +857,10 @@ export const MyTeamPage: React.FC = () => {
                   ) : (
                     <p className="text-xl font-bold text-slate-400">—</p>
                   )}
-                </div>
-              </Card>
-              <Card noPadding>
-                <div className="p-4">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-2">
-                    <TrendingUp size={14} /> Achieved
-                  </div>
-                  {loadingTarget ? (
-                    <div className="h-7 w-28 rounded-sm shimmer-block mt-0.5 mb-1" />
-                  ) : targetStats ? (
+              </StatCard>
+              <StatCard label={'Achieved'} icon={<TrendingUp size={18} />} tone="green" loading={loadingTarget}>
+
+                  {targetStats ? (
                     <>
                       <p className="text-xl font-bold text-emerald-600">{formatCurrency(targetStats.achieved_this_month)}</p>
                       <p className="text-[11px] text-slate-500 mt-1">vs target of {formatCurrency(targetStats.monthly_target)}</p>
@@ -861,39 +868,26 @@ export const MyTeamPage: React.FC = () => {
                   ) : (
                     <p className="text-xl font-bold text-slate-400">—</p>
                   )}
-                </div>
-              </Card>
-              <Card noPadding>
-                <div className="p-4">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-2">
-                    <Trophy size={14} /> Won
-                  </div>
-                  {loadingTarget ? (
-                    <div className="h-7 w-12 rounded-sm shimmer-block mt-0.5 mb-1" />
-                  ) : (
+              </StatCard>
+              <StatCard label={'Won'} icon={<Trophy size={18} />} tone="amber" loading={loadingTarget}>
+
+                  {(
                     <p className="text-xl font-bold text-emerald-600">{targetStats?.won_leads_count_this_month ?? '—'}</p>
                   )}
-                </div>
-              </Card>
-              <Card noPadding>
-                <div className="p-4">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-2">
-                    <XCircle size={14} /> Lost
-                  </div>
-                  {loadingTarget ? (
-                    <div className="h-7 w-12 rounded-sm shimmer-block mt-0.5 mb-1" />
-                  ) : (
+              </StatCard>
+              <StatCard label={'Lost'} icon={<XCircle size={18} />} tone="red" loading={loadingTarget}>
+
+                  {(
                     <p className="text-xl font-bold text-rose-500">{targetStats?.lost_leads_count_this_month ?? '—'}</p>
                   )}
-                </div>
-              </Card>
-            </div>
+              </StatCard>
+            </StatStrip>
           )}
 
           {selectedEmployeeId === ALL_ID && (
             <>
               {/* ── Expected Orders + OD Plans (aggregate) ── */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
                 <Card title="Expected Orders" description="Leads expected to close across all team members.">
                   {loadingExpected ? (
                     <div className="space-y-3">
@@ -909,8 +903,8 @@ export const MyTeamPage: React.FC = () => {
                       </div>
                     </div>
                   ) : expectedOrderReports.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 py-6 text-slate-400">
-                      <Calendar size={28} />
+                    <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 px-3 py-4 text-slate-400">
+                      <Calendar size={16} />
                       <p className="text-sm">No expected order reports.</p>
                     </div>
                   ) : (
@@ -926,9 +920,9 @@ export const MyTeamPage: React.FC = () => {
                             </div>
                             <div className="text-xs text-slate-500 mt-1">{r.leads.length} lead{r.leads.length !== 1 ? 's' : ''}</div>
                             <div className="flex flex-wrap gap-3 mt-2">
-                              {won > 0 && <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Won: {won}</span>}
-                              {lost > 0 && <span className="inline-flex items-center gap-1 text-[11px] text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full"><span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> Lost: {lost}</span>}
-                              {expected > 0 && <span className="inline-flex items-center gap-1 text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full"><span className="w-1.5 h-1.5 rounded-full bg-amber-400" /> Expected: {expected}</span>}
+                              {won > 0 && <Badge variant="success">Won: {won}</Badge>}
+                              {lost > 0 && <Badge variant="danger">Lost: {lost}</Badge>}
+                              {expected > 0 && <Badge variant="warning">Expected: {expected}</Badge>}
                             </div>
                           </div>
                         );
@@ -952,8 +946,8 @@ export const MyTeamPage: React.FC = () => {
                       </div>
                     </div>
                   ) : odPlanReports.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 py-6 text-slate-400">
-                      <MapPin size={28} />
+                    <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 px-3 py-4 text-slate-400">
+                      <MapPin size={16} />
                       <p className="text-sm">No OD plans.</p>
                     </div>
                   ) : (
@@ -969,9 +963,9 @@ export const MyTeamPage: React.FC = () => {
                             </div>
                             <div className="text-xs text-slate-500 mt-1">{r.entries.length} entr{r.entries.length !== 1 ? 'ies' : 'y'}</div>
                             <div className="flex flex-wrap gap-3 mt-2">
-                              {visits > 0 && <span className="inline-flex items-center gap-1 text-[11px] text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full"><MapPin size={11} /> Visits: {visits}</span>}
-                              {meetings > 0 && <span className="inline-flex items-center gap-1 text-[11px] text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full"><Users size={11} /> Meetings: {meetings}</span>}
-                              {other > 0 && <span className="inline-flex items-center gap-1 text-[11px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full"><Activity size={11} /> Other: {other}</span>}
+                              {visits > 0 && <Badge variant="info"><MapPin size={11} /> Visits: {visits}</Badge>}
+                              {meetings > 0 && <Badge variant="info"><Users size={11} /> Meetings: {meetings}</Badge>}
+                              {other > 0 && <Badge variant="default"><Activity size={11} /> Other: {other}</Badge>}
                             </div>
                           </div>
                         );
@@ -983,64 +977,20 @@ export const MyTeamPage: React.FC = () => {
 
               {/* ── Team breakdown table ── */}
               {filteredEmployees.length > 0 && (
-                <Card className="mb-6" title="Team Breakdown" description="Per-employee performance for the selected filter.">
-                  {loadingEmployeeStats ? (
-                    <div className="py-12 flex flex-col items-center justify-center gap-2">
-                      <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
-                      <p className="text-xs text-slate-500 font-medium">Loading team breakdown...</p>
-                    </div>
-                  ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-sm">
-                        <thead>
-                          <tr className="border-b border-slate-200 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                            <th className="py-2 pr-4">Employee</th>
-                            <th className="py-2 pr-4">Target</th>
-                            <th className="py-2 pr-4">Achieved</th>
-                            <th className="py-2 pr-4">%</th>
-                            <th className="py-2 pr-4">Won</th>
-                            <th className="py-2 pr-2">Lost</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {filteredEmployees.map(emp => {
-                            const st = employeeStats.get(emp.id);
-                            const target = st?.monthly_target ?? 0;
-                            const achieved = st?.achieved_this_month ?? 0;
-                            const pct = target > 0 ? Math.round((achieved / target) * 100) : null;
-                            return (
-                              <tr key={emp.id} className="border-b border-slate-100 hover:bg-slate-50">
-                                <td className="py-2 pr-4 font-medium text-slate-800">{emp.name}</td>
-                                <td className="py-2 pr-4 text-slate-900">{formatCurrency(target)}</td>
-                                <td className="py-2 pr-4 text-emerald-600">{formatCurrency(achieved)}</td>
-                                <td className="py-2 pr-4">
-                                  {pct !== null ? (
-                                    <span className={`text-xs font-semibold ${pct >= 100 ? 'text-emerald-600' : pct >= 50 ? 'text-amber-600' : 'text-rose-500'}`}>
-                                      {pct}%
-                                    </span>
-                                  ) : (
-                                    <span className="text-slate-400">—</span>
-                                  )}
-                                </td>
-                                <td className="py-2 pr-4 text-emerald-600">{st?.won_leads_count_this_month ?? 0}</td>
-                                <td className="py-2 pr-2 text-rose-500">{st?.lost_leads_count_this_month ?? 0}</td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
+                <Card noPadding className="mb-4 overflow-hidden" title="Team Breakdown" description="Per-employee performance for the selected filter.">
+                  <DataTable<(typeof filteredEmployees)[number]>
+                    data={filteredEmployees}
+                    columns={teamColumns}
+                    rowKey={(emp) => emp.id}
+                    isLoading={loadingEmployeeStats}
+                    dense
+                    className="max-h-[26rem]"
+                  />
                 </Card>
               )}
 
               {/* ── DSR (not available in aggregate) ── */}
-              <Card className="mb-6">
-                <div className="flex flex-col items-center gap-2 py-6 text-slate-400">
-                  <ClipboardList size={28} />
-                  <p className="text-sm">Select a specific employee to view their DSR tasks.</p>
-                </div>
-              </Card>
+              <Alert className="mb-4">Select a specific employee to view their DSR tasks.</Alert>
 
               {/* ── Summary (aggregate) ── */}
               <Card title="Performance Summary" description="Aggregated metrics for the selected filter and period.">
@@ -1052,15 +1002,10 @@ export const MyTeamPage: React.FC = () => {
           {selectedEmployeeId && selectedEmployeeId !== ALL_ID && (
             <>
               {/* ── KPI cards load independently ── */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                <Card noPadding>
-                  <div className="p-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-2">
-                      <Target size={14} /> Target
-                    </div>
-                    {loadingTarget ? (
-                      <div className="h-7 w-28 rounded-sm shimmer-block mt-0.5 mb-1" />
-                    ) : (
+              <StatStrip>
+                <StatCard label={'Target'} icon={<Target size={18} />} tone="blue" loading={loadingTarget}>
+
+                    {(
                       <>
                         <p className="text-xl font-bold text-slate-900">
                           {targetStats ? formatCurrency(targetStats.monthly_target) : '—'}
@@ -1075,17 +1020,11 @@ export const MyTeamPage: React.FC = () => {
                         )}
                       </>
                     )}
-                  </div>
-                </Card>
+              </StatCard>
 
-                <Card noPadding>
-                  <div className="p-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-2">
-                      <TrendingUp size={14} /> Achieved
-                    </div>
-                    {loadingTarget ? (
-                      <div className="h-7 w-28 rounded-sm shimmer-block mt-0.5 mb-1" />
-                    ) : (
+                <StatCard label={'Achieved'} icon={<TrendingUp size={18} />} tone="green" loading={loadingTarget}>
+
+                    {(
                       <>
                         <p className="text-xl font-bold text-emerald-600">
                           {targetStats ? formatCurrency(targetStats.achieved_this_month) : '—'}
@@ -1095,17 +1034,11 @@ export const MyTeamPage: React.FC = () => {
                         )}
                       </>
                     )}
-                  </div>
-                </Card>
+              </StatCard>
 
-                <Card noPadding>
-                  <div className="p-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-2">
-                      <Trophy size={14} /> Won
-                    </div>
-                    {loadingTarget ? (
-                      <div className="h-7 w-12 rounded-sm shimmer-block mt-0.5 mb-1" />
-                    ) : (
+                <StatCard label={'Won'} icon={<Trophy size={18} />} tone="amber" loading={loadingTarget}>
+
+                    {(
                       <>
                         <p className="text-xl font-bold text-emerald-600">
                           {targetStats?.won_leads_count_this_month ?? '—'}
@@ -1115,27 +1048,20 @@ export const MyTeamPage: React.FC = () => {
                         )}
                       </>
                     )}
-                  </div>
-                </Card>
+              </StatCard>
 
-                <Card noPadding>
-                  <div className="p-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-2">
-                      <XCircle size={14} /> Lost
-                    </div>
-                    {loadingTarget ? (
-                      <div className="h-7 w-12 rounded-sm shimmer-block mt-0.5 mb-1" />
-                    ) : (
+                <StatCard label={'Lost'} icon={<XCircle size={18} />} tone="red" loading={loadingTarget}>
+
+                    {(
                       <p className="text-xl font-bold text-rose-500">
                         {targetStats?.lost_leads_count_this_month ?? '—'}
                       </p>
                     )}
-                  </div>
-                </Card>
-              </div>
+              </StatCard>
+              </StatStrip>
 
               {/* ── Expected Orders + OD Plans (load independently) ── */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
                 <Card title="Expected Orders" description="Leads expected to close in the selected period.">
                   {loadingExpected ? (
                     <div className="space-y-3">
@@ -1151,8 +1077,8 @@ export const MyTeamPage: React.FC = () => {
                       </div>
                     </div>
                   ) : expectedOrderReports.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 py-6 text-slate-400">
-                      <Calendar size={28} />
+                    <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 px-3 py-4 text-slate-400">
+                      <Calendar size={16} />
                       <p className="text-sm">No expected order reports.</p>
                     </div>
                   ) : (
@@ -1168,9 +1094,9 @@ export const MyTeamPage: React.FC = () => {
                             </div>
                             <div className="text-xs text-slate-500 mt-1">{r.leads.length} lead{r.leads.length !== 1 ? 's' : ''}</div>
                             <div className="flex flex-wrap gap-3 mt-2">
-                              {won > 0 && <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> Won: {won}</span>}
-                              {lost > 0 && <span className="inline-flex items-center gap-1 text-[11px] text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full"><span className="w-1.5 h-1.5 rounded-full bg-rose-500" /> Lost: {lost}</span>}
-                              {expected > 0 && <span className="inline-flex items-center gap-1 text-[11px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full"><span className="w-1.5 h-1.5 rounded-full bg-amber-400" /> Expected: {expected}</span>}
+                              {won > 0 && <Badge variant="success">Won: {won}</Badge>}
+                              {lost > 0 && <Badge variant="danger">Lost: {lost}</Badge>}
+                              {expected > 0 && <Badge variant="warning">Expected: {expected}</Badge>}
                             </div>
                           </div>
                         );
@@ -1194,8 +1120,8 @@ export const MyTeamPage: React.FC = () => {
                       </div>
                     </div>
                   ) : odPlanReports.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 py-6 text-slate-400">
-                      <MapPin size={28} />
+                    <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 px-3 py-4 text-slate-400">
+                      <MapPin size={16} />
                       <p className="text-sm">No OD plans.</p>
                     </div>
                   ) : (
@@ -1211,9 +1137,9 @@ export const MyTeamPage: React.FC = () => {
                             </div>
                             <div className="text-xs text-slate-500 mt-1">{r.entries.length} entr{r.entries.length !== 1 ? 'ies' : 'y'}</div>
                             <div className="flex flex-wrap gap-3 mt-2">
-                              {visits > 0 && <span className="inline-flex items-center gap-1 text-[11px] text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full"><MapPin size={11} /> Visits: {visits}</span>}
-                              {meetings > 0 && <span className="inline-flex items-center gap-1 text-[11px] text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full"><Users size={11} /> Meetings: {meetings}</span>}
-                              {other > 0 && <span className="inline-flex items-center gap-1 text-[11px] text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full"><Activity size={11} /> Other: {other}</span>}
+                              {visits > 0 && <Badge variant="info"><MapPin size={11} /> Visits: {visits}</Badge>}
+                              {meetings > 0 && <Badge variant="info"><Users size={11} /> Meetings: {meetings}</Badge>}
+                              {other > 0 && <Badge variant="default"><Activity size={11} /> Other: {other}</Badge>}
                             </div>
                           </div>
                         );
@@ -1224,7 +1150,7 @@ export const MyTeamPage: React.FC = () => {
               </div>
 
               {/* ── DSR tasks (loads independently, resizable) ── */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
                 <Card
                   title="Daily Status Report (DSR)"
                   description="Task updates for the selected period."
@@ -1238,8 +1164,8 @@ export const MyTeamPage: React.FC = () => {
                       <p className="text-xs text-slate-500 font-medium">Loading DSR tasks...</p>
                     </div>
                   ) : dsrTasks.length === 0 ? (
-                    <div className="flex flex-col items-center gap-2 py-6 text-slate-400">
-                      <ClipboardList size={28} />
+                    <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 px-3 py-4 text-slate-400">
+                      <ClipboardList size={16} />
                       <p className="text-sm">No DSR tasks for this period.</p>
                     </div>
                   ) : (

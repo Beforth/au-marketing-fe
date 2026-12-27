@@ -5,10 +5,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
+import { Select } from '../components/befui/adapters';
+import { Badge } from '../components/befui/badge';
+import { Spinner } from '../components/befui/spinner';
 import { Button } from '../components/ui/Button';
-import { Select } from '../components/ui/Select';
-import { SegmentToggle } from '../components/ui/SegmentToggle';
+import { Segmented } from '../components/befui/segmented';
 import { PageLayout } from '../components/layout/PageLayout';
 import { SearchInput } from '../components/ui/SearchInput';
 import { DataTable } from '../components/ui/DataTable';
@@ -28,8 +29,8 @@ import {
   ServiceIssueType,
 } from '../lib/marketing-api';
 
-const STATUS_VARIANT: Record<ServiceComplaintStatus, 'outline' | 'warning' | 'success' | 'error'> = {
-  pending_approval: 'error',
+const STATUS_VARIANT: Record<ServiceComplaintStatus, 'outline' | 'warning' | 'success' | 'danger'> = {
+  pending_approval: 'danger',
   open: 'outline',
   in_progress: 'warning',
   resolved: 'success',
@@ -199,16 +200,17 @@ export const ServiceComplaintsPage: React.FC = () => {
         ) : null
       }
     >
-      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs px-5 py-3 mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
         <SearchInput
           placeholder="Filter by number, title, customer, plant, assignee..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onClear={() => setSearch('')}
-          containerClassName="max-w-sm shadow-none"
+          containerClassName="max-w-sm"
         />
         <div className="w-44">
           <Select
+            triggerClassName="h-9"
             options={[
               { value: '', label: 'All statuses' },
               ...(Object.keys(STATUS_LABEL) as ServiceComplaintStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s] })),
@@ -220,6 +222,7 @@ export const ServiceComplaintsPage: React.FC = () => {
         </div>
         <div className="w-36">
           <Select
+            triggerClassName="h-9"
             options={[{ value: '', label: 'All types' }, ...issueTypes.map((t) => ({ value: t.code, label: t.label }))]}
             value={typeFilter}
             onChange={(v) => setTypeFilter((v as ServiceIssueType) || '')}
@@ -227,22 +230,22 @@ export const ServiceComplaintsPage: React.FC = () => {
           />
         </div>
         <div className="flex-1" />
-        <SegmentToggle<ViewMode>
+        <Segmented<ViewMode>
           value={viewMode}
-          onChange={setViewMode}
+          onValueChange={setViewMode}
           options={[
-            { value: 'kanban', label: 'Kanban', icon: LayoutGrid },
-            { value: 'table', label: 'Table', icon: List },
+            { value: 'kanban', label: <><LayoutGrid className="size-3.5" />Kanban</> },
+            { value: 'table', label: <><List className="size-3.5" />Table</> },
           ]}
         />
       </div>
 
       {isLoading ? (
-        <Card><div className="py-24 text-center"><div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" /></div></Card>
+        <Card><div className="py-24 text-center"><Spinner className="size-8 text-blue-600" /></div></Card>
       ) : filtered.length === 0 ? (
         <Card>
-          <div className="py-24 text-center">
-            <MessageSquareWarning className="w-12 h-12 text-slate-400 mx-auto mb-4" />
+          <div className="m-4 rounded-lg border border-dashed border-slate-200 py-16 text-center">
+            <span className="mx-auto mb-3 grid size-10 place-items-center rounded-full bg-slate-100 text-slate-500"><MessageSquareWarning className="size-5" /></span>
             <p className="text-slate-900 font-semibold">No complaints</p>
             <p className="text-slate-500 text-sm mt-2">Raise one with “New Complaint”.</p>
           </div>
@@ -370,7 +373,7 @@ export const ServiceComplaintsPage: React.FC = () => {
                     <Button
                       variant="ghost"
                       size="xs"
-                      className="w-8 h-8 p-0 text-blue-600 hover:bg-transparent"
+                      className="w-8 h-8 p-0 border border-slate-200 bg-white text-blue-600 hover:bg-slate-50"
                       onClick={(e) => { e.stopPropagation(); navigate(`/service/complaints/${c.id}`); }}
                     >
                       <ArrowRight size={16} />

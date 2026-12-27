@@ -6,13 +6,12 @@
 import React from 'react';
 import { PlusIcon as Plus, XIcon as X } from '../befui/icons';
 import { Input, Select } from '../befui/adapters';
-import { Segmented } from '../befui/segmented';
+import { Segmented, YES_NO } from '../befui/segmented';
 import { Button } from '../befui/button';
 import { allFields, effectiveLayout } from '../../lib/job-spec';
 import type { WoFormatDefinition, WoFormatField } from '../../lib/marketing-api';
 
 const GHOST = '!h-6 border-transparent bg-amber-50/70 px-1 text-[13px] font-bold shadow-none hover:border-bf-border focus:border-bf-ring focus:bg-white';
-const YES_NO = [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }];
 const SLOT = /\{([a-z0-9_]+)\}/g;
 
 /** Editable bullet list (documentation / special instruction). */

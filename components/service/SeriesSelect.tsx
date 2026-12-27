@@ -3,7 +3,7 @@
  * Used by the Service contract and complaint forms. Value = the series code; empty = no automatic number.
  */
 import React, { useEffect, useState } from 'react';
-import { Select } from '../ui/Select';
+import { Select } from '../befui/adapters';
 import { marketingAPI, Series } from '../../lib/marketing-api';
 
 export const SeriesSelect: React.FC<{

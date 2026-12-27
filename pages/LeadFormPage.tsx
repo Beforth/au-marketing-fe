@@ -2,6 +2,7 @@
  * Lead Form Page
  * Create or edit a lead
  */
+import { textareaClass } from '../components/domains/FormParts';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
@@ -47,6 +48,8 @@ import { PdfPreviewModal } from '../components/ui/PdfPreviewModal';
 import { DeleteButton } from '../components/ui/DeleteButton';
 import { Tooltip } from '../UI/Tooltip';
 import { ArrowLeft, ArrowRight, Clock, ChevronDown, ChevronRight, Globe, User, Building2, FileText, History, Edit2, Trash2, Paperclip, Download, Plus, Upload, X, Package, Search, Network, Info, Mail, List, Factory, MessageSquare, Eye, AlertTriangle, Sparkles, Phone, Briefcase, Megaphone, UserPlus, MapPin, Tag, UserCheck, UserCog, Hash } from 'lucide-react';
+import { Segmented } from '../components/befui/segmented';
+import { Fact, LeadHeader } from '../components/leads/LeadSummary';
 import { cn } from '../lib/utils';
 
 interface LeadFormData extends Partial<Lead> {
@@ -2156,16 +2159,37 @@ export const LeadFormPage: React.FC = () => {
         </BefAlert>
       )}
       {isEdit && (
-        <Card className="mb-4">
-          <div className="flex items-center gap-2 mb-3">
-            <List size={16} className="text-slate-600" />
-            <h3 className="text-base font-bold text-slate-800 tracking-tight border-l-2 border-blue-500/30 pl-3">Lead details</h3>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-            <div><span className="text-slate-500">Lead No.</span><br /><span className="font-medium tabular-nums">{formData.series?.trim() || '—'}</span></div>
-            <div>
-              <span className="text-slate-500">Quote No.</span><br />
-              <span className="font-medium font-mono tabular-nums">{currentLead?.quote_number?.trim() || '—'}</span>
+        <Card className="mb-4" noPadding>
+          <LeadHeader
+            name={currentLead ? leadDisplayName(currentLead) : '—'}
+            company={currentLead ? leadDisplayCompany(currentLead) || '—' : '—'}
+            status={leadStatuses.find(s => s.id === formData.status_id)?.label ?? '—'}
+            statusColor={(leadStatuses.find(s => s.id === formData.status_id) as { color?: string } | undefined)?.color}
+          >
+            {formData.potential_value != null && (
+              <div className="border-l border-slate-200 pl-4 text-right">
+                <p className="text-[11px] text-slate-500">Potential value</p>
+                <p className="text-lg font-bold tabular-nums text-slate-900">₹{Number(formData.potential_value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+              </div>
+            )}
+            {formData.closed_value != null && formData.closed_value !== undefined && (
+              <div className="border-l border-slate-200 pl-4 text-right">
+                <p className="text-[11px] text-slate-500">Closed value</p>
+                <p className="text-lg font-bold tabular-nums text-emerald-700">₹{Number(formData.closed_value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+                {formData.closed_at && (
+                  <p className="text-xs text-slate-500">
+                    (closed {new Date(formData.closed_at).toLocaleDateString(undefined, { dateStyle: 'medium' })})
+                  </p>
+                )}
+              </div>
+            )}
+          </LeadHeader>
+          <div className="p-3">
+          <h3 className="sr-only">Lead details</h3>
+          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3">
+            <Fact label="Lead No."><span className="tabular-nums">{formData.series?.trim() || '—'}</span></Fact>
+            <Fact label="Quote No.">
+              <span className="tabular-nums">{currentLead?.quote_number?.trim() || '—'}</span>
               {!viewMode && canEdit && isValidId && (
                 <button
                   type="button"
@@ -2175,11 +2199,9 @@ export const LeadFormPage: React.FC = () => {
                   {currentLead?.quote_number?.trim() ? 'Change' : 'Generate'}
                 </button>
               )}
-            </div>
+            </Fact>
             {latestQuotation && (
-              <div>
-                <span className="text-slate-500">Latest quotation</span>
-                <br />
+              <Fact label="Latest quotation">
                 <span className="font-medium">{latestQuotation.att.quotation_number || '—'}</span>
                 {isValidId && (
                   <>
@@ -2232,27 +2254,11 @@ export const LeadFormPage: React.FC = () => {
                     )}
                   </>
                 )}
-              </div>
+              </Fact>
             )}
-            <div><span className="text-slate-500">Name</span><br /><span className="font-medium">{currentLead ? leadDisplayName(currentLead) : '—'}</span></div>
-            <div><span className="text-slate-500">Email</span><br /><span className="font-medium">{currentLead ? leadDisplayEmail(currentLead) || '—' : '—'}</span></div>
-            <div><span className="text-slate-500">Phone</span><br /><span className="font-medium">{currentLead ? leadDisplayPhone(currentLead) || '—' : '—'}</span></div>
-            <div><span className="text-slate-500">Company</span><br /><span className="font-medium">{currentLead ? leadDisplayCompany(currentLead) || '—' : '—'}</span></div>
-            <div><span className="text-slate-500">Status</span><br /><span className="font-medium">{leadStatuses.find(s => s.id === formData.status_id)?.label ?? '—'}</span></div>
-            <div><span className="text-slate-500">Domain · Region</span><br /><span className="font-medium">{domains.find(d => d.id === formData.domain_id)?.name ?? '—'}{formData.region_id ? ` · ${regions.find(r => r.id === formData.region_id)?.name ?? ''}` : ''}</span></div>
-            {formData.potential_value != null && <div><span className="text-slate-500">Potential value</span><br /><span className="font-medium">₹{Number(formData.potential_value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>}
-            {formData.closed_value != null && formData.closed_value !== undefined && (
-              <div>
-                <span className="text-slate-500">Closed value</span>
-                <br />
-                <span className="font-medium text-emerald-700">₹{Number(formData.closed_value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                {formData.closed_at && (
-                  <span className="text-xs text-slate-500 ml-1">
-                    (closed {new Date(formData.closed_at).toLocaleDateString(undefined, { dateStyle: 'medium' })})
-                  </span>
-                )}
-              </div>
-            )}
+            <Fact label="Email">{currentLead ? leadDisplayEmail(currentLead) || '—' : '—'}</Fact>
+            <Fact label="Phone">{currentLead ? leadDisplayPhone(currentLead) || '—' : '—'}</Fact>
+            <Fact label="Domain · Region">{domains.find(d => d.id === formData.domain_id)?.name ?? '—'}{formData.region_id ? ` · ${regions.find(r => r.id === formData.region_id)?.name ?? ''}` : ''}</Fact>
           </div>
           {!viewMode && canEdit && isValidId && quoteNumberWidgetOpen && (
             <div className="mt-3 pt-3 border-t border-slate-200 space-y-2">
@@ -2287,7 +2293,7 @@ export const LeadFormPage: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm text-slate-800">
                     <span className="font-medium text-slate-500">New quote number:</span>{' '}
-                    <span className="font-mono tabular-nums">{editGeneratedQuoteNumber}</span>
+                    <span className="tabular-nums">{editGeneratedQuoteNumber}</span>
                   </p>
                   <button
                     type="button"
@@ -2337,29 +2343,20 @@ export const LeadFormPage: React.FC = () => {
               </Button>
             </div>
           )}
+          </div>
         </Card>
       )}
 
       {isEdit && (
         <div className="flex items-center gap-2 mb-4 flex-wrap">
-          <div className="flex rounded-full border border-slate-200 p-0.5 bg-slate-100/50 shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveTab('enquiry')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${activeTab === 'enquiry' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-800'
-                }`}
-            >
-              <FileText size={16} /> Enquiry log
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('status_logs')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${activeTab === 'status_logs' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-800'
-                }`}
-            >
-              <History size={16} /> Lead status logs
-            </button>
-          </div>
+          <Segmented
+            value={activeTab}
+            onValueChange={setActiveTab}
+            options={[
+              { value: 'enquiry', label: <><FileText size={16} /> Enquiry log</> },
+              { value: 'status_logs', label: <><History size={16} /> Lead status logs</> },
+            ]}
+          />
           {isValidId && !viewMode && (
             <div className="flex flex-wrap items-center gap-2 rounded-full border border-slate-200 bg-white px-2 py-1.5 shadow-xs">
               <span className="px-2 text-[11px] font-semibold uppercase tracking-wide text-slate-600">Custom follow-up</span>
@@ -2480,7 +2477,7 @@ export const LeadFormPage: React.FC = () => {
                           onPrimaryContactSearchChange([v, inlineContactForm.last_name].filter(Boolean).join(' '));
                         }}
                         placeholder="First name"
-                        className="h-10"
+                        className="h-9"
                       />
                     </div>
                     <div className="col-span-12 md:col-span-6 lg:col-span-5 relative">
@@ -2493,7 +2490,7 @@ export const LeadFormPage: React.FC = () => {
                           onPrimaryContactSearchChange([inlineContactForm.first_name, v].filter(Boolean).join(' '));
                         }}
                         placeholder="Last name"
-                        className="h-10"
+                        className="h-9"
                       />
                       <SearchSuggestion
                         items={contactSuggestions}
@@ -2531,7 +2528,7 @@ export const LeadFormPage: React.FC = () => {
                         value={inlineContactForm.contact_phone}
                         onChange={(e) => setInlineContactForm(prev => ({ ...prev, contact_phone: e.target.value }))}
                         placeholder="Number"
-                        className="h-10"
+                        className="h-9"
                       />
                     </div>
 
@@ -2543,7 +2540,7 @@ export const LeadFormPage: React.FC = () => {
                         value={inlineContactForm.contact_email}
                         onChange={(e) => setInlineContactForm(prev => ({ ...prev, contact_email: e.target.value }))}
                         placeholder="email@example.com"
-                        className="h-10"
+                        className="h-9"
                       />
                     </div>
                     <div className="col-span-12 md:col-span-6">
@@ -2552,7 +2549,7 @@ export const LeadFormPage: React.FC = () => {
                         value={inlineContactForm.contact_job_title}
                         onChange={(e) => setInlineContactForm(prev => ({ ...prev, contact_job_title: e.target.value }))}
                         placeholder="e.g. Director"
-                        className="h-10"
+                        className="h-9"
                       />
                     </div>
                   </div>
@@ -2783,7 +2780,7 @@ export const LeadFormPage: React.FC = () => {
                         <div className="md:col-span-2">
                           <label className="block text-sm font-medium text-slate-700 mb-1.5">Description</label>
                           <textarea
-                            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                            className={textareaClass}
                             rows={2}
                             value={newOrgForm.description}
                             onChange={(e) => setNewOrgForm(prev => ({ ...prev, description: e.target.value }))}
@@ -3017,7 +3014,7 @@ export const LeadFormPage: React.FC = () => {
                             {generatedQuoteNumber && (
                               <div className="rounded-lg border border-blue-200 bg-blue-50/60 px-3 py-2">
                                 <p className="text-[10px] font-bold uppercase tracking-wide text-blue-700">Sample number (not final)</p>
-                                <p className="font-mono text-sm tabular-nums text-slate-900 break-all">{generatedQuoteNumber}</p>
+                                <p className="text-sm tabular-nums text-slate-900 break-all">{generatedQuoteNumber}</p>
                                 <p className="mt-0.5 text-xs text-slate-600">Not reserved yet. If someone else saves a quote first, you get the next number. The final number is shown after you click Create Lead.</p>
                               </div>
                             )}
@@ -3124,7 +3121,7 @@ export const LeadFormPage: React.FC = () => {
                               tooltip="Remove quotation"
                             />
                           </div>
-                          {q.number && <p className="mt-2 break-all rounded-bf-md bg-slate-50 px-2.5 py-1.5 font-mono text-xs text-bf-muted-foreground">{q.number}</p>}
+                          {q.number && <p className="mt-2 break-all rounded-bf-md bg-slate-50 px-2.5 py-1.5 text-xs text-bf-muted-foreground">{q.number}</p>}
                         </div>
                       ))}
                     </div>
@@ -3243,7 +3240,7 @@ export const LeadFormPage: React.FC = () => {
             <div className="relative border-t-2 border-slate-200 pt-8 before:absolute before:-top-0.5 before:left-0 before:h-0.5 before:w-40 before:bg-[linear-gradient(to_right,var(--color-bf-primary)_0,var(--color-bf-primary)_50%,transparent_100%)] before:content-[''] space-y-4">
               <SectionTitle n={6}>Additional Notes <span className="ml-1 text-sm font-normal text-slate-600">(optional)</span></SectionTitle>
               <textarea
-                className="min-h-[100px] w-full rounded-[8px] border border-bf-input bg-bf-background px-3 py-2 text-sm text-bf-foreground placeholder:text-bf-muted-foreground focus:border-bf-ring focus:outline-hidden focus:ring-3 focus:ring-bf-ring/15"
+                className={textareaClass}
                 value={formData.notes || ''}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                 placeholder="Enter any special instructions, meeting notes, or additional details..."
@@ -3303,7 +3300,7 @@ export const LeadFormPage: React.FC = () => {
           {!viewMode && (
             <>
               <form onSubmit={handleAddActivity} className="mb-4">
-                <div className="grid grid-cols-1 gap-3 max-w-2xl">
+                <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 transition-shadow focus-within:shadow-md">
                   {/* Row 1: Type | Title | Add log */}
                   <div className="grid grid-cols-[auto_1fr_auto] gap-2 items-end">
                     <div className="w-32 [&_button]:!h-9 [&_button]:!min-h-0 [&_label]:!text-[10px] [&_label]:!font-semibold">
@@ -3313,6 +3310,7 @@ export const LeadFormPage: React.FC = () => {
                         onChange={(val) => setActivityForm((f) => ({ ...f, activity_type: val as string }))}
                         options={ACTIVITY_TYPE_OPTIONS}
                         searchable={false}
+                        clearable={false}
                         containerClassName="!space-y-1"
                       />
                     </div>
@@ -3354,7 +3352,7 @@ export const LeadFormPage: React.FC = () => {
                     <label className="block text-[10px] font-semibold text-slate-500 tracking-tight">Notes</label>
                     <textarea
                       rows={2}
-                      className="w-full resize-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/10 focus:border-blue-400 transition-all"
+                      className={textareaClass}
                       placeholder="e.g. timeline, budget, next steps"
                       value={activityForm.description ?? ''}
                       onChange={(e) => setActivityForm((f) => ({ ...f, description: e.target.value }))}
@@ -3541,7 +3539,7 @@ export const LeadFormPage: React.FC = () => {
                                 <div className="flex flex-wrap items-center gap-2">
                                   <p className="text-sm text-slate-800">
                                     <span className="font-medium text-slate-500">Quote number:</span>{' '}
-                                    <span className="font-mono tabular-nums">{activityDraftGeneratedNumber}</span>
+                                    <span className="tabular-nums">{activityDraftGeneratedNumber}</span>
                                     {activityDraftGeneratedSeriesCode && (
                                       <span className="text-slate-500 text-xs ml-2">({activityDraftGeneratedSeriesCode})</span>
                                     )}
@@ -3632,7 +3630,7 @@ export const LeadFormPage: React.FC = () => {
                                 <FileText size={14} className="text-slate-400 shrink-0" />
                                 <span className="text-sm font-medium text-slate-700 truncate flex-1">{entry.file?.name || 'File'}</span>
                                 {entry.kind === 'quotation' && entry.quotationNumber && (
-                                  <span className="text-xs font-mono text-slate-500 shrink-0">{entry.quotationNumber}</span>
+                                  <span className="text-xs text-slate-500 shrink-0">{entry.quotationNumber}</span>
                                 )}
                                 {entry.kind === 'quotation' && entry.quoteValue && (
                                   <span className="text-sm font-semibold text-slate-900 shrink-0">₹{Number(entry.quoteValue).toLocaleString('en-IN')}</span>
@@ -3655,9 +3653,9 @@ export const LeadFormPage: React.FC = () => {
               </form>
             </>
           )}
-          <h3 className="text-base font-bold text-slate-800 mb-2 border-t border-blue-100/60 pt-4 mt-2 tracking-tight border-l-2 border-l-blue-500/30 pl-3">Enquiry log</h3>
+          <h3 className="mb-3 mt-2 flex items-center gap-2 border-t border-slate-100 pt-4 text-base font-bold tracking-tight text-slate-800"><History size={16} className="text-blue-600" />Enquiry log</h3>
           {!viewMode && canEdit && isValidId && !activitiesLoading && !currentLead?.quote_number?.trim() && !hasExistingQuotation && !activities.some((a) => a.inquiry_number === 0) && (
-            <div className="border border-blue-200 rounded-lg p-3 bg-blue-50/30 mb-3">
+            <div className="mb-3 rounded-xl border border-blue-200 bg-blue-50/30 p-3 motion-safe:animate-bf-pop">
               <div className="flex items-center gap-2 text-xs text-slate-500 mb-2 flex-wrap">
                 <span className="font-semibold text-slate-600">Inquiry #0</span>
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-bold bg-slate-200 text-slate-600 uppercase tracking-wide">System</span>
@@ -3668,8 +3666,10 @@ export const LeadFormPage: React.FC = () => {
               <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
                 <div className="flex flex-wrap items-end gap-2">
                   <div className="min-w-[200px] flex-1">
+                    <span className="mb-1.5 block text-xs font-semibold leading-4 text-slate-700">Series</span>
                     <Select
-                      label="Series"
+                      triggerClassName="!h-9 !min-h-0"
+                      containerClassName="!space-y-0"
                       value={systemQuoteDraft.seriesCode}
                       onChange={(val) => updateSystemQuoteDraft({ seriesCode: (val ?? '') as string, number: '' })}
                       options={seriesList.map((s) => ({ value: s.code, label: `${s.name} (${s.code})` }))}
@@ -3679,49 +3679,81 @@ export const LeadFormPage: React.FC = () => {
                   </div>
                   <Button
                     type="button"
-                    variant="outline"
                     size="sm"
+                    className="!h-9"
+                    leftIcon={<Sparkles size={14} />}
                     disabled={systemQuoteDraft.generating || !systemQuoteDraft.seriesCode.trim() || !!systemQuoteDraft.number.trim()}
                     onClick={handleGenerateSystemQuoteDraftNumber}
                   >
                     {systemQuoteDraft.generating ? 'Generating…' : 'Generate quote number'}
                   </Button>
                 </div>
-                <Input
-                  label="Or type manually"
-                  value={systemQuoteDraft.number}
-                  onChange={(e) => updateSystemQuoteDraft({ number: e.target.value, seriesCode: '' })}
-                  placeholder="e.g. AP/QUOTE-N/001"
-                />
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className={cn(
-                    "flex h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-medium shrink-0 min-w-[130px] justify-center",
-                    systemQuoteDraft.file ? "border-blue-400 bg-blue-50 text-blue-700" : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                  )}>
-                    <Upload size={14} className={systemQuoteDraft.file ? "text-blue-600" : "text-slate-400"} />
-                    <span className="truncate max-w-[110px]">{systemQuoteDraft.file ? systemQuoteDraft.file.name : 'Choose file'}</span>
-                    <input
-                      type="file"
-                      accept=".pdf,.doc,.docx,.xls,.xlsx,image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) updateSystemQuoteDraft({ file });
-                        e.target.value = '';
-                      }}
-                    />
-                  </label>
-                  <CurrencyInput
-                    placeholder="Quote Value (₹)"
-                    value={systemQuoteDraft.quoteValue}
-                    onChange={(val) => updateSystemQuoteDraft({ quoteValue: val })}
-                    containerClassName="min-w-[160px] flex-1 !space-y-0"
+                {/* a series plus a number means it came from Generate; typing by hand clears the series */}
+                {systemQuoteDraft.seriesCode && systemQuoteDraft.number && (
+                  <div className="flex flex-wrap items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 motion-safe:animate-bf-pop">
+                    <span className="text-xs font-medium text-slate-500">New quote number:</span>
+                    <span className="text-sm font-bold tabular-nums text-blue-800">{systemQuoteDraft.number}</span>
+                    <button type="button" className="ml-auto text-xs font-semibold text-blue-600 hover:text-blue-800" onClick={() => updateSystemQuoteDraft({ number: '' })}>
+                      Use manual number instead
+                    </button>
+                  </div>
+                )}
+                <div>
+                  <span className="mb-1.5 block text-xs font-semibold leading-4 text-slate-700">Or type manually</span>
+                  <Input
+                    aria-label="Or type manually"
+                    containerClassName="!space-y-0"
+                    value={systemQuoteDraft.seriesCode && systemQuoteDraft.number ? '' : systemQuoteDraft.number}
+                    onChange={(e) => updateSystemQuoteDraft({ number: e.target.value, seriesCode: '' })}
+                    placeholder="e.g. AP/QUOTE-N/001"
+                    disabled={!!(systemQuoteDraft.seriesCode && systemQuoteDraft.number)}
+                    className="!h-9 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-60"
                   />
+                  <p className="mt-1 flex items-center gap-1 text-[11px] text-amber-700">
+                    <AlertTriangle size={12} className="shrink-0" />
+                    Enter a number here only for an older, backdated lead. Otherwise leave it empty and use Generate quote number.
+                  </p>
                 </div>
-                <div className="flex justify-end">
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="min-w-[220px] flex-1">
+                    <span className="mb-1.5 block text-xs font-semibold leading-4 text-slate-700">Quotation file</span>
+                    <label className={cn(
+                      "group/file flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-dashed px-3 transition-colors focus-within:ring-3 focus-within:ring-blue-500/20",
+                      systemQuoteDraft.file ? "border-solid border-emerald-300 bg-emerald-50" : "border-slate-300 bg-white hover:border-blue-400 hover:bg-blue-50/50"
+                    )}>
+                      {systemQuoteDraft.file ? <FileText size={14} className="shrink-0 text-emerald-700" /> : <Upload size={14} className="shrink-0 text-blue-600" />}
+                      <span className="truncate text-xs font-semibold text-slate-800">{systemQuoteDraft.file ? systemQuoteDraft.file.name : 'Choose file'}</span>
+                      <span className="ml-auto shrink-0 text-[11px] text-slate-500">{systemQuoteDraft.file ? 'Click to replace' : 'PDF, Word, Excel or image'}</span>
+                      <input
+                        type="file"
+                        accept=".pdf,.doc,.docx,.xls,.xlsx,image/*"
+                        className="sr-only"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) updateSystemQuoteDraft({ file });
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </div>
+                  <div className="min-w-[200px] flex-1">
+                    <span className="mb-1.5 block text-xs font-semibold leading-4 text-slate-700">Quote value</span>
+                    <div className="relative">
+                      <span aria-hidden className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-sm font-bold text-blue-600">₹</span>
+                      <CurrencyInput
+                        aria-label="Quote Value (₹)"
+                        placeholder="0.00"
+                        value={systemQuoteDraft.quoteValue}
+                        onChange={(val) => updateSystemQuoteDraft({ quoteValue: val })}
+                        className="!h-9 pl-7 text-sm font-semibold tabular-nums"
+                        containerClassName="!space-y-0"
+                      />
+                    </div>
+                  </div>
                   <Button
                     type="button"
                     size="sm"
+                    className="!h-9"
                     disabled={!systemQuoteDraft.file || !systemQuoteDraft.number.trim()}
                     onClick={handleAddSystemQuoteToList}
                   >
@@ -3736,7 +3768,7 @@ export const LeadFormPage: React.FC = () => {
                     <div key={r.id} className="flex items-center gap-2 border border-slate-200 rounded-lg px-3 py-2 bg-white">
                       <FileText size={14} className="text-slate-400 shrink-0" />
                       <span className="text-sm font-medium text-slate-700 truncate flex-1">{r.file.name}</span>
-                      <span className="text-xs font-mono text-slate-500 shrink-0">{r.number}</span>
+                      <span className="text-xs text-slate-500 shrink-0">{r.number}</span>
                       {r.seriesCode && (
                         <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wide shrink-0" title="Only a preview — the real number is reserved when you click Save quotation">
                           Preview
@@ -3754,6 +3786,7 @@ export const LeadFormPage: React.FC = () => {
               <div className="flex items-center justify-end gap-2 mt-2">
                 <Button
                   size="sm"
+                  className="!h-9"
                   disabled={systemQuoteSubmitting || systemQuoteList.length === 0}
                   onClick={handleCreateSystemQuote}
                 >
@@ -3868,9 +3901,9 @@ export const LeadFormPage: React.FC = () => {
                           </div>
                         )}
                         <div>
-                          <label className="block text-xs font-semibold text-slate-700 mb-1">Notes</label>
+                          <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1">Notes</label>
                           <textarea
-                            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                            className={textareaClass}
                             rows={2}
                             value={editActivityForm.description}
                             onChange={(e) => setEditActivityForm((f) => ({ ...f, description: e.target.value }))}
@@ -3959,11 +3992,11 @@ export const LeadFormPage: React.FC = () => {
                                   <span className="text-xs font-medium text-slate-600 flex items-center gap-1">
                                     <FileText size={12} /> Quotations
                                   </span>
-                                  <ul className="mt-1 space-y-1">
+                                  <ul className="mt-1.5 space-y-1.5">
                                     {quotations.map((att) => (
-                                      <li key={att.id} className="flex items-center gap-2 text-xs">
+                                      <li key={att.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs transition-shadow hover:shadow-sm [&_button]:inline-flex [&_button]:h-8 [&_button]:items-center [&_button]:gap-1.5 [&_button]:rounded-md [&_button]:border [&_button]:border-slate-200 [&_button]:bg-white [&_button]:px-2.5 [&_button]:font-semibold [&_button]:no-underline [&_button:hover]:bg-slate-50 [&_input]:h-8">
                                         {att.quotation_number && (
-                                          <span className="font-medium text-slate-600 shrink-0">{att.quotation_number}</span>
+                                          <span className="shrink-0 text-[13px] font-bold text-slate-800">{att.quotation_number}</span>
                                         )}
                                         {att.quotation_number && <span className="text-slate-400">·</span>}
                                         {att.media_exists === false ? (
@@ -4057,7 +4090,7 @@ export const LeadFormPage: React.FC = () => {
                                             ) : (
                                               <>
                                                 {att.quote_value != null && (
-                                                  <span className="font-semibold text-slate-700 shrink-0">
+                                                  <span className="shrink-0 text-sm font-bold tabular-nums text-slate-900">
                                                     ₹{Number(att.quote_value).toLocaleString('en-IN')}
                                                   </span>
                                                 )}
@@ -4079,7 +4112,7 @@ export const LeadFormPage: React.FC = () => {
                                           <button
                                             type="button"
                                             onClick={() => setRemoveAttachmentTarget({ activityId: a.id, att })}
-                                            className="text-rose-600 hover:underline"
+                                            className="ml-auto text-rose-600 hover:!bg-rose-50"
                                           >
                                             Remove
                                           </button>
@@ -4096,7 +4129,7 @@ export const LeadFormPage: React.FC = () => {
                                   </span>
                                   <ul className="mt-1 space-y-1">
                                     {attachments.map((att) => (
-                                      <li key={att.id} className="flex items-center gap-2 text-xs">
+                                      <li key={att.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs transition-shadow hover:shadow-sm [&_button]:inline-flex [&_button]:h-8 [&_button]:items-center [&_button]:gap-1.5 [&_button]:rounded-md [&_button]:border [&_button]:border-slate-200 [&_button]:bg-white [&_button]:px-2.5 [&_button]:font-semibold [&_button]:no-underline [&_button:hover]:bg-slate-50 [&_input]:h-8">
                                         {att.title && <span className="font-medium text-slate-600 shrink-0">{att.title}</span>}
                                         {att.title && <span className="text-slate-400">·</span>}
                                         {att.media_exists === false ? (
@@ -4150,7 +4183,7 @@ export const LeadFormPage: React.FC = () => {
                                           <button
                                             type="button"
                                             onClick={() => setRemoveAttachmentTarget({ activityId: a.id, att })}
-                                            className="text-rose-600 hover:underline"
+                                            className="ml-auto text-rose-600 hover:!bg-rose-50"
                                           >
                                             Remove
                                           </button>
@@ -4304,11 +4337,11 @@ export const LeadFormPage: React.FC = () => {
                                   const emptyRow = quotationRowsFor(reviseTargetQuotation).find((r) => !r.file_name);
                                   return emptyRow ? (
                                     <p className="text-[11px] text-amber-700 bg-amber-50 px-2 py-1 rounded-sm border border-amber-200">
-                                      <span className="font-mono font-semibold">{emptyRow.quotation_number}</span> has no file yet — use <span className="font-semibold">Attach file</span> on its row above instead.
+                                      <span className="font-semibold">{emptyRow.quotation_number}</span> has no file yet — use <span className="font-semibold">Attach file</span> on its row above instead.
                                     </p>
                                   ) : (
                                     <p className="text-[11px] text-slate-600 bg-slate-50 px-2 py-1 rounded-sm border border-slate-200">
-                                      Will be saved as: <span className="font-mono font-semibold">{nextQuotationNumber(reviseTargetQuotation)}</span>
+                                      Will be saved as: <span className="font-semibold">{nextQuotationNumber(reviseTargetQuotation)}</span>
                                     </p>
                                   );
                                 })()}
@@ -4706,7 +4739,7 @@ export const LeadFormPage: React.FC = () => {
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">Description</label>
                 <textarea
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  className={textareaClass}
                   rows={3}
                   value={newOrgForm.description}
                   onChange={(e) => setNewOrgForm(prev => ({ ...prev, description: e.target.value }))}
@@ -4734,7 +4767,7 @@ export const LeadFormPage: React.FC = () => {
         >
           <form onSubmit={handleSubmit} className="space-y-6 py-2">
             {/* Basic Information Section */}
-            <div className="space-y-4">
+            <div className="space-y-4 rounded-xl border border-slate-200 p-4 transition-shadow focus-within:shadow-md">
               <div className="flex items-center gap-4 mb-2">
                 <div className="flex items-center gap-2">
                   <User size={14} className="text-slate-400" />
@@ -4767,7 +4800,7 @@ export const LeadFormPage: React.FC = () => {
             </div>
 
             {/* Contact & Territory Section */}
-            <div className="space-y-4 pt-2">
+            <div className="space-y-4 rounded-xl border border-slate-200 p-4 transition-shadow focus-within:shadow-md">
               <div className="flex items-center gap-4 mb-2">
                 <div className="flex items-center gap-2">
                   <Globe size={14} className="text-slate-400" />
@@ -4854,7 +4887,7 @@ export const LeadFormPage: React.FC = () => {
             </div>
 
             {/* Lead Tracking Section */}
-            <div className="space-y-4 pt-2">
+            <div className="space-y-4 rounded-xl border border-slate-200 p-4 transition-shadow focus-within:shadow-md">
               <div className="flex items-center gap-4 mb-2">
                 <div className="flex items-center gap-2">
                   <Info size={14} className="text-slate-400" />
@@ -4879,7 +4912,7 @@ export const LeadFormPage: React.FC = () => {
                 <div className="md:col-span-12">
                   <label className="text-xs font-semibold text-slate-700 ml-0.5 mb-1.5 block">Additional Notes</label>
                   <textarea
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs placeholder:text-slate-400/80 focus:outline-hidden focus:ring-2 focus:ring-blue-500/10 focus:border-blue-400 transition-all"
+                    className={textareaClass}
                     rows={3}
                     value={formData.notes || ''}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}

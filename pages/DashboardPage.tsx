@@ -1,4 +1,7 @@
 
+import { ConfirmModal } from '../components/ui/ConfirmModal';
+import { Checkbox } from '../components/befui/checkbox';
+import { textareaClass } from '../components/domains/FormParts';
 import React, { useState, useEffect, useCallback, useId, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useApp } from '../App';
@@ -15,9 +18,7 @@ import { Lead, DashboardTargetStats, ScopeTargetStats, ReportScopeResponse, Head
 import { Modal } from '../components/ui/Modal';
 import { Layout as LayoutIcon, Check, RefreshCw, Users, UserCircle, Quote, FileText, ShieldAlert, Target, Trophy, XCircle, ListTodo, CheckSquare, Square, Plus, MessageSquare, Upload, Trash2, UserPlus, Wand2, Edit3, X, Search, Calendar, GripVertical, Maximize2, Settings } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
-import { DatePicker } from '../components/ui/DatePicker';
+import { Input, Select, DatePicker } from '../components/befui/adapters';
 import { NAME_PREFIXES, COUNTRY_CODES, DEFAULT_COUNTRY_CODE, getCountryCodeSearchText } from '../constants';
 import { serializePhoneWithCountryCode } from '../lib/name-phone-utils';
 import { WidgetConfig, WidgetId, DashboardWidgetType } from '../types';
@@ -112,6 +113,7 @@ function packLayout(layout: WidgetConfig[]): WidgetConfig[] {
 }
 
 import { History, Tag, Sparkles, Bug } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/befui/table';
 
 function DashboardAuditLogsWidget() {
   const [logs, setLogs] = useState<any[]>([]);
@@ -814,35 +816,35 @@ function CustomSqlWidgetContent({
 
   return (
     <div className="overflow-x-auto rounded-xl border border-slate-100 bg-white shadow-xs">
-      <table className="w-full text-left text-xs border-collapse">
-        <thead>
-          <tr className="bg-slate-50 border-b border-slate-200/80">
+      <Table>
+        <TableHeader>
+          <TableRow>
             {keys.filter(k => k !== idKey).map((k) => (
-              <th key={k} className="px-4 py-2.5 font-semibold uppercase tracking-wider text-xs">
+              <TableHead key={k}>
                 {k.replace(/_/g, ' ')}
-              </th>
+              </TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
+          </TableRow>
+        </TableHeader>
+        <TableBody className="divide-y divide-slate-100">
           {rows.slice(0, 100).map((row, i) => (
-            <tr
+            <TableRow
               key={i}
               className={cn(
-                "hover:bg-slate-50/80 transition-colors duration-150",
+                "duration-150",
                 idKey ? "cursor-pointer" : ""
               )}
               onClick={() => idKey && handleRowClick(row)}
             >
               {keys.filter(k => k !== idKey).map((k) => (
-                <td key={k} className="px-4 py-2.5 text-slate-600">
+                <TableCell key={k} className="text-slate-600">
                   {renderCell(row[k])}
-                </td>
+                </TableCell>
               ))}
-            </tr>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
       {rowsData.length > 100 && (
         <p className="text-[10px] text-slate-400 p-2 text-center border-t border-slate-100 bg-slate-50/30">
           Showing first 100 of {rowsData.length} rows.
@@ -1424,32 +1426,32 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                   <div className="border border-slate-200/60 rounded-xl overflow-hidden shadow-xs bg-white">
                     <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-widest px-4 py-3 bg-slate-50/50 border-b border-slate-100">Region-wise split</p>
                     <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs border-collapse">
-                        <thead>
-                          <tr className="bg-slate-50 border-b border-slate-200/80">
-                            <th className="px-4 py-2.5 font-semibold uppercase tracking-wider text-xs">Region</th>
-                            <th className="px-4 py-2.5 font-semibold uppercase tracking-wider text-xs">Domain</th>
-                            <th className="px-4 py-2.5 font-semibold uppercase tracking-wider text-xs text-right">Total</th>
-                            <th className="px-4 py-2.5 font-semibold uppercase tracking-wider text-xs text-right">Won</th>
-                            <th className="px-4 py-2.5 font-semibold uppercase tracking-wider text-xs text-right">Lost</th>
-                            <th className="px-4 py-2.5 font-semibold uppercase tracking-wider text-xs text-right">Hot</th>
-                            <th className="px-4 py-2.5 font-semibold uppercase tracking-wider text-xs text-right">Conv.%</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Region</TableHead>
+                            <TableHead>Domain</TableHead>
+                            <TableHead className="text-right">Total</TableHead>
+                            <TableHead className="text-right">Won</TableHead>
+                            <TableHead className="text-right">Lost</TableHead>
+                            <TableHead className="text-right">Hot</TableHead>
+                            <TableHead className="text-right">Conv.%</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody className="divide-y divide-slate-100">
                           {headSummary.region_breakdown.map((r) => (
-                            <tr key={r.region_id} className="hover:bg-slate-50/80 transition-colors duration-150">
-                              <td className="px-4 py-2.5 font-bold text-slate-800">{r.region_name}</td>
-                              <td className="px-4 py-2.5 text-slate-600">{r.domain_name}</td>
-                              <td className="px-4 py-2.5 text-right font-semibold text-slate-700">{r.total_leads}</td>
-                              <td className="px-4 py-2.5 text-right text-emerald-600 font-bold">{r.won_count}</td>
-                              <td className="px-4 py-2.5 text-right text-rose-600 font-bold">{r.lost_count}</td>
-                              <td className="px-4 py-2.5 text-right text-amber-600 font-bold">{r.hot_cases_count}</td>
-                              <td className="px-4 py-2.5 text-right font-semibold text-slate-700">{r.conversion_ratio_pct != null ? `${r.conversion_ratio_pct}%` : '—'}</td>
-                            </tr>
+                            <TableRow key={r.region_id} className="duration-150">
+                              <TableCell className="font-bold text-slate-800">{r.region_name}</TableCell>
+                              <TableCell className="text-slate-600">{r.domain_name}</TableCell>
+                              <TableCell className="text-right font-semibold text-slate-700">{r.total_leads}</TableCell>
+                              <TableCell className="text-right text-emerald-600 font-bold">{r.won_count}</TableCell>
+                              <TableCell className="text-right text-rose-600 font-bold">{r.lost_count}</TableCell>
+                              <TableCell className="text-right text-amber-600 font-bold">{r.hot_cases_count}</TableCell>
+                              <TableCell className="text-right font-semibold text-slate-700">{r.conversion_ratio_pct != null ? `${r.conversion_ratio_pct}%` : '—'}</TableCell>
+                            </TableRow>
                           ))}
-                        </tbody>
-                      </table>
+                        </TableBody>
+                      </Table>
                     </div>
                   </div>
                 )}
@@ -1617,34 +1619,34 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
               {recentLeads.length === 0 ? (
                 <div className="p-8 text-center text-slate-500 text-sm italic">No leads yet.</div>
               ) : (
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200/80 bg-slate-50">
-                      <th className="px-4 py-2.5 font-semibold uppercase tracking-wider text-xs">Name</th>
-                      <th className="px-4 py-2.5 font-semibold uppercase tracking-wider text-xs">Company</th>
-                      <th className="px-4 py-2.5 font-semibold uppercase tracking-wider text-xs">Status</th>
-                      <th className="px-4 py-2.5 font-semibold uppercase tracking-wider text-xs">Next follow-up</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Company</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead>Next follow-up</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="divide-y divide-slate-100">
                     {recentLeads.map((lead) => (
-                      <tr
+                      <TableRow
                         key={lead.id}
                         onClick={() => navigate(`/leads/${lead.id}/edit`)}
-                        className="hover:bg-slate-50/80 transition-colors duration-150 cursor-pointer"
+                        className="duration-150 cursor-pointer"
                       >
-                        <td className="px-4 py-2.5 font-bold text-slate-800">{leadDisplayName(lead)}</td>
-                        <td className="px-4 py-2.5 text-slate-600 font-medium">{leadDisplayCompany(lead) || '—'}</td>
-                        <td className="px-4 py-2.5">
+                        <TableCell className="font-bold text-slate-800">{leadDisplayName(lead)}</TableCell>
+                        <TableCell className="text-slate-600 font-medium">{leadDisplayCompany(lead) || '—'}</TableCell>
+                        <TableCell>
                           <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-sm text-[10px]">{lead.status_option?.label ?? '—'}</span>
-                        </td>
-                        <td className="px-4 py-2.5 text-slate-500 font-semibold">
+                        </TableCell>
+                        <TableCell className="text-slate-500 font-semibold">
                           {lead.next_follow_up_at ? new Date(lead.next_follow_up_at).toLocaleDateString(undefined, { dateStyle: 'short' }) : '—'}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               )}
               <div className="p-2 border-t border-slate-100 bg-slate-50/30">
                 <Button variant="ghost" size="sm" onClick={() => navigate('/leads')} className="text-xs font-semibold text-blue-600 hover:text-blue-700">
@@ -1732,26 +1734,26 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
               {recentLeads.length === 0 ? (
                 <div className="p-8 text-center text-slate-500 text-sm italic">No leads yet.</div>
               ) : (
-                <table className="w-full text-left text-xs border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-200/80 bg-slate-50">
-                      <th className="px-4 py-2.5 font-semibold uppercase tracking-wider text-xs">Name</th>
-                      <th className="px-4 py-2.5 font-semibold uppercase tracking-wider text-xs">Company</th>
-                      <th className="px-4 py-2.5 font-semibold uppercase tracking-wider text-xs">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Company</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="divide-y divide-slate-100">
                     {recentLeads.slice(0, 5).map((lead) => (
-                      <tr key={lead.id} className="hover:bg-slate-50/80 transition-colors duration-150 cursor-pointer" onClick={() => navigate(`/leads/${lead.id}/edit`)}>
-                        <td className="px-4 py-2.5 font-bold text-slate-800">{leadDisplayName(lead)}</td>
-                        <td className="px-4 py-2.5 text-slate-600 font-medium">{leadDisplayCompany(lead) || '—'}</td>
-                        <td className="px-4 py-2.5">
+                      <TableRow key={lead.id} className="duration-150 cursor-pointer" onClick={() => navigate(`/leads/${lead.id}/edit`)}>
+                        <TableCell className="font-bold text-slate-800">{leadDisplayName(lead)}</TableCell>
+                        <TableCell className="text-slate-600 font-medium">{leadDisplayCompany(lead) || '—'}</TableCell>
+                        <TableCell>
                           <span className="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-sm text-[10px]">{lead.status_option?.label ?? '—'}</span>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               )}
             </div>
           </Card>
@@ -2168,6 +2170,25 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
   const scopeLabel = scopeTargetStats?.scope_label ?? 'My';
 
   const breadcrumbs = [{ label: dashboardTitle }];
+  const deleteDashboard = async (d: { id: NonNullable<typeof settingsDeleting>; name: string }) => {
+                              
+                              setSettingsDeleting(d.id);
+                              try {
+                                await marketingAPI.deleteSavedDashboard(d.id);
+                                setSavedDashboards((prev) => prev.filter((x) => x.id !== d.id));
+                                if (selectedDashboardId === d.id) {
+                                  const remaining = savedDashboards.filter((x) => x.id !== d.id);
+                                  setSelectedDashboardId(remaining.length > 0 ? remaining[0].id : null);
+                                }
+                                showToast(`"${d.name}" deleted`, 'success');
+                              } catch (e: unknown) {
+                                showToast(e instanceof Error ? e.message : 'Failed to delete dashboard', 'error');
+                              } finally {
+                                setSettingsDeleting(null);
+                              }
+  };
+  const [removingDashboard, setRemovingDashboard] = useState<{ id: NonNullable<typeof settingsDeleting>; name: string } | null>(null);
+
   return (
     <PageLayout
       title={dashboardTitle}
@@ -2339,12 +2360,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                       disabled={assignableUsersLoading}
                     />
                     <label className="flex items-center gap-2 text-sm text-slate-700 mt-6 sm:mt-0">
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500"
-                        checked={assignCanEdit}
-                        onChange={(e) => setAssignCanEdit(e.target.checked)}
-                      />
+                      <Checkbox checked={assignCanEdit} onCheckedChange={(v) => setAssignCanEdit(v)} />
                       Allow editing
                     </label>
                   </div>
@@ -2364,12 +2380,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                       ]}
                     />
                     <label className="flex items-center gap-2 text-sm text-slate-700 mt-6 sm:mt-0">
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500"
-                        checked={assignCanEdit}
-                        onChange={(e) => setAssignCanEdit(e.target.checked)}
-                      />
+                      <Checkbox checked={assignCanEdit} onCheckedChange={(v) => setAssignCanEdit(v)} />
                       Allow editing
                     </label>
                   </div>
@@ -2484,23 +2495,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                             variant="outline"
                             className="text-rose-600 border-rose-200 hover:bg-rose-50 hover:border-rose-300 text-xs"
                             disabled={settingsDeleting === d.id}
-                            onClick={async () => {
-                              if (!window.confirm(`Delete "${d.name}"? This cannot be undone.`)) return;
-                              setSettingsDeleting(d.id);
-                              try {
-                                await marketingAPI.deleteSavedDashboard(d.id);
-                                setSavedDashboards((prev) => prev.filter((x) => x.id !== d.id));
-                                if (selectedDashboardId === d.id) {
-                                  const remaining = savedDashboards.filter((x) => x.id !== d.id);
-                                  setSelectedDashboardId(remaining.length > 0 ? remaining[0].id : null);
-                                }
-                                showToast(`"${d.name}" deleted`, 'success');
-                              } catch (e: unknown) {
-                                showToast(e instanceof Error ? e.message : 'Failed to delete dashboard', 'error');
-                              } finally {
-                                setSettingsDeleting(null);
-                              }
-                            }}
+                            onClick={() => setRemovingDashboard(d)}
                           >
                             {settingsDeleting === d.id ? 'Deleting...' : 'Delete'}
                           </Button>
@@ -2531,7 +2526,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                     <p className="text-xs font-semibold">AI widget generator</p>
                   </div>
                   <textarea
-                    className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm min-h-[80px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className={textareaClass}
                     value={aiPrompt}
                     onChange={(e) => setAiPrompt(e.target.value)}
                     placeholder="Describe the report you need. Example: show monthly quotations by region for my scope."
@@ -2615,7 +2610,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                       </>
                     )}
                     <textarea
-                      className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-mono min-h-[100px] focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                      className={textareaClass}
                       value={addWidgetCode}
                       onChange={(e) => { setAddWidgetCode(e.target.value); setSqlPreviewError(null); }}
                       placeholder={addWidgetType === 'custom_sql' ? 'e.g. SELECT id, series FROM leads LIMIT 100' : 'Paste code or notes to display in the widget...'}
@@ -2693,6 +2688,8 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
           )}
         </>
       )}
+      <ConfirmModal isOpen={!!removingDashboard} onClose={() => setRemovingDashboard(null)} onConfirm={() => deleteDashboard(removingDashboard!)}
+        title="Delete dashboard" message={`Delete "${removingDashboard?.name}"? This cannot be undone.`} confirmLabel="Delete" variant="danger" />
     </PageLayout>
   );
 };

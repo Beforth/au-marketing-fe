@@ -3,6 +3,7 @@
  * detail page and the Complaints kanban board (dropping a closed card anywhere).
  */
 import React, { useEffect, useState } from 'react';
+import { textareaClass } from '../domains/FormParts';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { useApp } from '../../App';
@@ -54,7 +55,7 @@ export const ReopenComplaintModal: React.FC<ReopenComplaintModalProps> = ({ comp
         The reopened complaint gets an "i" added to its number ({complaint.display_number} → {complaint.display_number}i).
       </p>
       <label className="block text-sm font-medium text-slate-700 mb-1.5">Why is it being reopened? <span className="text-rose-500">*</span></label>
-      <textarea className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+      <textarea className={textareaClass} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
     </Modal>
   );
 };

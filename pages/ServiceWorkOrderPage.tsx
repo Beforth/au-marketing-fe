@@ -6,10 +6,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
+import { Input, Select, DatePicker } from '../components/befui/adapters';
+import { Badge } from '../components/befui/badge';
+import { textareaClass } from '../components/domains/FormParts';
+import { Spinner } from '../components/befui/spinner';
+import { Checkbox } from '../components/befui/checkbox';
+import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
 import { Modal } from '../components/ui/Modal';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
@@ -26,6 +29,7 @@ import {
   WorkOrderPrerequisite,
   WorkOrderFile,
 } from '../lib/marketing-api';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/befui/table';
 
 const STATUS_STEPS: ServiceWorkOrderStatus[] = ['prepared', 'checked', 'approved'];
 
@@ -69,13 +73,13 @@ const PREREQ_SUGGESTIONS = ['Power supply available', 'Clear access to the machi
 const UPLOAD_WINDOW_DAYS = 60;
 
 /** "Due in 2 days" / "Due today" / "Overdue by 1 day" for a part that is not fully sent yet */
-const dueTagFor = (d?: string | null, status?: string): { text: string; variant: 'error' | 'warning' | 'outline' } | null => {
+const dueTagFor = (d?: string | null, status?: string): { text: string; variant: 'danger' | 'warning' | 'outline' } | null => {
   if (!d || status === 'full') return null;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const n = Math.round((new Date(`${d}T00:00:00`).getTime() - today.getTime()) / 86400000);
-  if (n < 0) return { text: `Overdue by ${-n} day${n === -1 ? '' : 's'}`, variant: 'error' };
-  if (n === 0) return { text: 'Due today', variant: 'error' };
+  if (n < 0) return { text: `Overdue by ${-n} day${n === -1 ? '' : 's'}`, variant: 'danger' };
+  if (n === 0) return { text: 'Due today', variant: 'danger' };
   if (n <= 2) return { text: `Due in ${n} day${n === 1 ? '' : 's'}`, variant: 'warning' };
   return null;
 };
@@ -121,6 +125,8 @@ export const ServiceWorkOrderPage: React.FC = () => {
   const navigate = useNavigate();
   const { showToast } = useApp();
 
+  const [removingWo, setRemovingWo] = useState(false);
+  const [removingFile, setRemovingFile] = useState<WorkOrderFile | null>(null);
   const canView = useAppSelector(selectHasPermission('service.view'));
   const canManage = useAppSelector(selectHasPermission('service.manage_work_order'));
   const canApprove = useAppSelector(selectHasPermission('service.approve_work_order'));
@@ -294,7 +300,7 @@ export const ServiceWorkOrderPage: React.FC = () => {
   };
 
   const removeWo = async () => {
-    if (!wo || !window.confirm('Delete this work order?')) return;
+    if (!wo) return;
     try {
       await marketingAPI.deleteServiceWorkOrder(wo.id);
       showToast('Work order deleted', 'success');
@@ -326,7 +332,7 @@ export const ServiceWorkOrderPage: React.FC = () => {
   };
 
   const removeFile = async (f: WorkOrderFile) => {
-    if (!wo || !window.confirm(`Remove ${f.file_name}?`)) return;
+    if (!wo) return;
     try {
       await marketingAPI.deleteWorkOrderFile(wo.id, f.id);
       setWo((w) => (w ? { ...w, files: (w.files ?? []).filter((x) => x.id !== f.id) } : w));
@@ -365,7 +371,7 @@ export const ServiceWorkOrderPage: React.FC = () => {
   if (isLoading) {
     return (
       <PageLayout title="Work Order" breadcrumbs={breadcrumbs}>
-        <Card><div className="text-center py-12"><div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" /></div></Card>
+        <Card><div className="text-center py-12"><Spinner className="size-8 text-blue-600" /></div></Card>
       </PageLayout>
     );
   }
@@ -735,7 +741,7 @@ export const ServiceWorkOrderPage: React.FC = () => {
                           <p className="text-[11px] text-slate-400 mt-0.5">{fmtSize(f.file_size)}{f.uploaded_by_username ? ` · uploaded by ${f.uploaded_by_username}` : ''}</p>
                         </div>
                         {canManage && (
-                          <button type="button" className="text-slate-400 hover:text-rose-600 shrink-0 mt-0.5" title="Remove this file" onClick={() => removeFile(f)}>
+                          <button type="button" className="text-slate-400 hover:text-rose-600 shrink-0 mt-0.5" title="Remove this file" onClick={() => setRemovingFile(f)}>
                             <X size={14} />
                           </button>
                         )}
@@ -856,8 +862,7 @@ export const ServiceWorkOrderPage: React.FC = () => {
 
       {/* Read-only view: Details, Parts and the customer checklist share ONE box (thin dividing lines); in edit mode they are separate cards */}
       <div
-        className={isEditing ? '' : 'mb-4 bg-white border border-slate-200/50 shadow-[0_1px_3px_rgba(0,0,0,0.05),0_10px_40px_-15px_rgba(0,0,0,0.02)] divide-y divide-slate-100 overflow-hidden'}
-        style={isEditing ? undefined : { borderRadius: '1.25rem' }}
+        className={isEditing ? '' : 'mb-4 bg-card border rounded-xl shadow-[0_1px_2px_rgb(0_0_0/0.03)] divide-y divide-slate-200 overflow-hidden'}
       >
       {/* Departments (one or several) — edit mode */}
       {isEditing && (
@@ -1031,10 +1036,10 @@ export const ServiceWorkOrderPage: React.FC = () => {
                     )}
                     <div>
                       <span className="md:hidden text-[10px] font-bold text-slate-400 uppercase tracking-widest">Needed by</span>
-                      <Input type="date" label="" value={m.required_by_date || ''} disabled={readOnly}
-                        onChange={(e) => setMaterials((p) => p.map((x, i) => (i === idx ? { ...x, required_by_date: e.target.value } : x)))} />
+                      <DatePicker value={m.required_by_date || ''} disabled={readOnly}
+                        onChange={(v) => setMaterials((p) => p.map((x, i) => (i === idx ? { ...x, required_by_date: v || '' } : x)))} />
                     </div>
-                    <div className="flex items-center justify-end h-10">
+                    <div className="flex items-center justify-end h-9">
                       {!readOnly && (
                         <button type="button" className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Remove this part"
                           onClick={() => setMaterials((p) => p.filter((_, i) => i !== idx))}>
@@ -1105,40 +1110,40 @@ export const ServiceWorkOrderPage: React.FC = () => {
             <p className="text-sm text-slate-400 py-2">No parts added.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider border-b border-slate-100">
-                    <th className="text-left pb-2 pr-4">Part / material</th>
-                    {isContractMode && <th className="text-left pb-2 pr-4">For visit</th>}
-                    <th className="text-left pb-2 pr-4">Qty</th>
-                    <th className="text-left pb-2 pr-4">Needed by</th>
-                    <th className="text-left pb-2">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-50">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-left">Part / material</TableHead>
+                    {isContractMode && <TableHead className="text-left">For visit</TableHead>}
+                    <TableHead className="text-left">Qty</TableHead>
+                    <TableHead className="text-left">Needed by</TableHead>
+                    <TableHead className="text-left">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-slate-50">
                   {materials.map((m, idx) => (
-                    <tr key={m.id ?? `v-${idx}`} className="align-top">
-                      <td className="py-2.5 pr-4">
+                    <TableRow key={m.id ?? `v-${idx}`} className="align-top">
+                      <TableCell>
                         <div className="font-medium text-slate-800">{m.item_name}</div>
                         {m.customer_item_name && <div className="text-xs text-slate-500">Customer calls this: {m.customer_item_name}</div>}
                         {m.description && <div className="text-xs text-slate-500">{m.description}</div>}
-                      </td>
+                      </TableCell>
                       {isContractMode && (
-                        <td className="py-2.5 pr-4 text-slate-600">
+                        <TableCell className="text-slate-600">
                           {m.visit_id ? `${m.visit_title || 'Visit'}${m.visit_date ? ` · ${m.visit_date}` : ''}` : <span className="text-slate-400">Whole year</span>}
-                        </td>
+                        </TableCell>
                       )}
-                      <td className="py-2.5 pr-4 text-slate-600 whitespace-nowrap">
+                      <TableCell className="text-slate-600 whitespace-nowrap">
                         {[m.quantity, m.unit && m.unit !== 'other' ? m.unit : m.unit === 'other' ? m.unit_note : null].filter(Boolean).join(' ') || '—'}
-                      </td>
-                      <td className="py-2.5 pr-4 text-slate-600 whitespace-nowrap">
+                      </TableCell>
+                      <TableCell className="text-slate-600 whitespace-nowrap">
                         <div>{m.required_by_date || '—'}</div>
                         {(() => {
                           const t = dueTagFor(m.required_by_date, m.dispatch_status);
                           return t ? <Badge variant={t.variant} className="mt-1 text-[11px]">{t.text}</Badge> : null;
                         })()}
-                      </td>
-                      <td className="py-2.5 pr-4">
+                      </TableCell>
+                      <TableCell>
                         {m.id ? (
                           <>
                             <Badge variant={m.dispatch_status === 'full' ? 'success' : m.dispatch_status === 'partial' ? 'warning' : 'outline'}>
@@ -1151,11 +1156,11 @@ export const ServiceWorkOrderPage: React.FC = () => {
                             ))}
                           </>
                         ) : null}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </Sec>
@@ -1185,14 +1190,9 @@ export const ServiceWorkOrderPage: React.FC = () => {
               const saved = !!p.id;
               return (
                 <div key={p.id ?? `new-${idx}`} className={`flex items-center gap-3 px-3 ${isEditing ? 'py-2' : 'py-2.5'} ${p.is_done ? 'bg-emerald-50/30' : 'bg-white'}`}>
-                  <input
-                    type="checkbox"
-                    checked={!!p.is_done}
-                    disabled={readOnly || !saved}
-                    title={saved ? 'Tick once the customer confirms this is ready' : 'Save the work order first'}
-                    onChange={() => saved && togglePrereq(p)}
-                    className="rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500 disabled:opacity-40 shrink-0"
-                  />
+                  <span className="inline-flex shrink-0" title={saved ? 'Tick once the customer confirms this is ready' : 'Save the work order first'}>
+                    <Checkbox checked={!!p.is_done} disabled={readOnly || !saved} onCheckedChange={() => saved && togglePrereq(p)} />
+                  </span>
                   {isEditing && !saved ? (
                     <div className="flex-1 min-w-0">
                       <Input
@@ -1274,7 +1274,7 @@ export const ServiceWorkOrderPage: React.FC = () => {
       {isEditing && (
       <Sec editing title="Notes">
         <textarea
-          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+          className={textareaClass}
           rows={3}
           value={notes}
           disabled={readOnly}
@@ -1297,7 +1297,7 @@ export const ServiceWorkOrderPage: React.FC = () => {
             : 'The work order goes back to Prepared so it can be corrected. Why are you sending it back?'}
         </p>
         <textarea
-          className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+          className={textareaClass}
           rows={3}
           value={sendBackReason}
           onChange={(e) => setSendBackReason(e.target.value)}
@@ -1334,7 +1334,7 @@ export const ServiceWorkOrderPage: React.FC = () => {
             </p>
             <div className="flex gap-3">
               {wo && (
-                <Button variant="outline" className="text-rose-600" onClick={removeWo} leftIcon={<Trash2 size={14} />}>
+                <Button variant="outline" className="text-rose-600" onClick={() => setRemovingWo(true)} leftIcon={<Trash2 size={14} />}>
                   Delete
                 </Button>
               )}
@@ -1351,6 +1351,10 @@ export const ServiceWorkOrderPage: React.FC = () => {
           </div>
         </div>
       )}
+      <ConfirmModal isOpen={removingWo} onClose={() => setRemovingWo(false)} onConfirm={removeWo}
+        title="Delete work order" message="Delete this work order?" confirmLabel="Delete" variant="danger" />
+      <ConfirmModal isOpen={!!removingFile} onClose={() => setRemovingFile(null)} onConfirm={() => removeFile(removingFile!)}
+        title="Remove file" message={`Remove ${removingFile?.file_name}?`} confirmLabel="Remove" variant="danger" />
     </PageLayout>
   );
 };

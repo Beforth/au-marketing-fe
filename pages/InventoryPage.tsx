@@ -3,7 +3,7 @@ import React, { useMemo } from 'react';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { DataTable, Column } from '../components/ui/DataTable';
-import { Input } from '../components/ui/Input';
+import { Input } from '../components/befui/adapters';
 import { Button } from '../components/ui/Button';
 import { Package, AlertTriangle, ArrowRight, Box, Search, RefreshCw, MoreVertical, TrendingDown } from 'lucide-react';
 import { useApp } from '../App';

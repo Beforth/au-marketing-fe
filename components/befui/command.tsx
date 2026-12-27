@@ -20,7 +20,10 @@ export function CommandDialog({
   onOpenChange,
   children,
   label = 'Command palette',
+  shouldFilter,
 }: {
+  /** false when the items are already filtered (server search). */
+  shouldFilter?: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   children: React.ReactNode;
@@ -35,7 +38,7 @@ export function CommandDialog({
           className="fixed left-1/2 top-[18%] z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-bf-xl border shadow-2xl outline-none animate-bf-pop data-[state=closed]:animate-bf-pop-out"
         >
           <DialogPrimitive.Title className="sr-only">{label}</DialogPrimitive.Title>
-          <Command loop>{children}</Command>
+          <Command loop shouldFilter={shouldFilter}>{children}</Command>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

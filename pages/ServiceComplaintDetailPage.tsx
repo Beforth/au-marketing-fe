@@ -5,10 +5,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
+import { Input, Select, DatePicker } from '../components/befui/adapters';
+import { Badge } from '../components/befui/badge';
+import { textareaClass } from '../components/domains/FormParts';
+import { Spinner } from '../components/befui/spinner';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
 import { Modal } from '../components/ui/Modal';
 import { PageLayout } from '../components/layout/PageLayout';
 import { EngineerPicker, EngineerValue } from '../components/service/EngineerPicker';
@@ -30,15 +31,15 @@ import {
   ServiceVisit,
 } from '../lib/marketing-api';
 
-const VISIT_STATUS_VARIANT: Record<string, 'success' | 'warning' | 'outline' | 'error'> = {
+const VISIT_STATUS_VARIANT: Record<string, 'success' | 'warning' | 'outline' | 'danger'> = {
   planned: 'outline',
   scheduled: 'warning',
   done: 'success',
-  cancelled: 'error',
+  cancelled: 'danger',
 };
 
-const STATUS_VARIANT: Record<ServiceComplaintStatus, 'outline' | 'warning' | 'success' | 'error'> = {
-  pending_approval: 'error',
+const STATUS_VARIANT: Record<ServiceComplaintStatus, 'outline' | 'warning' | 'success' | 'danger'> = {
+  pending_approval: 'danger',
   open: 'outline',
   in_progress: 'warning',
   resolved: 'success',
@@ -228,7 +229,7 @@ export const ServiceComplaintDetailPage: React.FC = () => {
   if (isLoading || !c) {
     return (
       <PageLayout title="Complaint" breadcrumbs={breadcrumbs}>
-        <Card><div className="text-center py-12"><div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" /></div></Card>
+        <Card><div className="text-center py-12"><Spinner className="size-8 text-blue-600" /></div></Card>
       </PageLayout>
     );
   }
@@ -328,7 +329,7 @@ export const ServiceComplaintDetailPage: React.FC = () => {
                     <div className="flex items-center gap-1 shrink-0">
                       <Badge variant={VISIT_STATUS_VARIANT[v.status] || 'outline'}>{v.status}</Badge>
                       <Tooltip content="Work order">
-                        <Button variant="ghost" size="xs" className="w-8 h-8 p-0 text-slate-500" onClick={() => navigate(visitWorkOrderPath(v))}>
+                        <Button variant="ghost" size="xs" className="w-8 h-8 p-0 border border-slate-200 bg-white text-slate-500 hover:bg-slate-50" onClick={() => navigate(visitWorkOrderPath(v))}>
                           <ClipboardList size={14} />
                         </Button>
                       </Tooltip>
@@ -336,7 +337,7 @@ export const ServiceComplaintDetailPage: React.FC = () => {
                         <Button
                           variant="ghost"
                           size="xs"
-                          className={`w-8 h-8 p-0 ${v.report_status === 'submitted' ? 'text-emerald-600' : 'text-slate-500'}`}
+                          className={`w-8 h-8 p-0 border border-slate-200 bg-white hover:bg-slate-50 ${v.report_status === 'submitted' ? 'text-emerald-600' : 'text-slate-500'}`}
                           onClick={() => navigate(`/service/visits/${v.id}/report`)}
                         >
                           <FileText size={14} />
@@ -451,12 +452,12 @@ export const ServiceComplaintDetailPage: React.FC = () => {
       >
         <div className="space-y-4">
           <Input label="Title (optional)" value={svTitle} onChange={(e) => setSvTitle(e.target.value)} placeholder="e.g. Site visit to inspect PLC fault" />
-          <Input label="Date (optional)" type="date" value={svDate} onChange={(e) => setSvDate(e.target.value)} />
+          <DatePicker label="Date (optional)" value={svDate} onChange={(v) => setSvDate(v || '')} />
           <EngineerPicker value={svEngineer} onChange={setSvEngineer} label="Engineer to send (optional)" />
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1.5">Notes (optional)</label>
+            <label className="mb-1.5 block text-[13px] font-medium">Notes (optional)</label>
             <textarea
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+              className={textareaClass}
               rows={3}
               value={svNotes}
               onChange={(e) => setSvNotes(e.target.value)}
