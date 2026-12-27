@@ -1,6 +1,6 @@
 import React from 'react';
 import { DashboardHero } from '../../components/dashboard/DashboardHero';
-import { BentoGrid, Tile, HalfPair, quickActions, heroSubtitle } from '../../components/dashboard/DashboardFrame';
+import { BentoGrid, Tile, HalfPair, quickActions } from '../../components/dashboard/DashboardFrame';
 import { StarPerformerSlot } from '../../components/dashboard/StarPerformerSlot';
 import { TargetRingCard } from '../../components/dashboard/TargetRingCard';
 import { LeadBreakdownCard } from '../../components/dashboard/LeadBreakdownCard';
@@ -25,15 +25,6 @@ export const RegionHeadDashboard: React.FC<RegionHeadDashboardProps> = ({ data, 
       <Tile span="hero" height="auto" index={0}>
         <DashboardHero
           data={data}
-          dashboardName="Region Dashboard"
-          subtitle={heroSubtitle(
-            [
-              [data.follow_ups_total ?? data.follow_ups_due?.length ?? 0, 'team follow-up needed', 'team follow-ups needed'],
-              [data.hot_leads_count, 'hot lead', 'hot leads'],
-              [data.open_leads, 'open lead', 'open leads'],
-            ],
-            'Your region\'s team — you, your Region Coordinators and every Employee below you'
-          )}
           actions={quickActions(true)}
         />
       </Tile>

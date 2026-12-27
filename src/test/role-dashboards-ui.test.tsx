@@ -73,9 +73,8 @@ describe('role dashboards render with the new layout', () => {
   it('employee: hero actions, KPIs, follow-ups (overdue pulses), My To-Do', async () => {
     const { EmployeeDashboard } = await import('../../pages/dashboards/EmployeeDashboard');
     renderIt(<EmployeeDashboard data={data} />);
-    expect(screen.getByText(/My Dashboard ·/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /New Lead/ })).toHaveAttribute('href', '/leads/new');
-    expect(screen.getByText('2 follow-ups needed · 4 hot leads · 30 open leads')).toBeInTheDocument();
+    expect(screen.getByText(/follow-ups are waiting/)).toBeInTheDocument();
     expect(screen.queryByText('My Leads')).not.toBeInTheDocument(); // the four number cards were removed
     expect(screen.queryByText('Overdue Co')).not.toBeInTheDocument(); // the Follow-ups card was removed from the dashboards
     expect(await screen.findByText('Call ABC about quote')).toBeInTheDocument();
@@ -85,13 +84,12 @@ describe('role dashboards render with the new layout', () => {
     const { RegionHeadDashboard } = await import('../../pages/dashboards/RegionHeadDashboard');
     const { DomainHeadDashboard } = await import('../../pages/dashboards/DomainHeadDashboard');
     const { SuperAdminDashboard } = await import('../../pages/dashboards/SuperAdminDashboard');
-    for (const [Comp, name] of [
+    for (const [Comp] of [
       [RegionHeadDashboard, 'Region Dashboard'],
       [DomainHeadDashboard, 'Domain Dashboard'],
       [SuperAdminDashboard, 'Marketing Overview'],
     ] as const) {
       const { unmount } = renderIt(<Comp data={data} />);
-      expect(screen.getByText(new RegExp(`${name} ·`))).toBeInTheDocument();
       expect((await screen.findAllByText('Leads by Region')).length).toBe(2); // quick action + the card
       unmount();
     }

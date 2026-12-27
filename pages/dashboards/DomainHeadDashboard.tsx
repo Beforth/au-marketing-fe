@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { DashboardHero } from '../../components/dashboard/DashboardHero';
-import { BentoGrid, Tile, HalfPair, quickActions, heroSubtitle } from '../../components/dashboard/DashboardFrame';
+import { BentoGrid, Tile, HalfPair, quickActions } from '../../components/dashboard/DashboardFrame';
 import { StarPerformerSlot } from '../../components/dashboard/StarPerformerSlot';
 import { TargetRingCard } from '../../components/dashboard/TargetRingCard';
 import { PipelineStagesCard } from '../../components/dashboard/PipelineStagesCard';
@@ -40,15 +40,6 @@ export const DomainHeadDashboard: React.FC<DomainHeadDashboardProps> = ({ data, 
       <Tile span="hero" height="auto" index={0}>
         <DashboardHero
           data={data}
-          dashboardName="Domain Dashboard"
-          subtitle={heroSubtitle(
-            [
-              [data.hot_leads_count, 'hot lead', 'hot leads'],
-              [data.open_leads, 'open lead', 'open leads'],
-              [data.avg_open_lead_age_days || 0, 'day average open-lead age', 'days average open-lead age'],
-            ],
-            'Your whole domain — every coordinator, region head and employee below you'
-          )}
           actions={quickActions(true)}
         />
       </Tile>

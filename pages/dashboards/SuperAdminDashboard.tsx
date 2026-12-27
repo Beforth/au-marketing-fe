@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { DashboardHero } from '../../components/dashboard/DashboardHero';
-import { BentoGrid, Tile, HalfPair, quickActions, heroSubtitle } from '../../components/dashboard/DashboardFrame';
+import { BentoGrid, Tile, HalfPair, quickActions } from '../../components/dashboard/DashboardFrame';
 import { StarPerformerSlot } from '../../components/dashboard/StarPerformerSlot';
 import { TargetRingCard } from '../../components/dashboard/TargetRingCard';
 import { LeadBreakdownCard } from '../../components/dashboard/LeadBreakdownCard';
@@ -44,14 +44,6 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ data, 
       <Tile span="hero" height="auto" index={0}>
         <DashboardHero
           data={data}
-          dashboardName="Marketing Overview"
-          subtitle={heroSubtitle(
-            [
-              [data.hot_leads_count, 'hot lead', 'hot leads'],
-              [data.open_leads, 'open lead', 'open leads'],
-            ],
-            'Every domain, every region, every lead — org-wide'
-          )}
           actions={quickActions(true)}
         />
       </Tile>

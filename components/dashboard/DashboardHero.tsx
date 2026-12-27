@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { useAppSelector } from '../../store/hooks';
 import { selectEmployee, selectUser } from '../../store/slices/authSlice';
 import { cn } from '../../lib/utils';
-import { RefreshCw, Eye, Trophy } from 'lucide-react';
-import { useDashboardChrome, formatLastUpdated } from './DashboardChrome';
+import { Trophy } from 'lucide-react';
+import { formatINRShort } from '../../lib/region-report';
 import { marketingAPI, DashboardStatusCount, RoleDashboardSummary } from '../../lib/marketing-api';
 
 export interface HeroAction {
@@ -15,10 +15,6 @@ export interface HeroAction {
 }
 
 interface DashboardHeroProps {
-  /** e.g. "My Dashboard", "Region Dashboard". Shown in the eyebrow line with today's date. */
-  dashboardName: string;
-  /** One line under the greeting. */
-  subtitle: string;
   actions: HeroAction[];
   /** The dashboard numbers, for the live pipeline. */
   data?: RoleDashboardSummary;
@@ -54,6 +50,51 @@ const Stage: React.FC<{ stage: DashboardStatusCount; color: string; first: boole
   );
 };
 
+// Our own lines (no borrowed quotes); they take turns under the greeting.
+const QUOTES = [
+  'Every quote you follow up is an order you did not leave behind.',
+  'Call the one you keep putting off. That is often the one.',
+  'Small follow-ups, big order book.',
+  'A clear next date turns a maybe into a plan.',
+  'Listen for the problem first. The product sells itself after that.',
+  'Today\u2019s visit is next month\u2019s purchase order.',
+  'The pipeline you fill now is the month you enjoy later.',
+];
+const Quote: React.FC = () => {
+  const [i, setI] = useState(() => new Date().getDate() % QUOTES.length);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    if (paused || prefersReducedMotion()) return;
+    const id = setInterval(() => setI((n) => (n + 1) % QUOTES.length), 8000);
+    return () => clearInterval(id);
+  }, [paused]);
+  return (
+    <button
+      type="button"
+      onClick={() => setI((n) => (n + 1) % QUOTES.length)}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      title="Next line"
+      className="mt-1 block text-left"
+    >
+      <span key={i} className="block font-hand text-2xl leading-tight text-primary animate-bf-pop">\u201c{QUOTES[i]}\u201d</span>
+    </button>
+  );
+};
+
+/** What the month needs from you, in one sentence, from the dashboard's own numbers. */
+function coach(data: RoleDashboardSummary | undefined): string {
+  if (!data) return '';
+  const now = new Date();
+  const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1; // today counts
+  const calls = data.follow_ups_total ?? data.follow_ups_due?.length ?? 0;
+  const follow = calls > 0 ? ` ${calls} follow-up${calls === 1 ? ' is' : 's are'} waiting.` : '';
+  const gap = (data.monthly_target ?? 0) - (data.achieved_this_month ?? 0);
+  if (!data.monthly_target) return `No target set for this month yet.${follow}`;
+  if (gap <= 0) return `Target crossed. Everything from here is extra.${follow}`;
+  return `${formatINRShort(gap)} to go, ${days} day${days === 1 ? '' : 's'} left: about ${formatINRShort(gap / days)} a day.${follow}`;
+}
+
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -61,8 +102,7 @@ const prefersReducedMotion = () =>
  * Gradient banner at the top of every role dashboard: eyebrow (dashboard · date), typed-out
  * "Good Morning/Afternoon/Evening, {first name}!", one-line subtitle, and the real quick actions.
  */
-export const DashboardHero: React.FC<DashboardHeroProps> = ({ dashboardName, subtitle, actions, data }) => {
-  const chrome = useDashboardChrome();
+export const DashboardHero: React.FC<DashboardHeroProps> = ({ actions, data }) => {
   const user = useAppSelector(selectUser);
   const employee = useAppSelector(selectEmployee);
   const firstName = (employee?.first_name || user?.first_name || user?.username || '').trim().split(/\s+/)[0];
@@ -84,8 +124,6 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ dashboardName, sub
     return () => clearInterval(id);
   }, [greeting]);
 
-  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-
   // Stage order as on the Leads kanban (group order, then status order). The dashboard numbers arrive unordered.
   const [order, setOrder] = useState<Record<number, number>>({});
   useEffect(() => {
@@ -102,49 +140,16 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ dashboardName, sub
   // Open stages in order, then won. Lost leads are not in the pipeline.
   const rank = (x: DashboardStatusCount) => (x.is_final ? 1e9 : 0) + (order[x.status_id ?? -1] ?? 1e8);
   const stages = (data?.by_status ?? []).filter((x) => !x.is_lost && x.count > 0).sort((a, b) => rank(a) - rank(b));
-  const chip = 'inline-flex items-center gap-1.5 rounded-full border border-border bg-card text-[11px] font-semibold text-muted-foreground';
-
   return (
     <div className="@container relative h-full min-h-64 flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-border bg-card px-5 py-4 text-foreground shadow-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-          {dashboardName} · {today}
-        </p>
-        {chrome && (
-          <div className="flex items-center gap-2">
-            {chrome.preview && (
-              <label className={cn(chip, 'pl-2.5 pr-1 py-0.5')}>
-                <Eye size={12} /> Preview
-                <select
-                  value={chrome.preview.value}
-                  onChange={(e) => chrome.preview!.onChange(e.target.value)}
-                  className="bg-transparent text-[11px] font-semibold focus:outline-hidden cursor-pointer"
-                  aria-label="Preview dashboard as"
-                >
-                  {chrome.preview.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
-              </label>
-            )}
-            <button type="button" onClick={chrome.onRefresh} disabled={chrome.refreshing} title="Refresh" className={cn(chip, 'px-2.5 py-1 hover:bg-secondary disabled:opacity-60')}>
-              <RefreshCw size={12} className={chrome.refreshing ? 'animate-spin' : ''} />
-              {chrome.refreshing ? 'Refreshing…' : chrome.lastUpdated ? `Updated ${formatLastUpdated(chrome.lastUpdated)}` : 'Refresh'}
-            </button>
-          </div>
-        )}
-      </div>
-
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight min-h-[2.25rem]" aria-label={greeting}>
             <span aria-hidden>{typed}</span>
             <span aria-hidden className="dash-caret ml-0.5 inline-block w-[2px] h-[0.85em] translate-y-[0.1em] bg-primary" />
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
-          {chrome?.preview?.notice && (
-            <p className="mt-2 inline-block rounded-full border border-warning/30 bg-warning/10 px-2.5 py-1 text-[11px] text-warning">
-              {chrome.preview.notice}
-            </p>
-          )}
+          <p className="mt-1 text-sm font-medium text-foreground/80">{coach(data)}</p>
+          <Quote />
         </div>
         {actions.length > 0 && (
           <div className="flex flex-wrap gap-2">
