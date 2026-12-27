@@ -16,6 +16,7 @@ import { Select } from '../components/ui/Select';
 import { DatePicker } from '../components/ui/DatePicker';
 import { MultiCombobox } from '../components/ui/MultiCombobox';
 import { SegmentToggle } from '../components/ui/SegmentToggle';
+import { FilePicker } from '../components/ui/FilePicker';
 import { EmployeeFilter, filterChip } from '../components/ui/ListFilters';
 import { Popover, PopoverTrigger, PopoverContent } from '../components/ui/popover';
 import { Search, UserPlus, Filter, Edit, Trash2, Eye, X, LayoutGrid, Settings2, Plus, Trophy, XCircle, Calendar, User, ChevronLeft, ChevronRight, Upload, Hash, Phone, Mail, Building2, SlidersHorizontal, EllipsisVertical } from 'lucide-react';
@@ -2067,7 +2068,7 @@ export const LeadsPage: React.FC = () => {
           setWonPoFile(null);
           setWonDateInput('');
         }}
-        title="Closed value (required)"
+        title="Mark lead as Won"
         footer={
           <div className="flex flex-col gap-2 w-full">
             {updatingLeadId !== null && wonPoUploadProgress !== null && (
@@ -2101,40 +2102,36 @@ export const LeadsPage: React.FC = () => {
           </div>
         }
       >
-        <p className="text-sm text-slate-600 mb-3">
-          This status is marked as Won. Enter the actual closed deal value (required).
-        </p>
-        <CurrencyInput
-          allowDecimal
-          label="Closed value"
-          placeholder="e.g. 50,000"
-          value={closedValueInput}
-          onChange={setClosedValueInput}
-          containerClassName="max-w-xs"
-        />
-        {canCreate && (
-          <div className="mt-3 max-w-xs">
+        <div className="mb-4 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-emerald-600 text-white motion-safe:animate-bf-pop"><Trophy size={18} /></span>
+          <p className="text-sm text-emerald-900">This status is marked as Won. Enter the actual closed deal value (required).</p>
+        </div>
+        <div className="grid items-start gap-3 sm:grid-cols-2">
+          <CurrencyInput
+            allowDecimal
+            label="Closed value"
+            placeholder="e.g. 50,000"
+            value={closedValueInput}
+            onChange={setClosedValueInput}
+          />
+          {canCreate && (
             <DatePicker
               label="Won date"
               value={wonDateInput}
               onChange={(v) => setWonDateInput(v || '')}
               maxDate={getTodayDateInputValue()}
-              inputSize="sm"
             />
-            <p className="mt-1 text-xs text-slate-500">
-              Defaults to today. Only change this to backdate an older lead that was actually won earlier, so it counts toward that quarter.
-            </p>
-          </div>
+          )}
+        </div>
+        {canCreate && (
+          <p className="mt-2 text-xs text-slate-500">
+            Defaults to today. Only change this to backdate an older lead that was actually won earlier, so it counts toward that quarter.
+          </p>
         )}
-        <div className="mt-3">
-          <label className="block text-sm font-medium text-slate-700 mb-1">PO file (required)</label>
-          <input
-            type="file"
-            accept=".pdf,.doc,.docx,.xls,.xlsx,image/*"
-            className="block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-2 file:py-1 file:text-xs"
-            onChange={(e) => setWonPoFile(e.target.files?.[0] ?? null)}
-          />
-          <p className="mt-1 text-xs text-slate-500">{wonPoFile ? `Selected: ${wonPoFile.name}` : 'Upload purchase order file to proceed.'}</p>
+        <div className="mt-4">
+          <span className="mb-1.5 block text-sm font-medium text-slate-700">PO file (required)</span>
+          <FilePicker aria-label="PO file (required)" file={wonPoFile} onPick={setWonPoFile} accept=".pdf,.doc,.docx,.xls,.xlsx,image/*" />
+          {!wonPoFile && <p className="mt-1 text-xs text-slate-500">Upload purchase order file to proceed.</p>}
         </div>
       </Modal>
 

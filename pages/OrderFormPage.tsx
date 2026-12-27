@@ -14,7 +14,8 @@ import { useAppSelector } from '../store/hooks';
 import { selectHasPermission, selectUser } from '../store/slices/authSlice';
 import { marketingAPI, type Order, type OrderStatusOption, type OrderActivity, type OrderActivityAttachment, type Lead, type LeadActivity, type LeadActivityAttachment, type Series, leadDisplayName, leadDisplayCompany } from '../lib/marketing-api';
 import { Select } from '../components/ui/Select';
-import { ArrowLeft, History, Plus, Edit2, Trash2, Paperclip, Upload, Download, Calendar, FileText, Eye, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, History, Plus, Edit2, Trash2, Paperclip, Upload, Download, Calendar, FileText, Eye, AlertTriangle, Check } from 'lucide-react';
+import { LeadHeader, Fact } from '../components/leads/LeadSummary';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { Modal } from '../components/ui/Modal';
 import { Tooltip } from '../UI/Tooltip';
@@ -372,11 +373,21 @@ export const OrderFormPage: React.FC = () => {
             const l = wonLeads.find((x) => x.id === v);
             setCreateOrderValue(l?.closed_value ? String(l.closed_value) : '');
           };
+          const step = (n: number, title: string, done: boolean) => (
+            <h3 className="mb-3 flex items-center gap-2.5 text-base font-semibold text-slate-900">
+              <span className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold transition-colors ${done ? 'bg-emerald-600 text-white' : 'bg-blue-50 text-blue-700'}`}>
+                {done ? <Check size={14} /> : n}
+              </span>
+              {title}
+            </h3>
+          );
+          const sectionClass = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-xs';
+          const value = Number(createOrderValue) > 0 ? Number(createOrderValue) : leadValue;
           return (
-            <Card>
-              <form onSubmit={handleCreateOrder} className="space-y-6">
-                <section>
-                  <h3 className="mb-2 text-base font-semibold text-slate-900">1. Which won lead is this order for?</h3>
+              <form onSubmit={handleCreateOrder} className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+                <div className="space-y-3">
+                <section className={sectionClass}>
+                  {step(1, 'Which won lead is this order for?', !!selectedLead)}
                   {fromLead && selectedLead ? (
                     <div className="flex flex-wrap items-center gap-4 rounded-bf-lg border border-bf-border bg-bf-secondary/40 px-4 py-3">
                       <div className="min-w-0 flex-1">
@@ -405,8 +416,8 @@ export const OrderFormPage: React.FC = () => {
                   )}
                 </section>
 
-                <section>
-                  <h3 className="mb-2 text-base font-semibold text-slate-900">2. Order value</h3>
+                <section className={sectionClass}>
+                  {step(2, 'Order value', !valueMissing)}
                   <BefCurrency
                     allowDecimal
                     label="Order value"
@@ -424,8 +435,8 @@ export const OrderFormPage: React.FC = () => {
                   </p>
                 </section>
 
-                <section>
-                  <h3 className="mb-2 text-base font-semibold text-slate-900">3. Order number</h3>
+                <section className={sectionClass}>
+                  {step(3, 'Order number', !!selectedLead && !!seriesPreview?.value)}
                   <BefSelect
                     label="Number series"
                     value={createSeriesCode}
@@ -441,12 +452,21 @@ export const OrderFormPage: React.FC = () => {
                   </p>
                 </section>
 
-                <div className="flex gap-2 border-t border-slate-200 pt-4">
-                  <BefButton type="submit" loading={createSubmitting} disabled={createSubmitting || createLeadId === '' || valueMissing}>Create Order</BefButton>
-                  <BefButton type="button" variant="outline" onClick={() => navigate('/orders')}>Cancel</BefButton>
                 </div>
+
+                <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:sticky lg:top-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">This order</p>
+                  <p className="mt-1 text-3xl font-bold tabular-nums text-slate-900">{value > 0 ? `₹${value.toLocaleString('en-IN')}` : '—'}</p>
+                  <dl className="mt-4 space-y-2 border-t border-slate-100 pt-4 text-sm">
+                    <div className="flex justify-between gap-3"><dt className="text-slate-500">Lead</dt><dd className="truncate font-semibold text-slate-800">{selectedLead ? leadDisplayName(selectedLead) : 'Not picked'}</dd></div>
+                    <div className="flex justify-between gap-3"><dt className="text-slate-500">Number</dt><dd className="truncate font-semibold text-slate-800">{seriesPreview?.value || '—'}</dd></div>
+                  </dl>
+                  <div className="mt-5 grid gap-2">
+                    <BefButton type="submit" loading={createSubmitting} disabled={createSubmitting || createLeadId === '' || valueMissing}>Create Order</BefButton>
+                    <BefButton type="button" variant="outline" onClick={() => navigate('/orders')}>Cancel</BefButton>
+                  </div>
+                </aside>
               </form>
-            </Card>
           );
         })()}
       </PageLayout>
@@ -474,50 +494,53 @@ export const OrderFormPage: React.FC = () => {
     <PageLayout title={order.series || `Order #${order.id}`} description="Order detail and inquiry log." breadcrumbs={breadcrumbs}>
       <BefButton variant="outline" size="sm" onClick={() => navigate('/orders')} className="mb-4 self-start"><ArrowLeft /> Back to Orders</BefButton>
 
-      <Card className="mb-4 !min-h-0" contentClassName="!p-4">
+      <Card noPadding className="mb-4 !min-h-0 overflow-hidden" contentClassName="!p-0">
         {(() => {
           // PO = the file(s) attached when the lead was marked Won (status-change entries), not the quotations
           const poFiles = leadFiles.filter(({ att, activity }) => !att.is_quotation && activity.to_status_id != null);
           return (
-            <div className="grid grid-cols-1 items-start gap-x-6 gap-y-3 text-sm md:grid-cols-[1fr_1fr_1.4fr_auto]">
-              <div>
-                <span className="mb-0.5 block text-xs text-slate-500">From lead</span>
-                {lead ? (
-                  <button type="button" className="text-sm font-medium text-blue-600 hover:underline" onClick={() => navigate(`/leads/${lead.id}/edit`)}>
-                    {lead.series || `#${lead.id}`} – {leadDisplayName(lead)}
-                  </button>
-                ) : '—'}
-              </div>
-              <div>
-                <span className="mb-0.5 block text-xs text-slate-500">Value</span>
-                <span className="text-sm font-semibold text-slate-900">{order.order_value != null ? `₹${Number(order.order_value).toLocaleString('en-IN')}` : '—'}</span>
-              </div>
-              <div>
-                <span className="mb-0.5 block text-xs text-slate-500">PO file</span>
-                {poFiles.length === 0 ? <span className="text-sm text-slate-500">No PO file</span> : (
-                  <ul className="space-y-1">
-                    {poFiles.map(({ att, activity }) => (
-                      <li key={att.id} className="flex items-center gap-2">
-                        <FileText size={16} className="shrink-0 text-blue-500" />
-                        <span className="min-w-0 truncate text-sm font-medium text-slate-900">{att.file_name}</span>
-                        {att.media_exists === false ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-600"><AlertTriangle size={12} /> Missing</span>
-                        ) : (
-                          <button type="button" onClick={() => handleViewLeadFile(activity.id, att.id)} className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"><Eye size={12} /> Open</button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
+            <>
+              <LeadHeader
+                name={lead ? leadDisplayName(lead) : order.series || `Order #${order.id}`}
+                company={(lead && leadDisplayCompany(lead)) || ''}
+                status={order.status_option?.label ?? order.status ?? '—'}
+                statusColor={order.status_option?.hex_color}
+              >
+                {canDelete && (
+                  <Button variant="outline" size="sm" className="text-rose-600 border-rose-200 hover:bg-rose-50" leftIcon={<Trash2 size={14} />} onClick={() => setShowDeleteOrderConfirm(true)}>
+                    Delete order
+                  </Button>
                 )}
+              </LeadHeader>
+              <div className="grid gap-1 px-2 py-2 sm:grid-cols-2 lg:grid-cols-4">
+                <Fact label="From lead">
+                  {lead ? (
+                    <button type="button" className="text-sm font-semibold text-blue-600 hover:underline" onClick={() => navigate(`/leads/${lead.id}/edit`)}>
+                      {lead.series || `#${lead.id}`} – {leadDisplayName(lead)}
+                    </button>
+                  ) : '—'}
+                </Fact>
+                <Fact label="Value"><span className="text-lg font-bold tabular-nums">{order.order_value != null ? `₹${Number(order.order_value).toLocaleString('en-IN')}` : '—'}</span></Fact>
+                <Fact label="Created">{order.created_at ? new Date(order.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—'}</Fact>
+                <Fact label="PO file">
+                  {poFiles.length === 0 ? <span className="text-slate-500">No PO file</span> : (
+                    <ul className="space-y-1">
+                      {poFiles.map(({ att, activity }) => (
+                        <li key={att.id} className="flex items-center gap-2">
+                          <FileText size={16} className="shrink-0 text-blue-500" />
+                          <span className="min-w-0 truncate">{att.file_name}</span>
+                          {att.media_exists === false ? (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-600"><AlertTriangle size={12} /> Missing</span>
+                          ) : (
+                            <button type="button" onClick={() => handleViewLeadFile(activity.id, att.id)} className="inline-flex shrink-0 items-center gap-1 rounded-sm bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"><Eye size={12} /> Open</button>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Fact>
               </div>
-              <div className="flex gap-2 md:justify-end">
-          {canDelete && (
-            <Button variant="outline" size="xs" className="text-rose-600 border-rose-200 hover:bg-rose-50" leftIcon={<Trash2 size={14} />} onClick={() => setShowDeleteOrderConfirm(true)}>
-              Delete order
-            </Button>
-          )}
-        </div>
-            </div>
+            </>
           );
         })()}
       </Card>
