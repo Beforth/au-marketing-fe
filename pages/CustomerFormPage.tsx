@@ -9,9 +9,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
-import { AsyncSelect } from '../components/ui/AsyncSelect';
+import { Input, Select, AsyncSelect } from '../components/befui/adapters';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
@@ -416,7 +414,7 @@ export const CustomerFormPage: React.FC = () => {
             <div className="space-y-3">
               <SectionTitle n={1} description="Link to an existing organization or fill details below to create one on save. Company name comes from the organization or the field above.">Organization (optional)</SectionTitle>
               <div className="relative md:col-span-2">
-                <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">Company / Organization name</label>
+                <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Company / Organization name</label>
                 <Input
                   type="text"
                   value={selectedOrganization?.name ?? orgSearchQuery}
@@ -525,7 +523,7 @@ export const CustomerFormPage: React.FC = () => {
                     </div>
                     <div className="flex gap-2 items-end mt-3">
                       <div className="min-w-[200px]">
-                        <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">Plant / Location</label>
+                        <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Plant / Location</label>
                         <Select
                           options={[
                             { value: '', label: 'None' },
@@ -691,7 +689,7 @@ export const CustomerFormPage: React.FC = () => {
                           <Select label="Size of organization" options={COMPANY_SIZES} value={newOrgForm.organization_size} onChange={(val) => setNewOrgForm(prev => ({ ...prev, organization_size: (val as string) || '' }))} placeholder="Select size" searchable />
                         </div>
                         <div className="md:col-span-2">
-                          <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">Description</label>
+                          <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Description</label>
                           <textarea className={textareaClass} rows={2} value={newOrgForm.description} onChange={(e) => setNewOrgForm(prev => ({ ...prev, description: e.target.value }))} placeholder="Notes / important details" />
                         </div>
                       </div>
@@ -832,7 +830,7 @@ export const CustomerFormPage: React.FC = () => {
               )}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2">
-                  <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">Notes</label>
+                  <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Notes</label>
                   <textarea
                     className={textareaClass}
                     rows={3}

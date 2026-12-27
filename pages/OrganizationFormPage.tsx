@@ -1,6 +1,7 @@
 /**
  * Organization Form – Create or edit organization; when editing, list/add plants.
  */
+import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { Badge } from '../components/befui/badge';
 import { SwitchRow, textareaClass } from '../components/domains/FormParts';
 import { Segmented } from '../components/befui/segmented';
@@ -8,8 +9,7 @@ import { Card } from '../components/ui/Card';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
+import { Input, Select } from '../components/befui/adapters';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector, useAppDispatch } from '../store/hooks';
@@ -261,9 +261,10 @@ export const OrganizationFormPage: React.FC = () => {
     }
   };
 
+  const [removingPlant, setRemovingPlant] = useState<number | null>(null);
+
   const handleDeletePlant = async (plantId: number) => {
     if (!id) return;
-    if (!window.confirm('Remove this plant from the organization?')) return;
     try {
       await marketingAPI.deleteOrganizationPlant(parseInt(id), plantId);
       showToast('Plant removed', 'success');
@@ -333,7 +334,7 @@ export const OrganizationFormPage: React.FC = () => {
             placeholder="e.g. ACME"
           /> */}
           <div className="md:col-span-3">
-            <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">Important details / notes</label>
+            <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Important details / notes</label>
             <textarea
               value={formData.description || ''}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -582,7 +583,7 @@ export const OrganizationFormPage: React.FC = () => {
                               variant="ghost"
                               size="xs"
                               className="w-8 h-8 p-0 border border-slate-200 bg-white text-rose-500 hover:text-rose-600 hover:bg-slate-50 transition-colors"
-                              onClick={() => handleDeletePlant(p.id)}
+                              onClick={() => setRemovingPlant(p.id)}
                             >
                               <Trash2 size={15} strokeWidth={2} />
                             </Button>
@@ -683,6 +684,8 @@ export const OrganizationFormPage: React.FC = () => {
           </Button>
         </div>
       </form>
+      <ConfirmModal isOpen={removingPlant !== null} onClose={() => setRemovingPlant(null)} onConfirm={() => handleDeletePlant(removingPlant!)}
+        title="Remove plant" message="Remove this plant from the organization?" confirmLabel="Remove" variant="danger" />
     </PageLayout>
   );
 };

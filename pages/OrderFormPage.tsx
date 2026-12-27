@@ -1,19 +1,17 @@
 /**
  * Order form: create order from lead (/new) or view/edit order and inquiry log (/:id).
  */
+import { textareaClass } from '../components/domains/FormParts';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams, useSearchParams, useLocation } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { CurrencyInput } from '../components/ui/CurrencyInput';
-import { DatePicker } from '../components/ui/DatePicker';
+import { Input, CurrencyInput, DatePicker, Select } from '../components/befui/adapters';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission, selectUser } from '../store/slices/authSlice';
 import { marketingAPI, type Order, type OrderStatusOption, type OrderActivity, type OrderActivityAttachment, type Lead, type LeadActivity, type LeadActivityAttachment, type Series, leadDisplayName, leadDisplayCompany } from '../lib/marketing-api';
-import { Select } from '../components/ui/Select';
 import { ArrowLeft, History, Plus, Edit2, Trash2, Paperclip, Upload, Download, Calendar, FileText, Eye, AlertTriangle, Check } from 'lucide-react';
 import { LeadHeader, Fact } from '../components/leads/LeadSummary';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
@@ -591,19 +589,14 @@ export const OrderFormPage: React.FC = () => {
 
       <Modal isOpen={showEditModal} onClose={closeEditModal} title="Edit order">
         <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
-            <select
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
-              value={editForm.status_id ?? ''}
-              onChange={(e) => setEditForm((f) => ({ ...f, status_id: e.target.value === '' ? undefined : Number(e.target.value) }))}
-            >
-              <option value="">—</option>
-              {statuses.map((s) => (
-                <option key={s.id} value={s.id}>{s.label}</option>
-              ))}
-            </select>
-          </div>
+          <Select
+            label="Status"
+            placeholder="—"
+            searchable={false}
+            value={editForm.status_id ?? ''}
+            onChange={(v) => setEditForm((f) => ({ ...f, status_id: v == null || v === '' ? undefined : Number(v) }))}
+            options={[{ value: '', label: '—' }, ...statuses.map((s) => ({ value: s.id, label: s.label }))]}
+          />
           <CurrencyInput
             allowDecimal
             label="Order value"
@@ -614,7 +607,7 @@ export const OrderFormPage: React.FC = () => {
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-1">Reason for changing the value <span className="text-rose-500">*</span></label>
               <textarea
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                className={textareaClass}
                 rows={3}
                 value={valueChangeReason}
                 onChange={(e) => setValueChangeReason(e.target.value)}
@@ -634,7 +627,7 @@ export const OrderFormPage: React.FC = () => {
           <div>
             <label className="block text-sm font-medium text-slate-700 mb-1">Notes</label>
             <textarea
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className={textareaClass}
               rows={3}
               value={editForm.notes ?? ''}
               onChange={(e) => setEditForm((f) => ({ ...f, notes: e.target.value }))}

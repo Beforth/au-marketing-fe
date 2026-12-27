@@ -9,8 +9,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
+import { Input, Select } from '../components/befui/adapters';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
@@ -327,7 +326,7 @@ export const ContactFormPage: React.FC = () => {
                 />
               </div>
               <div className="flex-1 min-w-0">
-                <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">First name <span className="text-red-500">*</span></label>
+                <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">First name <span className="text-red-500">*</span></label>
                 <Input
                   type="text"
                   value={formData.first_name || ''}
@@ -337,7 +336,7 @@ export const ContactFormPage: React.FC = () => {
                 />
               </div>
               <div className="flex-1 min-w-0">
-                <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">Last name <span className="text-red-500">*</span></label>
+                <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Last name <span className="text-red-500">*</span></label>
                 <Input
                   type="text"
                   value={formData.last_name || ''}
@@ -361,7 +360,7 @@ export const ContactFormPage: React.FC = () => {
                 />
               </div>
               <div className="flex-1 min-w-0">
-                <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">Phone <span className="text-red-500">*</span></label>
+                <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Phone <span className="text-red-500">*</span></label>
                 <Input
                   type="tel"
                   value={contactPhonePart}
@@ -373,7 +372,7 @@ export const ContactFormPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">Email</label>
+              <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Email</label>
               <Input
                 type="text"
                 value={formData.contact_email || ''}
@@ -383,7 +382,7 @@ export const ContactFormPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">Designation</label>
+              <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Designation</label>
               <Input
                 type="text"
                 value={formData.contact_job_title || ''}
@@ -395,7 +394,7 @@ export const ContactFormPage: React.FC = () => {
             <div className={`md:col-span-2 ${formDivider} mt-4`}><SectionTitle n={2} description="Link an existing organization, or fill one in to create it on save.">Organization</SectionTitle></div>
             {/* Organization: search to link existing, or fill inline to create on save */}
             <div className="md:col-span-2 space-y-3">
-              <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">
+              <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">
                 Organization
               </label>
               <div className="relative">
@@ -500,7 +499,7 @@ export const ContactFormPage: React.FC = () => {
                   </div>
                   <div className="flex gap-2 items-end">
                     <div className="min-w-[200px]">
-                      <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">Plant / Location</label>
+                      <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Plant / Location</label>
                       <Select
                         options={[
                           { value: '', label: 'None' },
@@ -634,7 +633,7 @@ export const ContactFormPage: React.FC = () => {
                         />
                       </div>
                       <div className="md:col-span-2">
-                        <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">Description</label>
+                        <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Description</label>
                         <textarea
                           className={textareaClass}
                           rows={2}
@@ -669,7 +668,7 @@ export const ContactFormPage: React.FC = () => {
 
             <div className={`md:col-span-2 ${formDivider} mt-4`}><SectionTitle n={3} description="Where the contact came from, and any notes.">More details</SectionTitle></div>
             <div className="md:col-span-2">
-              <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">Source of contact</label>
+              <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Source of contact</label>
               <Input
                 type="text"
                 value={formData.source || ''}
@@ -679,7 +678,7 @@ export const ContactFormPage: React.FC = () => {
             </div>
 
           <div className="md:col-span-2">
-            <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">Notes</label>
+            <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1.5">Notes</label>
             <textarea
               className={textareaClass}
               rows={4}

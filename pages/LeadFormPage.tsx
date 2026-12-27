@@ -2,6 +2,7 @@
  * Lead Form Page
  * Create or edit a lead
  */
+import { textareaClass } from '../components/domains/FormParts';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
@@ -2779,7 +2780,7 @@ export const LeadFormPage: React.FC = () => {
                         <div className="md:col-span-2">
                           <label className="block text-sm font-medium text-slate-700 mb-1.5">Description</label>
                           <textarea
-                            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                            className={textareaClass}
                             rows={2}
                             value={newOrgForm.description}
                             onChange={(e) => setNewOrgForm(prev => ({ ...prev, description: e.target.value }))}
@@ -3239,7 +3240,7 @@ export const LeadFormPage: React.FC = () => {
             <div className="relative border-t-2 border-slate-200 pt-8 before:absolute before:-top-0.5 before:left-0 before:h-0.5 before:w-40 before:bg-[linear-gradient(to_right,var(--color-bf-primary)_0,var(--color-bf-primary)_50%,transparent_100%)] before:content-[''] space-y-4">
               <SectionTitle n={6}>Additional Notes <span className="ml-1 text-sm font-normal text-slate-600">(optional)</span></SectionTitle>
               <textarea
-                className="min-h-[100px] w-full rounded-[8px] border border-bf-input bg-bf-background px-3 py-2 text-sm text-bf-foreground placeholder:text-bf-muted-foreground focus:border-bf-ring focus:outline-hidden focus:ring-3 focus:ring-bf-ring/15"
+                className={textareaClass}
                 value={formData.notes || ''}
                 onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                 placeholder="Enter any special instructions, meeting notes, or additional details..."
@@ -3351,7 +3352,7 @@ export const LeadFormPage: React.FC = () => {
                     <label className="block text-[10px] font-semibold text-slate-500 tracking-tight">Notes</label>
                     <textarea
                       rows={2}
-                      className="w-full resize-none rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/10 focus:border-blue-400 transition-all"
+                      className={textareaClass}
                       placeholder="e.g. timeline, budget, next steps"
                       value={activityForm.description ?? ''}
                       onChange={(e) => setActivityForm((f) => ({ ...f, description: e.target.value }))}
@@ -3900,9 +3901,9 @@ export const LeadFormPage: React.FC = () => {
                           </div>
                         )}
                         <div>
-                          <label className="block text-xs font-semibold text-slate-700 mb-1">Notes</label>
+                          <label className="block text-[13px] font-medium leading-none text-bf-foreground mb-1">Notes</label>
                           <textarea
-                            className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                            className={textareaClass}
                             rows={2}
                             value={editActivityForm.description}
                             onChange={(e) => setEditActivityForm((f) => ({ ...f, description: e.target.value }))}
@@ -4738,7 +4739,7 @@ export const LeadFormPage: React.FC = () => {
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">Description</label>
                 <textarea
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  className={textareaClass}
                   rows={3}
                   value={newOrgForm.description}
                   onChange={(e) => setNewOrgForm(prev => ({ ...prev, description: e.target.value }))}
@@ -4911,7 +4912,7 @@ export const LeadFormPage: React.FC = () => {
                 <div className="md:col-span-12">
                   <label className="text-xs font-semibold text-slate-700 ml-0.5 mb-1.5 block">Additional Notes</label>
                   <textarea
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs placeholder:text-slate-400/80 focus:outline-hidden focus:ring-2 focus:ring-blue-500/10 focus:border-blue-400 transition-all"
+                    className={textareaClass}
                     rows={3}
                     value={formData.notes || ''}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}

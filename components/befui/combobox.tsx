@@ -27,6 +27,7 @@ interface CommonProps {
   invalid?: boolean;
   className?: string;
   id?: string;
+  'aria-label'?: string;
 }
 
 function List({ options, isSelected, toggle, searchPlaceholder, emptyText, onCreate }: Pick<CommonProps, 'options' | 'searchPlaceholder' | 'emptyText'> & { onCreate?: (label: string) => void; isSelected: (v: string) => boolean; toggle: (v: string) => void }) {
@@ -71,13 +72,14 @@ export function Combobox({
   invalid,
   className,
   id,
+  'aria-label': ariaLabel,
 }: CommonProps & { value?: string; onValueChange?: (value: string | undefined) => void }) {
   const [open, setOpen] = React.useState(false);
   const current = options.find((o) => o.value === value);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button id={id} type="button" role="combobox" aria-expanded={open} disabled={disabled} aria-invalid={invalid || undefined} className={cn(trigger, className)}>
+        <button id={id} type="button" role="combobox" aria-label={ariaLabel} aria-expanded={open} disabled={disabled} aria-invalid={invalid || undefined} className={cn(trigger, className)}>
           <span className={cn('truncate', !current && 'text-bf-muted-foreground')}>{current?.label ?? placeholder}</span>
           <SortIcon className="size-4 shrink-0 text-bf-muted-foreground" />
         </button>

@@ -2,8 +2,7 @@
 import React, { useState, useMemo } from 'react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { DatePicker } from '../components/ui/DatePicker';
+import { Input, DatePicker } from '../components/befui/adapters';
 import {
   Plus,
   Save,

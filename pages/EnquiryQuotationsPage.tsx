@@ -5,9 +5,8 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageLayout } from '../components/layout/PageLayout';
 import { Card } from '../components/ui/Card';
-import { Select } from '../components/ui/Select';
-import { Combobox } from '../components/ui/Combobox';
-import { DatePicker } from '../components/ui/DatePicker';
+import { Select, DatePicker } from '../components/befui/adapters';
+import { Combobox } from '../components/befui/combobox';
 import { DataTable, Column } from '../components/ui/DataTable';
 import { Pagination } from '../components/ui/Pagination';
 import { FilterPopover } from '../components/ui/FilterPopover';
@@ -356,7 +355,7 @@ export const EnquiryQuotationsPage: React.FC = () => {
             <Combobox
               options={seriesOptions}
               value={filterSeriesCode}
-              onValueChange={(v) => { setFilterSeriesCode(v); setPage(1); }}
+              onValueChange={(v) => { setFilterSeriesCode(v ?? ''); setPage(1); }}
               placeholder="All series"
               searchPlaceholder="Search series…"
               className="min-w-[200px]"
@@ -425,7 +424,7 @@ export const EnquiryQuotationsPage: React.FC = () => {
                       ...filterOptions.industries.map((ind) => ({ value: ind, label: ind })),
                     ]}
                     value={filterIndustry}
-                    onValueChange={setFilterIndustry}
+                    onValueChange={(v) => setFilterIndustry(v ?? '')}
                     searchPlaceholder="Search industry…"
                   />
                 </div>
@@ -441,7 +440,7 @@ export const EnquiryQuotationsPage: React.FC = () => {
                         ]}
                         value={filterDomainId === '' ? '' : String(filterDomainId)}
                         onValueChange={(val) => {
-                          setFilterDomainId(val === '' ? '' : Number(val));
+                          setFilterDomainId(val ? Number(val) : '');
                           setFilterRegionId('');
                         }}
                         searchPlaceholder="Search domain…"
@@ -456,7 +455,7 @@ export const EnquiryQuotationsPage: React.FC = () => {
                           ...regions.map((r) => ({ value: String(r.id), label: r.name })),
                         ]}
                         value={filterRegionId === '' ? '' : String(filterRegionId)}
-                        onValueChange={(val) => setFilterRegionId(val === '' ? '' : Number(val))}
+                        onValueChange={(val) => setFilterRegionId(val ? Number(val) : '')}
                         searchPlaceholder="Search region…"
                       />
                     </div>
