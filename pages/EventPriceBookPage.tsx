@@ -120,7 +120,7 @@ export const EventPriceBookPage: React.FC = () => {
 
   const hotel = kind === 'hotel';
   const columns: Column<PriceBookEntry>[] = [
-    { key: 'name', label: hotel ? 'Hotel' : 'Gift', render: (r) => <span className="font-medium text-slate-900">{r.name}</span> },
+    { key: 'name', label: hotel ? 'Hotel' : 'Gift', render: (r) => <span className="font-semibold text-slate-900">{r.name}</span> },
     ...(hotel ? [
       { key: 'location', label: 'City / address', render: (r: PriceBookEntry) => <span className="text-slate-600">{r.location || '—'}</span> },
       { key: 'people', label: 'People in room', align: 'right' as const, render: (r: PriceBookEntry) => <span className="tabular-nums">{r.people}</span> },
@@ -129,7 +129,7 @@ export const EventPriceBookPage: React.FC = () => {
     { key: 'event_date', label: 'Event start date', render: (r) => <span className="tabular-nums text-slate-600">{dateText(r.event_date)}{!r.source_event_id && !r.source_hidden && <span className="text-slate-400"> (added)</span>}</span> },
     ...(hotel ? [{ key: 'files', label: 'Files', align: 'center' as const, render: (r: PriceBookEntry) => (r.files?.length
       ? <span className="inline-flex items-center gap-1 text-blue-600"><Paperclip size={14} />{r.files.length}</span> : <span className="text-slate-300">—</span>) }] : []),
-    { key: 'note', label: 'Note', render: (r) => <span className="text-slate-600">{r.note || '—'}</span> },
+    { key: 'note', label: 'Note', render: (r) => <span className="block max-w-[16rem] truncate text-slate-600" title={r.note || undefined}>{r.note || '—'}</span> },
     {
       key: 'source', label: 'Source',
       render: (r) => r.source_event_id
@@ -140,8 +140,8 @@ export const EventPriceBookPage: React.FC = () => {
       key: 'actions', label: '', align: 'right' as const, width: 90,
       render: (r: PriceBookEntry) => (
         <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
-          {canEdit && <Button variant="ghost" size="xs" aria-label="Edit" className="w-8 h-8 p-0 text-blue-600 hover:bg-transparent" onClick={() => openForm(r)}><Edit size={16} /></Button>}
-          {canDelete && <Button variant="ghost" size="xs" aria-label="Delete" className="w-8 h-8 p-0 text-rose-500 hover:bg-transparent" onClick={() => setRemoveRow(r)}><Trash2 size={16} /></Button>}
+          {canEdit && <Button variant="ghost" size="xs" aria-label="Edit" className="w-8 h-8 p-0 border border-slate-200 bg-white text-blue-600 hover:bg-slate-50" onClick={() => openForm(r)}><Edit size={16} /></Button>}
+          {canDelete && <Button variant="ghost" size="xs" aria-label="Delete" className="w-8 h-8 p-0 border border-slate-200 bg-white text-rose-500 hover:bg-slate-50" onClick={() => setRemoveRow(r)}><Trash2 size={16} /></Button>}
         </div>
       ),
     }] : []),
@@ -159,13 +159,13 @@ export const EventPriceBookPage: React.FC = () => {
       )}
     >
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
           <Segmented<PriceBookKind> options={KINDS} value={kind} onValueChange={(k) => { setKind(k); setSearch(''); }} />
           <SearchInput placeholder={hotel ? 'Search hotel, city or note...' : 'Search gift or note...'} value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} containerClassName="max-w-sm shadow-none" />
         </div>
-        <Card noPadding>
+        <Card noPadding className="overflow-hidden">
           {!loading && !shown.length ? (
-            <p className="text-center py-12 text-slate-500">{rows.some((r) => r.kind === kind) ? 'Nothing matches your search.' : `No ${hotel ? 'hotel' : 'gift'} prices yet.${canCreate ? ' Use the button above to add one, or "Fill from events".' : ''}`}</p>
+            <p className="m-4 rounded-lg border border-dashed border-slate-200 px-4 py-10 text-center text-sm text-slate-500">{rows.some((r) => r.kind === kind) ? 'Nothing matches your search.' : `No ${hotel ? 'hotel' : 'gift'} prices yet.${canCreate ? ' Use the button above to add one, or "Fill from events".' : ''}`}</p>
           ) : (
             <>
               <DataTable<PriceBookEntry> data={pageRows} columns={columns} rowKey={(r) => r.id} onRowClick={setViewRow} isLoading={loading} dense />
