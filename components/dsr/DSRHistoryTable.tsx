@@ -4,6 +4,7 @@ import type { DSRTask, DSRType, ExpenseReport } from '../../lib/hrms-rbac';
 import { EXPENSE_AMOUNT_FIELDS } from '../../lib/hrms-rbac';
 import { DSRStatusBadge } from './DSRStatusBadge';
 import { formatTimeRange, hoursToWords } from '../../lib/dsr-helpers';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../befui/table';
 
 /**
  * History tables, laid out per docs/DSR_MODULE_INTEGRATION.md §9.4:
@@ -22,9 +23,9 @@ export interface RowActions<T> {
   onDelete: (row: T) => void;
 }
 
-const th = 'px-3 py-2.5 border-r border-slate-200';
-const subTh = 'px-3 py-1.5 border-r border-slate-200';
-const td = 'px-3 py-2.5 border-r border-slate-100 align-top';
+const th = '';
+const subTh = '';
+const td = 'align-top';
 const dash = <span className="text-slate-300">—</span>;
 const show = (v: unknown) => (v == null || v === '' ? dash : String(v));
 
@@ -87,13 +88,13 @@ const HoursCell: React.FC<{ row: DSRTask }> = ({ row }) => {
 };
 
 const GroupHeader: React.FC<{ span: number; label: string }> = ({ span, label }) => (
-  <th colSpan={span} className="px-3 py-1.5 border-r border-slate-200 text-center bg-blue-50/80 text-blue-800 font-bold border-b border-blue-200/80">
+  <TableHead colSpan={span} className="text-center bg-blue-50/80 text-blue-800 border-blue-200/80">
     <span className="inline-flex items-center gap-1.5"><PhoneCall size={14} className="text-blue-600" /> {label}</span>
-  </th>
+  </TableHead>
 );
 
 const Empty: React.FC<{ cols: number }> = ({ cols }) => (
-  <tr><td colSpan={cols} className="px-3 py-10 text-center text-sm text-slate-400">No records found.</td></tr>
+  <TableRow><TableCell colSpan={cols} className="text-center text-sm text-slate-400">No records found.</TableCell></TableRow>
 );
 
 export const DSRHistoryTable: React.FC<{
@@ -103,41 +104,41 @@ export const DSRHistoryTable: React.FC<{
   employeeCode?: string | null;
   actions: RowActions<DSRTask>;
 }> = ({ kind, rows, employeeName, employeeCode, actions }) => (
-  <table className="w-full text-left border-collapse text-xs">
-    <thead>
-      <tr className="bg-slate-100/90 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-700">
-        <th rowSpan={2} className={th} style={{ width: '8%' }}>Date</th>
-        <th rowSpan={2} className={th} style={{ width: '12%' }}>Employee</th>
-        <th rowSpan={2} className={th} style={{ width: '16%' }}>{kind === 'indoor' ? 'Task Details' : 'Visit Details'}</th>
-        {kind === 'indoor' && <th rowSpan={2} className={`${th} text-center`} style={{ width: '9%' }}>Hours</th>}
+  <Table>
+    <TableHeader>
+      <TableRow>
+        <TableHead rowSpan={2} className={th} style={{ width: '8%' }}>Date</TableHead>
+        <TableHead rowSpan={2} className={th} style={{ width: '12%' }}>Employee</TableHead>
+        <TableHead rowSpan={2} className={th} style={{ width: '16%' }}>{kind === 'indoor' ? 'Task Details' : 'Visit Details'}</TableHead>
+        {kind === 'indoor' && <TableHead rowSpan={2} className={`${th} text-center`} style={{ width: '9%' }}>Hours</TableHead>}
         {kind === 'indoor' ? <GroupHeader span={6} label="Calling Details" /> : <GroupHeader span={4} label="Contact Details" />}
-        <th rowSpan={2} className={`${th} text-center`} style={{ width: '10%' }}>Approval Status</th>
-        <th rowSpan={2} className="px-2 py-2.5 text-center" style={{ width: '8%' }}>Actions</th>
-      </tr>
-      <tr className="bg-slate-50/90 border-b border-slate-200 text-[10px] font-semibold uppercase tracking-wider text-slate-600">
-        <th className={subTh}>Contact Person</th>
-        <th className={subTh}>Contact No</th>
+        <TableHead rowSpan={2} className={`${th} text-center`} style={{ width: '10%' }}>Approval Status</TableHead>
+        <TableHead rowSpan={2} className="text-center" style={{ width: '8%' }}>Actions</TableHead>
+      </TableRow>
+      <TableRow>
+        <TableHead className={subTh}>Contact Person</TableHead>
+        <TableHead className={subTh}>Contact No</TableHead>
         {kind === 'indoor' ? (
           <>
-            <th className={subTh}>Mail Id</th>
-            <th className={subTh}>Call for</th>
-            <th className={subTh}>Remark / Details</th>
+            <TableHead className={subTh}>Mail Id</TableHead>
+            <TableHead className={subTh}>Call for</TableHead>
+            <TableHead className={subTh}>Remark / Details</TableHead>
           </>
         ) : (
           // The API has no "location/site" field; region is the closest one (see CHANGES.md).
-          <th className={subTh}>Location / Site</th>
+          <TableHead className={subTh}>Location / Site</TableHead>
         )}
-        <th className={subTh}>Next Follow-up</th>
-      </tr>
-    </thead>
-    <tbody className="divide-y divide-slate-200/70 bg-white">
+        <TableHead className={subTh}>Next Follow-up</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody className="divide-y divide-slate-200/70 bg-white">
       {rows.length === 0 && <Empty cols={kind === 'indoor' ? 12 : 9} />}
       {rows.map(r => (
-        <tr key={r.id} className="hover:bg-slate-50/60">
-          <td className={`${td} whitespace-nowrap`}>{formatDate(r.date)}</td>
-          <td className={td}><EmployeeCell name={employeeName} code={employeeCode} /></td>
+        <TableRow key={r.id}>
+          <TableCell className={`${td} whitespace-nowrap`}>{formatDate(r.date)}</TableCell>
+          <TableCell className={td}><EmployeeCell name={employeeName} code={employeeCode} /></TableCell>
           {kind === 'indoor' ? (
-            <td className={`${td} text-slate-900`}>
+            <TableCell className={`${td} text-slate-900`}>
               {(r.department || r.task_type) && (
                 <div className="flex flex-wrap items-center gap-1.5 mb-1">
                   {r.department && <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-100">{r.department}</span>}
@@ -147,9 +148,9 @@ export const DSRHistoryTable: React.FC<{
               <span className="font-medium leading-snug">{r.title || dash}</span>
               {/* whitespace-pre-line: DSRs created from lead logs put the log type, notes and contact on separate lines */}
               {r.description && <p className="text-xs text-slate-600 mt-0.5 whitespace-pre-line">{r.description}</p>}
-            </td>
+            </TableCell>
           ) : (
-            <td className={`${td} text-slate-900`}>
+            <TableCell className={`${td} text-slate-900`}>
               <div className="flex flex-wrap items-center gap-1.5 mb-1">
                 {r.visit_plan && <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">{r.visit_plan}</span>}
                 {r.reason_for_visit && <span className="inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-100">{r.reason_for_visit}</span>}
@@ -157,29 +158,29 @@ export const DSRHistoryTable: React.FC<{
               </div>
               <span className="font-medium leading-snug">{r.company_name || r.title || dash}</span>
               {r.meeting_output && <p className="text-xs text-slate-600 italic mt-0.5">{r.meeting_output}</p>}
-            </td>
+            </TableCell>
           )}
-          {kind === 'indoor' && <td className={`${td} text-center`}><HoursCell row={r} /></td>}
-          <td className={td}>{show(r.contact_person)}</td>
-          <td className={`${td} whitespace-nowrap`}>{show(r.contact_number)}</td>
+          {kind === 'indoor' && <TableCell className={`${td} text-center`}><HoursCell row={r} /></TableCell>}
+          <TableCell className={td}>{show(r.contact_person)}</TableCell>
+          <TableCell className={`${td} whitespace-nowrap`}>{show(r.contact_number)}</TableCell>
           {kind === 'indoor' ? (
             <>
-              <td className={`${td} break-all`}>{show(r.mail_id)}</td>
-              <td className={td}>{show(r.call_for)}</td>
-              <td className={td}>{show(r.remarks)}</td>
+              <TableCell className={`${td} break-all`}>{show(r.mail_id)}</TableCell>
+              <TableCell className={td}>{show(r.call_for)}</TableCell>
+              <TableCell className={td}>{show(r.remarks)}</TableCell>
             </>
           ) : (
-            <td className={td}>{show(r.region)}</td>
+            <TableCell className={td}>{show(r.region)}</TableCell>
           )}
-          <td className={`${td} whitespace-nowrap`}>{formatDate(r.next_follow_up)}</td>
-          <td className={`${td} text-center`}>
+          <TableCell className={`${td} whitespace-nowrap`}>{formatDate(r.next_follow_up)}</TableCell>
+          <TableCell className={`${td} text-center`}>
             <DSRStatusBadge status={r.status} currentLevel={r.current_level} rejectionReason={r.rejection_reason} />
-          </td>
-          <td className="px-2 py-2.5 text-center whitespace-nowrap align-top"><ActionsCell row={r} actions={actions} /></td>
-        </tr>
+          </TableCell>
+          <TableCell className="text-center whitespace-nowrap align-top"><ActionsCell row={r} actions={actions} /></TableCell>
+        </TableRow>
       ))}
-    </tbody>
-  </table>
+    </TableBody>
+  </Table>
 );
 
 const AMOUNT_HEADERS: Record<typeof EXPENSE_AMOUNT_FIELDS[number], string> = {
@@ -203,37 +204,37 @@ export const ExpenseHistoryTable: React.FC<{
   employeeCode?: string | null;
   actions: RowActions<ExpenseReport>;
 }> = ({ rows, employeeName, employeeCode, actions }) => (
-  <table className="w-full text-left border-collapse text-xs">
-    <thead>
-      <tr className="bg-slate-100/90 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-700">
-        <th className={th}>Date</th>
-        <th className={th}>Employee</th>
-        <th className={th}>Tour Destination</th>
-        <th className={th}>Description & Location</th>
-        <th className={th}>Company</th>
-        {EXPENSE_AMOUNT_FIELDS.map(f => <th key={f} className={`${th} text-right`}>{AMOUNT_HEADERS[f]}</th>)}
-        <th className={`${th} text-right`}>Total</th>
-        <th className={`${th} text-center`}>Approval Status</th>
-        <th className="px-2 py-2.5 text-center">Actions</th>
-      </tr>
-    </thead>
-    <tbody className="divide-y divide-slate-200/70 bg-white">
+  <Table>
+    <TableHeader>
+      <TableRow>
+        <TableHead className={th}>Date</TableHead>
+        <TableHead className={th}>Employee</TableHead>
+        <TableHead className={th}>Tour Destination</TableHead>
+        <TableHead className={th}>Description & Location</TableHead>
+        <TableHead className={th}>Company</TableHead>
+        {EXPENSE_AMOUNT_FIELDS.map(f => <TableHead key={f} className={`${th} text-right`}>{AMOUNT_HEADERS[f]}</TableHead>)}
+        <TableHead className={`${th} text-right`}>Total</TableHead>
+        <TableHead className={`${th} text-center`}>Approval Status</TableHead>
+        <TableHead className="text-center">Actions</TableHead>
+      </TableRow>
+    </TableHeader>
+    <TableBody className="divide-y divide-slate-200/70 bg-white">
       {rows.length === 0 && <Empty cols={15} />}
       {rows.map(r => (
-        <tr key={r.id} className="hover:bg-slate-50/60">
-          <td className={`${td} whitespace-nowrap`}>{formatDate(r.date)}</td>
-          <td className={td}><EmployeeCell name={employeeName} code={employeeCode} /></td>
-          <td className={td}>{show(r.tour_destination)}</td>
-          <td className={td}>{show(r.description)}</td>
-          <td className={td}>{show(r.company_name)}</td>
-          {EXPENSE_AMOUNT_FIELDS.map(f => <td key={f} className={`${td} text-right whitespace-nowrap`}>{rupees(r[f])}</td>)}
-          <td className={`${td} text-right font-semibold text-slate-900 whitespace-nowrap`}>{rupees(r.total)}</td>
-          <td className={`${td} text-center`}>
+        <TableRow key={r.id}>
+          <TableCell className={`${td} whitespace-nowrap`}>{formatDate(r.date)}</TableCell>
+          <TableCell className={td}><EmployeeCell name={employeeName} code={employeeCode} /></TableCell>
+          <TableCell className={td}>{show(r.tour_destination)}</TableCell>
+          <TableCell className={td}>{show(r.description)}</TableCell>
+          <TableCell className={td}>{show(r.company_name)}</TableCell>
+          {EXPENSE_AMOUNT_FIELDS.map(f => <TableCell key={f} className={`${td} text-right whitespace-nowrap`}>{rupees(r[f])}</TableCell>)}
+          <TableCell className={`${td} text-right font-semibold text-slate-900 whitespace-nowrap`}>{rupees(r.total)}</TableCell>
+          <TableCell className={`${td} text-center`}>
             <DSRStatusBadge status={r.status} currentLevel={r.current_level} rejectionReason={r.rejection_reason} />
-          </td>
-          <td className="px-2 py-2.5 text-center whitespace-nowrap align-top"><ActionsCell row={r} actions={actions} /></td>
-        </tr>
+          </TableCell>
+          <TableCell className="text-center whitespace-nowrap align-top"><ActionsCell row={r} actions={actions} /></TableCell>
+        </TableRow>
       ))}
-    </tbody>
-  </table>
+    </TableBody>
+  </Table>
 );

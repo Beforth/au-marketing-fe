@@ -14,6 +14,7 @@ import {
   Loader2,
   Send,
 } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/befui/table';
 
 const CRM_TICKETS_URL = 'https://crm.beforth.in/products/4/tickets/';
 
@@ -140,19 +141,19 @@ export const SupportTicketsPage: React.FC = () => {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-100">
-                  <th className="text-left pb-3 pr-4">#</th>
-                  <th className="text-left pb-3 pr-4">Title</th>
-                  <th className="text-left pb-3 pr-4">Type</th>
-                  <th className="text-left pb-3">Date</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-left">#</TableHead>
+                  <TableHead className="text-left">Title</TableHead>
+                  <TableHead className="text-left">Type</TableHead>
+                  <TableHead className="text-left">Date</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-slate-50">
                 {tickets.map((t) => (
-                  <tr key={t.id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="py-3 pr-4">
+                  <TableRow key={t.id}>
+                    <TableCell>
                       {t.ticket_id ? (
                         <a
                           href={`${CRM_TICKETS_URL}${t.ticket_id}/`}
@@ -166,25 +167,25 @@ export const SupportTicketsPage: React.FC = () => {
                       ) : (
                         <span className="text-slate-400">—</span>
                       )}
-                    </td>
-                    <td className="py-3 pr-4 font-medium text-slate-800">{t.title}</td>
-                    <td className="py-3 pr-4">
+                    </TableCell>
+                    <TableCell className="font-medium text-slate-800">{t.title}</TableCell>
+                    <TableCell>
                       <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full ${
                         t.ticket_type === 'bug' ? 'bg-rose-50 text-rose-600' : 'bg-blue-50 text-blue-600'
                       }`}>
                         {t.ticket_type === 'bug' ? <Bug size={10} /> : <Lightbulb size={10} />}
                         {t.ticket_type === 'bug' ? 'Bug' : 'Feature'}
                       </span>
-                    </td>
-                    <td className="py-3 text-xs text-slate-500 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="text-xs text-slate-500 whitespace-nowrap">
                       {t.created_at
                         ? new Date(t.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
                         : '—'}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
       </Card>

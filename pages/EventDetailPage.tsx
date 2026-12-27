@@ -25,6 +25,7 @@ import {
   marketingAPI, ExhibitionEvent, Installment, StallVendor,
   BannerSource, EventType, EventUpdateInput, BudgetPlan, TravelTrip, TravelMode, HotelStay, MachineTransport, CostEntry, PriceSuggestion,
 } from '../lib/marketing-api';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '../components/befui/table';
 
 const TAB_LABELS: Record<TabKey, string> = {
   overview: 'Overview', employees: 'Employees', space_booking: 'Space Booking', stall_design: 'Stall Design', banner_design: 'Banner Design',
@@ -1439,38 +1440,38 @@ export const EventDetailPage: React.FC = () => {
 
         <h4 className="font-semibold text-slate-900 mb-3">Per-Category Breakdown</h4>
         <div className="overflow-x-auto border border-slate-200 rounded-xl">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-slate-50">
-                <th className="text-left px-4 py-3 font-semibold text-slate-600">Category</th>
-                {showMoney && hasPlan && <th className="text-right px-4 py-3 font-semibold text-slate-600">Planned</th>}
-                {showMoney && <th className="text-right px-4 py-3 font-semibold text-slate-600">{hasPlan ? 'Actual' : 'Spent'}</th>}
-                <th className="text-right px-4 py-3 font-semibold text-slate-600">{hasPlan ? 'Difference' : hasPlannedBudget ? '% of Budget' : '% of Total'}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="text-left">Category</TableHead>
+                {showMoney && hasPlan && <TableHead className="text-right">Planned</TableHead>}
+                {showMoney && <TableHead className="text-right">{hasPlan ? 'Actual' : 'Spent'}</TableHead>}
+                <TableHead className="text-right">{hasPlan ? 'Difference' : hasPlannedBudget ? '% of Budget' : '% of Total'}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="divide-y divide-slate-100">
               {expenseCategories.map((cat) => (
-                <tr key={cat.label}>
-                  <td className="px-4 py-3 text-slate-700">{cat.label}</td>
-                  {showMoney && hasPlan && <td className="px-4 py-3 text-right text-slate-600">₹{cat.planned.toLocaleString('en-IN')}</td>}
-                  {showMoney && <td className="px-4 py-3 text-right font-medium text-slate-900">₹{cat.amount.toLocaleString('en-IN')}</td>}
-                  <td className={`px-4 py-3 text-right ${hasPlan && cat.amount > cat.planned ? 'text-rose-600 font-semibold' : 'text-slate-600'}`}>
+                <TableRow key={cat.label}>
+                  <TableCell className="text-slate-700">{cat.label}</TableCell>
+                  {showMoney && hasPlan && <TableCell className="text-right text-slate-600">₹{cat.planned.toLocaleString('en-IN')}</TableCell>}
+                  {showMoney && <TableCell className="text-right font-medium text-slate-900">₹{cat.amount.toLocaleString('en-IN')}</TableCell>}
+                  <TableCell className={` text-right ${hasPlan && cat.amount > cat.planned ? 'text-rose-600 font-semibold' : 'text-slate-600'}`}>
                     {hasPlan ? (showMoney ? differenceText : differencePercent)(cat.planned, cat.amount) : percentOf(cat.amount)}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-            <tfoot className="bg-slate-50 font-semibold">
-              <tr>
-                <td className="px-4 py-3 text-slate-800">Total</td>
-                {showMoney && hasPlan && <td className="px-4 py-3 text-right text-slate-900">₹{Number(event.budget).toLocaleString('en-IN')}</td>}
-                {showMoney && <td className="px-4 py-3 text-right text-slate-900">₹{totalSpent.toLocaleString('en-IN')}</td>}
-                <td className="px-4 py-3 text-right text-slate-600">
+            </TableBody>
+            <TableFooter className="bg-slate-50 font-semibold">
+              <TableRow>
+                <TableCell className="text-slate-800">Total</TableCell>
+                {showMoney && hasPlan && <TableCell className="text-right text-slate-900">₹{Number(event.budget).toLocaleString('en-IN')}</TableCell>}
+                {showMoney && <TableCell className="text-right text-slate-900">₹{totalSpent.toLocaleString('en-IN')}</TableCell>}
+                <TableCell className="text-right text-slate-600">
                   {hasPlan ? (showMoney ? differenceText : differencePercent)(Number(event.budget), totalSpent) : percentOf(totalSpent)}
-                </td>
-              </tr>
-            </tfoot>
-          </table>
+                </TableCell>
+              </TableRow>
+            </TableFooter>
+          </Table>
         </div>
       </Card>
 

@@ -32,6 +32,7 @@ import {
   ArrowUp,
   ArrowDown,
 } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/befui/table';
 
 const AI_SCOPE_OPTIONS = [
   { value: 'auto', label: 'Auto' },
@@ -618,13 +619,13 @@ export const ReportTemplatesPage: React.FC = () => {
                               ) : rows.length === 0 ? (
                                 <p className="p-3 text-sm text-slate-500">No data</p>
                               ) : (
-                                <table className="w-full text-sm">
-                                  <thead>
-                                    <tr className="border-b border-slate-200 bg-slate-50/50">
+                                <Table>
+                                  <TableHeader>
+                                    <TableRow>
                                       {columns.map((k) => (
-                                        <th
+                                        <TableHead
                                           key={k}
-                                          className="text-left px-3 py-2 font-medium text-slate-700 cursor-pointer select-none hover:bg-slate-100"
+                                          className="text-left cursor-pointer select-none hover:bg-slate-100"
                                           onClick={() => {
                                             const nextDir = sortState?.column === k
                                               ? (sortState.dir === 'asc' ? 'desc' : 'asc')
@@ -638,22 +639,22 @@ export const ReportTemplatesPage: React.FC = () => {
                                               ? (sortState.dir === 'asc' ? <ArrowUp size={12} /> : <ArrowDown size={12} />)
                                               : <ArrowUpDown size={12} className="text-slate-300" />}
                                           </span>
-                                        </th>
+                                        </TableHead>
                                       ))}
-                                    </tr>
-                                  </thead>
-                                  <tbody>
+                                    </TableRow>
+                                  </TableHeader>
+                                  <TableBody>
                                     {filteredRows.map((row, i) => (
-                                      <tr key={i} className="border-b border-slate-100 hover:bg-slate-50/50">
+                                      <TableRow key={i}>
                                         {Object.entries(row).map(([k, v]) => (
-                                          <td key={k} className="px-3 py-2 text-slate-800">
+                                          <TableCell key={k} className="text-slate-800">
                                             {v != null ? String(v) : '—'}
-                                          </td>
+                                          </TableCell>
                                         ))}
-                                      </tr>
+                                      </TableRow>
                                     ))}
-                                  </tbody>
-                                </table>
+                                  </TableBody>
+                                </Table>
                               )}
                             </div>
                           </div>

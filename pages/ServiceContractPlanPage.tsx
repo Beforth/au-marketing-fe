@@ -27,6 +27,7 @@ import {
   ServiceVisitStatus,
   SERVICE_VISIT_STATUSES,
 } from '../lib/marketing-api';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/befui/table';
 
 const VISIT_STATUS_VARIANT: Record<ServiceVisitStatus, 'success' | 'warning' | 'outline' | 'error'> = {
   planned: 'outline',
@@ -295,24 +296,24 @@ export const ServiceContractPlanPage: React.FC = () => {
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-100">
-                    <th className="text-left pb-2 pr-4">#</th>
-                    <th className="text-left pb-2 pr-4">Visit</th>
-                    <th className="text-left pb-2 pr-4">Kind</th>
-                    <th className="text-left pb-2 pr-4">Customer's date</th>
-                    <th className="text-left pb-2 pr-4">Our date</th>
-                    <th className="text-left pb-2 pr-4">Engineer</th>
-                    <th className="text-left pb-2 pr-4">Status</th>
-                    <th className="text-right pb-2" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-50">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-left">#</TableHead>
+                    <TableHead className="text-left">Visit</TableHead>
+                    <TableHead className="text-left">Kind</TableHead>
+                    <TableHead className="text-left">Customer's date</TableHead>
+                    <TableHead className="text-left">Our date</TableHead>
+                    <TableHead className="text-left">Engineer</TableHead>
+                    <TableHead className="text-left">Status</TableHead>
+                    <TableHead className="text-right" />
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-slate-50">
                   {visits.map((v) => (
-                    <tr key={v.id} className={v.status === 'done' ? 'bg-emerald-50/40' : undefined}>
-                      <td className="py-2 pr-4 text-slate-500">{v.visit_number ?? '—'}</td>
-                      <td className="py-2 pr-4 font-medium text-slate-800">
+                    <TableRow key={v.id} className={v.status === 'done' ? 'bg-emerald-50/40' : undefined}>
+                      <TableCell className="text-slate-500">{v.visit_number ?? '—'}</TableCell>
+                      <TableCell className="font-medium text-slate-800">
                         {v.title || `Visit ${v.visit_number ?? v.id}`}
                         {v.reschedules.length > 0 && (
                           <span
@@ -322,13 +323,13 @@ export const ServiceContractPlanPage: React.FC = () => {
                             rescheduled ×{v.reschedules.length}
                           </span>
                         )}
-                      </td>
-                      <td className="py-2 pr-4"><Badge variant="outline">{v.kind}</Badge></td>
-                      <td className="py-2 pr-4 text-slate-600">{fmtDate(v.planned_date)}</td>
-                      <td className="py-2 pr-4 text-slate-600">{fmtDate(v.scheduled_date)}</td>
-                      <td className="py-2 pr-4 text-slate-600">{v.assigned_engineer_username || <span className="text-slate-400">—</span>}</td>
-                      <td className="py-2 pr-4"><Badge variant={VISIT_STATUS_VARIANT[v.status]}>{v.status}</Badge></td>
-                      <td className="py-2 text-right whitespace-nowrap">
+                      </TableCell>
+                      <TableCell><Badge variant="outline">{v.kind}</Badge></TableCell>
+                      <TableCell className="text-slate-600">{fmtDate(v.planned_date)}</TableCell>
+                      <TableCell className="text-slate-600">{fmtDate(v.scheduled_date)}</TableCell>
+                      <TableCell className="text-slate-600">{v.assigned_engineer_username || <span className="text-slate-400">—</span>}</TableCell>
+                      <TableCell><Badge variant={VISIT_STATUS_VARIANT[v.status]}>{v.status}</Badge></TableCell>
+                      <TableCell className="text-right whitespace-nowrap">
                         {canManage && (
                           <div className="inline-flex items-center gap-1">
                             {v.status !== 'done' && (
@@ -434,11 +435,11 @@ export const ServiceContractPlanPage: React.FC = () => {
                             </Popover>
                           </div>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
       </Card>

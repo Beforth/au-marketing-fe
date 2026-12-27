@@ -13,6 +13,7 @@ import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
 import { Download, PieChart } from 'lucide-react';
 import { marketingAPI, ServiceReportSummary } from '../lib/marketing-api';
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '../components/befui/table';
 
 type GroupBy = ServiceReportSummary['group_by'];
 
@@ -111,34 +112,34 @@ export const ServiceReportsPage: React.FC = () => {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-xs font-semibold text-slate-500 uppercase tracking-wider border-b border-slate-100 bg-slate-50/60">
-                  <th className="text-left py-3 px-4">{current.first}</th>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-left">{current.first}</TableHead>
                   {data.columns.map((c) => (
-                    <th key={c.key} className="text-right py-3 px-4 whitespace-nowrap">{c.label}</th>
+                    <TableHead key={c.key} className="text-right whitespace-nowrap">{c.label}</TableHead>
                   ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-slate-50">
                 {data.rows.map((r) => (
-                  <tr key={r.label} className="hover:bg-slate-50/60">
-                    <td className="py-2.5 px-4 font-medium text-slate-800">{r.label}</td>
+                  <TableRow key={r.label}>
+                    <TableCell className="font-medium text-slate-800">{r.label}</TableCell>
                     {data.columns.map((c) => (
-                      <td key={c.key} className="py-2.5 px-4 text-right text-slate-600 tabular-nums">{fmt(r.values[c.key] ?? 0)}</td>
+                      <TableCell key={c.key} className="text-right text-slate-600 tabular-nums">{fmt(r.values[c.key] ?? 0)}</TableCell>
                     ))}
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-              <tfoot>
-                <tr className="border-t border-slate-200 bg-slate-50/60 font-semibold text-slate-800">
-                  <td className="py-3 px-4">Total</td>
+              </TableBody>
+              <TableFooter>
+                <TableRow>
+                  <TableCell>Total</TableCell>
                   {data.columns.map((c) => (
-                    <td key={c.key} className="py-3 px-4 text-right tabular-nums">{fmt(data.totals[c.key] ?? 0)}</td>
+                    <TableCell key={c.key} className="text-right tabular-nums">{fmt(data.totals[c.key] ?? 0)}</TableCell>
                   ))}
-                </tr>
-              </tfoot>
-            </table>
+                </TableRow>
+              </TableFooter>
+            </Table>
           </div>
         )}
       </Card>

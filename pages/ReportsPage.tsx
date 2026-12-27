@@ -38,6 +38,7 @@ import {
   ArrowUp,
   ArrowDown,
 } from 'lucide-react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/befui/table';
 
 const SCOPE_CACHE_KEY = 'reports_scope';
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -90,38 +91,38 @@ const visitWhere = (e: ODPlanReportItem['entries'][number]) => e.where_place || 
 const ODVisitTable: React.FC<{ plan: ODPlanReportItem | null }> = ({ plan }) => {
   const rows = [...(plan?.entries ?? [])].sort((a, b) => a.plan_date.localeCompare(b.plan_date));
   if (rows.length === 0) return null;
-  const th = 'py-2 px-2 text-left text-[10px] font-bold uppercase tracking-widest text-slate-500 border-b border-slate-300 whitespace-nowrap';
+  const th = 'text-left whitespace-nowrap';
   return (
     <div className="mt-5 overflow-x-auto">
-      <table className="w-full text-sm border-separate border-spacing-0">
-        <thead><tr><th className={th}>Date</th><th className={th}>Type</th><th className={th}>Where / who</th><th className={th}>Notes</th><th className={th} /></tr></thead>
-        <tbody>
+      <Table>
+        <TableHeader><TableRow><TableHead className={th}>Date</TableHead><TableHead className={th}>Type</TableHead><TableHead className={th}>Where / who</TableHead><TableHead className={th}>Notes</TableHead><TableHead className={th} /></TableRow></TableHeader>
+        <TableBody>
           {rows.map((e) => {
-            const cell = 'py-2 px-2 border-b border-slate-100 align-top';
+            const cell = 'align-top';
             const day = new Date(`${e.plan_date.slice(0, 10)}T00:00:00`);
             const companyLine = [e.organization_name, e.plant_name].filter(Boolean).join(' · ');
             return (
-              <tr key={e.id}>
-                <td className={`${cell} whitespace-nowrap text-slate-700`}>{day.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</td>
-                <td className={`${cell} whitespace-nowrap`}><span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm ${(ENTRY_STYLE[e.entry_type] ?? ENTRY_STYLE.visit).cls}`}>{(ENTRY_STYLE[e.entry_type] ?? ENTRY_STYLE.visit).label}</span></td>
-                <td className={cell}>
+              <TableRow key={e.id}>
+                <TableCell className={`${cell} whitespace-nowrap text-slate-700`}>{day.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</TableCell>
+                <TableCell className={`${cell} whitespace-nowrap`}><span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm ${(ENTRY_STYLE[e.entry_type] ?? ENTRY_STYLE.visit).cls}`}>{(ENTRY_STYLE[e.entry_type] ?? ENTRY_STYLE.visit).label}</span></TableCell>
+                <TableCell className={cell}>
                   <div className="font-medium text-slate-800">{e.where_place || companyLine || e.contact_name || '—'}</div>
                   {e.where_place && companyLine && <div className="text-xs text-slate-500">{companyLine}</div>}
                   {!e.where_place && e.contact_name && companyLine && <div className="text-xs text-slate-500">Contact: {e.contact_name}</div>}
                   {e.where_place && e.contact_name && <div className="text-xs text-slate-500">Contact: {e.contact_name}</div>}
                   {e.travel_time && <div className="text-xs text-slate-500">{e.travel_time}{e.travel_type ? ` · ${e.travel_type}` : ''}</div>}
-                </td>
-                <td className={`${cell} text-xs text-slate-500 max-w-[220px]`}>{e.notes || ''}</td>
-                <td className={`${cell} whitespace-nowrap`}>
+                </TableCell>
+                <TableCell className={`${cell} text-xs text-slate-500 max-w-[220px]`}>{e.notes || ''}</TableCell>
+                <TableCell className={`${cell} whitespace-nowrap`}>
                   {e.entry_type === 'visit' && (
                     <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm ${e.is_unplanned ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'}`}>{e.is_unplanned ? 'Unplanned' : 'Planned'}</span>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             );
           })}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   );
 };
@@ -423,11 +424,11 @@ const TeamOverview: React.FC<{
   const groups = grouped ? regions.map((g) => [g, shown.filter((r) => (r.region_name || 'No region') === g)] as const) : ([['', shown]] as const);
   const cols = cur ? 10 : 9;
 
-  const th = 'sticky top-0 z-10 bg-white py-2 px-3 text-left text-[10px] font-bold uppercase tracking-widest text-slate-500 whitespace-nowrap border-b border-slate-300';
+  const th = 'sticky top-0 z-10 bg-white text-left whitespace-nowrap';
   const Th: React.FC<{ k: SortKey; children: React.ReactNode }> = ({ k, children }) => (
-    <th className={`${th} cursor-pointer select-none hover:text-slate-800 ${sortKey === k ? '!text-slate-900' : ''}`} onClick={() => setSort(k)}>
+    <TableHead className={`${th} cursor-pointer select-none hover:text-slate-800 ${sortKey === k ? '!text-slate-900' : ''}`} onClick={() => setSort(k)}>
       {children}{sortKey === k && (sortDesc ? <ArrowDown size={10} className="inline ml-1" /> : <ArrowUp size={10} className="inline ml-1" />)}
-    </th>
+    </TableHead>
   );
 
   const exportRows = () =>
@@ -476,35 +477,35 @@ const TeamOverview: React.FC<{
       </div>
 
       <div className="overflow-auto max-h-[65vh]">
-        <table className="w-full text-sm border-separate border-spacing-0">
-          <thead>
-            <tr>
+        <Table>
+          <TableHeader>
+            <TableRow>
               <Th k="name">Employee</Th>
               <Th k="pct">Won vs target</Th>
               <Th k="leads_created">Leads</Th>
               <Th k="activities">Activities</Th>
               <Th k="lost_count">Lost</Th>
               {cur && <Th k="last_active">Last active</Th>}
-              <th className={th}>{planLabel} plan</th>
-              <th className={th}>{MONTHS[nx.m - 1].slice(0, 3)} plan filed</th>
-              <th className={th}>Attention</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.length === 0 && <tr><td colSpan={cols} className="py-8 text-center text-slate-400">No one matches.</td></tr>}
+              <TableHead className={th}>{planLabel} plan</TableHead>
+              <TableHead className={th}>{MONTHS[nx.m - 1].slice(0, 3)} plan filed</TableHead>
+              <TableHead className={th}>Attention</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {shown.length === 0 && <TableRow><TableCell colSpan={cols} className="text-center text-slate-400">No one matches.</TableCell></TableRow>}
             {groups.map(([g, list]) => (
               <React.Fragment key={g || 'all'}>
                 {grouped && (
-                  <tr><td colSpan={cols} className="pt-5 pb-1.5 px-3 text-[11px] font-bold uppercase tracking-widest text-slate-500 bg-slate-50/70 border-b border-slate-200">{g} · {list.length}</td></tr>
+                  <TableRow><TableCell colSpan={cols} className="text-[11px] font-bold uppercase tracking-widest text-slate-500 bg-slate-50/70">{g} · {list.length}</TableCell></TableRow>
                 )}
                 {list.map((r) => {
                   const flags = attentionFlags(r, year, month, span);
-                  const cell = 'py-2 px-3 border-b border-slate-100';
+                  const cell = '';
                   const num = (n: number, red?: boolean) => <span className={n === 0 ? 'text-slate-300' : red ? 'text-rose-600' : 'text-slate-900'}>{n}</span>;
                   return (
-                    <tr key={r.employee_id} onClick={() => onSelect(r.employee_id)}
-                      className={`cursor-pointer transition-colors hover:bg-blue-50/60 ${selectedId === r.employee_id ? 'bg-blue-50' : ''}`}>
-                      <td className={`${cell} whitespace-nowrap`}>
+                    <TableRow key={r.employee_id} onClick={() => onSelect(r.employee_id)}
+                      className={`cursor-pointer hover:bg-blue-50/60 ${selectedId === r.employee_id ? 'bg-blue-50' : ''}`}>
+                      <TableCell className={`${cell} whitespace-nowrap`}>
                         <div className="flex items-center gap-2.5">
                           <div className="w-8 h-8 shrink-0 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-sm font-semibold">{(r.employee_name || '?').trim().charAt(0).toUpperCase()}</div>
                           <div>
@@ -512,13 +513,13 @@ const TeamOverview: React.FC<{
                             <div className="text-xs text-slate-400 leading-tight mt-0.5">{r.won_count} won<Delta cur={r.won_count} prev={r.prev_won_count} /></div>
                           </div>
                         </div>
-                      </td>
-                      <td className={cell}><TargetBar row={r} /></td>
-                      <td className={`${cell} whitespace-nowrap`}>{num(r.leads_created)}<Delta cur={r.leads_created} prev={r.prev_leads_created} /></td>
-                      <td className={`${cell} whitespace-nowrap`}>{num(r.activities)}<Delta cur={r.activities} prev={r.prev_activities} /></td>
-                      <td className={`${cell} whitespace-nowrap`}>{num(r.lost_count, true)}</td>
-                      {cur && <td className={`${cell} text-slate-600 whitespace-nowrap`}>{lastActiveText(r.last_active)}</td>}
-                      <td className={cell}>
+                      </TableCell>
+                      <TableCell className={cell}><TargetBar row={r} /></TableCell>
+                      <TableCell className={`${cell} whitespace-nowrap`}>{num(r.leads_created)}<Delta cur={r.leads_created} prev={r.prev_leads_created} /></TableCell>
+                      <TableCell className={`${cell} whitespace-nowrap`}>{num(r.activities)}<Delta cur={r.activities} prev={r.prev_activities} /></TableCell>
+                      <TableCell className={`${cell} whitespace-nowrap`}>{num(r.lost_count, true)}</TableCell>
+                      {cur && <TableCell className={`${cell} text-slate-600 whitespace-nowrap`}>{lastActiveText(r.last_active)}</TableCell>}
+                      <TableCell className={cell}>
                         <div className="flex flex-col gap-1">
                           <div className="flex items-center gap-1.5 text-xs text-slate-500 whitespace-nowrap"><span className="w-10">OD</span><Tick on={r.od_plan_filled} />
                             {(r.od_planned_visits > 0 || r.od_unplanned_visits > 0) && (
@@ -534,27 +535,27 @@ const TeamOverview: React.FC<{
                             )}
                           </div>
                         </div>
-                      </td>
-                      <td className={cell}>
+                      </TableCell>
+                      <TableCell className={cell}>
                         <div className="flex flex-col gap-1">
                           <div className="flex items-center gap-1.5 text-xs text-slate-500 whitespace-nowrap"><span className="w-10">OD</span><PlanChip status={r.next_od_status} /></div>
                           <div className="flex items-center gap-1.5 text-xs text-slate-500 whitespace-nowrap"><span className="w-10">Orders</span><PlanChip status={r.next_eo_status} /></div>
                         </div>
-                      </td>
-                      <td className={cell}>
+                      </TableCell>
+                      <TableCell className={cell}>
                         <div className="flex flex-wrap gap-1 max-w-[260px]">
                           {flags.slice(0, 2).map((f) => <span key={f} className="text-[10px] font-semibold px-1.5 py-0.5 rounded-sm bg-amber-100 text-amber-700 whitespace-nowrap">{f}</span>)}
                           {flags.length > 2 && <span title={flags.join('\n')} className="text-[10px] font-semibold px-1.5 py-0.5 rounded-sm bg-amber-50 text-amber-600 border border-amber-200 whitespace-nowrap">+{flags.length - 2} more</span>}
                           {flags.length === 0 && <span className="text-slate-300">—</span>}
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
               </React.Fragment>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       {visible.length > shown.length && (
         <div className="pt-3 text-center">

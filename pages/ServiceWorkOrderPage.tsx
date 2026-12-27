@@ -26,6 +26,7 @@ import {
   WorkOrderPrerequisite,
   WorkOrderFile,
 } from '../lib/marketing-api';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/befui/table';
 
 const STATUS_STEPS: ServiceWorkOrderStatus[] = ['prepared', 'checked', 'approved'];
 
@@ -1105,40 +1106,40 @@ export const ServiceWorkOrderPage: React.FC = () => {
             <p className="text-sm text-slate-400 py-2">No parts added.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-[11px] font-semibold text-slate-600 uppercase tracking-wider border-b border-slate-100">
-                    <th className="text-left pb-2 pr-4">Part / material</th>
-                    {isContractMode && <th className="text-left pb-2 pr-4">For visit</th>}
-                    <th className="text-left pb-2 pr-4">Qty</th>
-                    <th className="text-left pb-2 pr-4">Needed by</th>
-                    <th className="text-left pb-2">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-50">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="text-left">Part / material</TableHead>
+                    {isContractMode && <TableHead className="text-left">For visit</TableHead>}
+                    <TableHead className="text-left">Qty</TableHead>
+                    <TableHead className="text-left">Needed by</TableHead>
+                    <TableHead className="text-left">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-slate-50">
                   {materials.map((m, idx) => (
-                    <tr key={m.id ?? `v-${idx}`} className="align-top">
-                      <td className="py-2.5 pr-4">
+                    <TableRow key={m.id ?? `v-${idx}`} className="align-top">
+                      <TableCell>
                         <div className="font-medium text-slate-800">{m.item_name}</div>
                         {m.customer_item_name && <div className="text-xs text-slate-500">Customer calls this: {m.customer_item_name}</div>}
                         {m.description && <div className="text-xs text-slate-500">{m.description}</div>}
-                      </td>
+                      </TableCell>
                       {isContractMode && (
-                        <td className="py-2.5 pr-4 text-slate-600">
+                        <TableCell className="text-slate-600">
                           {m.visit_id ? `${m.visit_title || 'Visit'}${m.visit_date ? ` · ${m.visit_date}` : ''}` : <span className="text-slate-400">Whole year</span>}
-                        </td>
+                        </TableCell>
                       )}
-                      <td className="py-2.5 pr-4 text-slate-600 whitespace-nowrap">
+                      <TableCell className="text-slate-600 whitespace-nowrap">
                         {[m.quantity, m.unit && m.unit !== 'other' ? m.unit : m.unit === 'other' ? m.unit_note : null].filter(Boolean).join(' ') || '—'}
-                      </td>
-                      <td className="py-2.5 pr-4 text-slate-600 whitespace-nowrap">
+                      </TableCell>
+                      <TableCell className="text-slate-600 whitespace-nowrap">
                         <div>{m.required_by_date || '—'}</div>
                         {(() => {
                           const t = dueTagFor(m.required_by_date, m.dispatch_status);
                           return t ? <Badge variant={t.variant} className="mt-1 text-[11px]">{t.text}</Badge> : null;
                         })()}
-                      </td>
-                      <td className="py-2.5 pr-4">
+                      </TableCell>
+                      <TableCell>
                         {m.id ? (
                           <>
                             <Badge variant={m.dispatch_status === 'full' ? 'success' : m.dispatch_status === 'partial' ? 'warning' : 'outline'}>
@@ -1151,11 +1152,11 @@ export const ServiceWorkOrderPage: React.FC = () => {
                             ))}
                           </>
                         ) : null}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </Sec>

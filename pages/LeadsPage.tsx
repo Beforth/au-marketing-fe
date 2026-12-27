@@ -34,6 +34,7 @@ import { NAME_PREFIXES, COUNTRY_CODES, DEFAULT_COUNTRY_CODE, getCountryCodeSearc
 import { serializeNameWithPrefix, serializePhoneWithCountryCode } from '../lib/name-phone-utils';
 import { Modal } from '../components/ui/Modal';
 import { getStoredMarketingScope } from '../lib/marketing-scope';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/befui/table';
 
 
 
@@ -2453,117 +2454,117 @@ export const LeadsPage: React.FC = () => {
           <h4 className="text-sm font-semibold text-slate-700 mb-1">1. Status groups</h4>
           <p className="text-xs text-slate-500 mb-2">Click &quot;Create group&quot; to add a row; edit or save inline in the table.</p>
           <div className="overflow-x-auto border border-slate-200 rounded-lg mb-4">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-slate-500 border-b border-slate-200 bg-slate-50">
-                  <th className="px-2 py-1.5">Code</th>
-                  <th className="px-2 py-1.5">Label</th>
-                  <th className="px-2 py-1.5" title="Expected duration">Days</th>
-                  <th className="px-2 py-1.5" title="Follow-up task every N days">Follow-up</th>
-                  <th className="px-2 py-1.5">Order</th>
-                  <th className="px-2 py-1.5">Active</th>
-                  <th className="px-2 py-1.5">Color</th>
-                  <th className="px-2 py-1.5">
+            <Table>
+              <TableHeader>
+                <TableRow className="text-left">
+                  <TableHead>Code</TableHead>
+                  <TableHead>Label</TableHead>
+                  <TableHead title="Expected duration">Days</TableHead>
+                  <TableHead title="Follow-up task every N days">Follow-up</TableHead>
+                  <TableHead>Order</TableHead>
+                  <TableHead>Active</TableHead>
+                  <TableHead>Color</TableHead>
+                  <TableHead>
                     {canEdit && (
                       <Button variant="ghost" size="xs" className="text-blue-600" onClick={() => { setAddingGroup(true); setEditingGroup(null); setGroupForm({ code: '', label: '', expected_duration_days: undefined, follow_up_interval_days: undefined, display_order: leadStatusGroups.length, is_active: true, hex_color: '' }); }} leftIcon={<Plus size={12} />}>
                         Create group
                       </Button>
                     )}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {canEdit && addingGroup && (
-                  <tr className="border-b border-slate-100 bg-slate-50/80">
-                    <td className="px-2 py-1 align-middle">
+                  <TableRow>
+                    <TableCell className="px-2 py-1 align-middle">
                       <input className="h-8 w-full max-w-[8rem] rounded-sm border border-slate-200 bg-white px-2 text-sm font-mono focus:border-slate-400 focus:outline-hidden focus:ring-1 focus:ring-slate-200" placeholder="e.g. follow_up" value={groupForm.code} onChange={(e) => setGroupForm((f) => ({ ...f, code: e.target.value }))} />
-                    </td>
-                    <td className="px-2 py-1 align-middle">
+                    </TableCell>
+                    <TableCell className="px-2 py-1 align-middle">
                       <input className="h-8 w-full max-w-[8rem] rounded-sm border border-slate-200 bg-white px-2 text-sm focus:border-slate-400 focus:outline-hidden focus:ring-1 focus:ring-slate-200" placeholder="e.g. Follow-up" value={groupForm.label} onChange={(e) => setGroupForm((f) => ({ ...f, label: e.target.value }))} />
-                    </td>
-                    <td className="px-2 py-1 align-middle">
+                    </TableCell>
+                    <TableCell className="px-2 py-1 align-middle">
                       <input type="number" className="h-8 w-14 rounded-sm border border-slate-200 bg-white px-2 text-sm focus:border-slate-400 focus:outline-hidden focus:ring-1 focus:ring-slate-200" placeholder="—" value={groupForm.expected_duration_days ?? ''} onChange={(e) => setGroupForm((f) => ({ ...f, expected_duration_days: e.target.value === '' ? undefined : parseInt(e.target.value, 10) || 0 }))} />
-                    </td>
-                    <td className="px-2 py-1 align-middle">
+                    </TableCell>
+                    <TableCell className="px-2 py-1 align-middle">
                       <input type="number" className="h-8 w-14 rounded-sm border border-slate-200 bg-white px-2 text-sm focus:border-slate-400 focus:outline-hidden focus:ring-1 focus:ring-slate-200" placeholder="—" title="Task every N days" value={groupForm.follow_up_interval_days ?? ''} onChange={(e) => setGroupForm((f) => ({ ...f, follow_up_interval_days: e.target.value === '' ? undefined : parseInt(e.target.value, 10) || 0 }))} />
-                    </td>
-                    <td className="px-2 py-1 align-middle">
+                    </TableCell>
+                    <TableCell className="px-2 py-1 align-middle">
                       <input type="number" className="h-8 w-14 rounded-sm border border-slate-200 bg-white px-2 text-sm focus:border-slate-400 focus:outline-hidden focus:ring-1 focus:ring-slate-200" value={groupForm.display_order} onChange={(e) => setGroupForm((f) => ({ ...f, display_order: parseInt(e.target.value, 10) || 0 }))} />
-                    </td>
-                    <td className="px-2 py-1 align-middle">
+                    </TableCell>
+                    <TableCell className="px-2 py-1 align-middle">
                       <label className="flex h-8 cursor-pointer items-center gap-1.5 text-sm">
                         <input type="checkbox" checked={groupForm.is_active} onChange={(e) => setGroupForm((f) => ({ ...f, is_active: e.target.checked }))} className="rounded-sm border-slate-300 text-blue-600" />
                         <span>Active</span>
                       </label>
-                    </td>
-                    <td className="px-2 py-1 align-middle">
+                    </TableCell>
+                    <TableCell className="px-2 py-1 align-middle">
                       <div className="flex items-center gap-1.5">
                         <input type="color" className="h-8 w-10 cursor-pointer rounded-sm border border-slate-200 bg-white p-0.5" value={groupForm.hex_color && /^#[0-9A-Fa-f]{6}$/.test(groupForm.hex_color) ? groupForm.hex_color : '#3b82f6'} onChange={(e) => setGroupForm((f) => ({ ...f, hex_color: e.target.value }))} title="Color" />
                         <input className="h-8 w-20 rounded-sm border border-slate-200 bg-white px-2 text-sm font-mono focus:border-slate-400 focus:outline-hidden focus:ring-1 focus:ring-slate-200" placeholder="#3b82f6" value={groupForm.hex_color} onChange={(e) => setGroupForm((f) => ({ ...f, hex_color: e.target.value }))} title="Hex color" />
                       </div>
-                    </td>
-                    <td className="px-2 py-1 align-middle">
+                    </TableCell>
+                    <TableCell className="px-2 py-1 align-middle">
                       <div className="flex gap-1">
                         <Button size="xs" onClick={saveGroup} disabled={savingGroup || !groupForm.label?.trim()}>{savingGroup ? '...' : 'Save'}</Button>
                         <Button size="xs" variant="outline" onClick={cancelGroupForm}>Cancel</Button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 )}
                 {leadStatusGroups.map((g) =>
                   canEdit && editingGroup?.id === g.id ? (
-                    <tr key={g.id} className="bg-amber-50/50 border-b border-slate-200">
-                      <td className="px-2 py-1.5">
+                    <TableRow key={g.id} className="bg-amber-50/50">
+                      <TableCell className="px-2 py-1.5">
                         <input className="w-full rounded-sm border border-slate-300 px-2 py-1 text-sm font-mono" placeholder="Code" value={groupForm.code} onChange={(e) => setGroupForm((f) => ({ ...f, code: e.target.value }))} />
-                      </td>
-                      <td className="px-2 py-1.5">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5">
                         <input className="w-full rounded-sm border border-slate-300 px-2 py-1 text-sm" placeholder="Label" value={groupForm.label} onChange={(e) => setGroupForm((f) => ({ ...f, label: e.target.value }))} />
-                      </td>
-                      <td className="px-2 py-1.5">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5">
                         <input type="number" className="w-14 rounded-sm border border-slate-300 px-2 py-1 text-sm" value={groupForm.expected_duration_days ?? ''} onChange={(e) => setGroupForm((f) => ({ ...f, expected_duration_days: e.target.value === '' ? undefined : parseInt(e.target.value, 10) || 0 }))} />
-                      </td>
-                      <td className="px-2 py-1.5">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5">
                         <input type="number" className="w-14 rounded-sm border border-slate-300 px-2 py-1 text-sm" title="Follow-up task every N days" value={groupForm.follow_up_interval_days ?? ''} onChange={(e) => setGroupForm((f) => ({ ...f, follow_up_interval_days: e.target.value === '' ? undefined : parseInt(e.target.value, 10) || 0 }))} />
-                      </td>
-                      <td className="px-2 py-1.5">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5">
                         <input type="number" className="w-14 rounded-sm border border-slate-300 px-2 py-1 text-sm" value={groupForm.display_order} onChange={(e) => setGroupForm((f) => ({ ...f, display_order: parseInt(e.target.value, 10) || 0 }))} />
-                      </td>
-                      <td className="px-2 py-1.5">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5">
                         <label className="flex items-center gap-1">
                           <input type="checkbox" checked={groupForm.is_active} onChange={(e) => setGroupForm((f) => ({ ...f, is_active: e.target.checked }))} className="rounded-sm border-slate-300 text-blue-600" />
                           <span className="text-xs">Active</span>
                         </label>
-                      </td>
-                      <td className="px-2 py-1.5">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5">
                         <div className="flex items-center gap-1.5">
                           <input type="color" className="h-8 w-10 cursor-pointer rounded-sm border border-slate-300 bg-white p-0.5" value={groupForm.hex_color && /^#[0-9A-Fa-f]{6}$/.test(groupForm.hex_color) ? groupForm.hex_color : '#3b82f6'} onChange={(e) => setGroupForm((f) => ({ ...f, hex_color: e.target.value }))} title="Color" />
                           <input className="w-20 rounded-sm border border-slate-300 px-2 py-1 text-sm font-mono" placeholder="#3b82f6" value={groupForm.hex_color} onChange={(e) => setGroupForm((f) => ({ ...f, hex_color: e.target.value }))} title="Hex color" />
                         </div>
-                      </td>
-                      <td className="px-2 py-1.5">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5">
                         <div className="flex gap-1">
                           <Button size="xs" onClick={saveGroup} disabled={savingGroup || !groupForm.label?.trim()}>{savingGroup ? '...' : 'Save'}</Button>
                           <Button size="xs" variant="outline" onClick={cancelGroupForm}>Cancel</Button>
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ) : (
-                    <tr key={g.id} className="border-b border-slate-100">
-                      <td className="px-2 py-1 font-mono text-slate-700">{g.code}</td>
-                      <td className="px-2 py-1 align-middle">{g.label}</td>
-                      <td className="px-2 py-1 align-middle">{g.expected_duration_days ?? '—'}</td>
-                      <td className="px-2 py-1 align-middle">{g.follow_up_interval_days ?? '—'}</td>
-                      <td className="px-2 py-1 align-middle">{g.display_order}</td>
-                      <td className="px-2 py-1 align-middle">{g.is_active ? 'Yes' : 'No'}</td>
-                      <td className="px-2 py-1 align-middle">
+                    <TableRow key={g.id}>
+                      <TableCell className="px-2 py-1 font-mono text-slate-700">{g.code}</TableCell>
+                      <TableCell className="px-2 py-1 align-middle">{g.label}</TableCell>
+                      <TableCell className="px-2 py-1 align-middle">{g.expected_duration_days ?? '—'}</TableCell>
+                      <TableCell className="px-2 py-1 align-middle">{g.follow_up_interval_days ?? '—'}</TableCell>
+                      <TableCell className="px-2 py-1 align-middle">{g.display_order}</TableCell>
+                      <TableCell className="px-2 py-1 align-middle">{g.is_active ? 'Yes' : 'No'}</TableCell>
+                      <TableCell className="px-2 py-1 align-middle">
                         {g.hex_color ? (
                           <span className="inline-flex items-center gap-1.5">
                             <span className="inline-block h-5 w-5 rounded-sm border border-slate-300 shrink-0" style={{ backgroundColor: g.hex_color }} title={g.hex_color} />
                             <span className="text-xs font-mono text-slate-600">{g.hex_color}</span>
                           </span>
                         ) : '—'}
-                      </td>
-                      <td className="px-2 py-1 align-middle">
+                      </TableCell>
+                      <TableCell className="px-2 py-1 align-middle">
                         {canEdit && (
                           <>
                             <Button variant="ghost" size="xs" className="text-blue-600" onClick={() => openAddStatusToGroup(g.id)} leftIcon={<Plus size={12} />}>Add status</Button>
@@ -2571,12 +2572,12 @@ export const LeadsPage: React.FC = () => {
                             <Button variant="ghost" size="xs" className="text-rose-600" onClick={() => setDeleteGroupId(g.id)}>Delete</Button>
                           </>
                         )}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   )
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
 
           {/* Statuses — card rows grouped by status group */}
