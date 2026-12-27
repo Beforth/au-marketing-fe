@@ -580,7 +580,7 @@ Files: `pages/LeadFormPage.tsx`
 
 ### Rev 34 — 2026-12-27 (v1.6.1) — [Revision]
 Client changes to work order formats:
-- **S.G. system removed** from Cold Chamber, Dual Zone Chamber, Walk In Cold Chamber and Walk In Deep Freezer (other equipment keeps it).
+- **S.G. system removed** from Cold Chamber, Dual Zone Chamber, Walk In Cold Chamber, Walk In Deep Freezer and Deep Freezer (-80) (other equipment keeps it).
 - **Hot Air Oven:** tray type can be "Perforated" or "Mesh".
 - **"Other" MOC** on every equipment: inner body, outer body and model name are then typed by hand.
 - Only the *starting* formats change in code. Formats already loaded in the database must be edited in Settings → Work Order Formats.
