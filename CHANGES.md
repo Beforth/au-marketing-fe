@@ -112,6 +112,7 @@ Files: `pages/SettingsPage.tsx`
 - Changing a person's role on Domains now uses a smaller befui dropdown and asks for confirmation before saving.
 - Lead page: new header with name, stage and value, a tidier details grid, befui tabs, and boxed sections in the Edit popup.
 - Leads filter bar sits in one white card with clearer on/off filter pills; the lead page's add-log form and first-quotation box use the full width in fewer rows.
+- First-quotation box: manual quote number moved below Generate, marked for older backdated leads only, and greyed out once a number is generated.
 - The set-goal popup shows the amount in Lakh/Crore, the per-quarter and per-month split, and "Use team sum" / "Clear goal" buttons.
 - Create/Edit Domain and Region pages are split into titled sections with on/off switches and a save bar that stays in view; delete and other confirm popups redesigned, and domain/region delete now names what is being deleted.
   Files also: `pages/DomainFormPage.tsx`, `pages/RegionFormPage.tsx`, `components/domains/FormParts.tsx`, `components/ui/ConfirmModal.tsx`

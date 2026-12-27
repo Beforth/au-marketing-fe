@@ -3663,7 +3663,6 @@ export const LeadFormPage: React.FC = () => {
               </div>
               <p className="text-xs text-slate-500 mb-3">Generate or type this lead's first quotation number and attach the file, then add it to the list below — nothing is saved until you click "Save quotation".</p>
               <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
-                <div className="grid gap-3 lg:grid-cols-2 lg:items-end">
                 <div className="flex flex-wrap items-end gap-2">
                   <div className="min-w-[200px] flex-1">
                     <Select
@@ -3677,20 +3676,38 @@ export const LeadFormPage: React.FC = () => {
                   </div>
                   <Button
                     type="button"
-                    variant="outline"
                     size="sm"
+                    className="h-10"
+                    leftIcon={<Sparkles size={14} />}
                     disabled={systemQuoteDraft.generating || !systemQuoteDraft.seriesCode.trim() || !!systemQuoteDraft.number.trim()}
                     onClick={handleGenerateSystemQuoteDraftNumber}
                   >
                     {systemQuoteDraft.generating ? 'Generating…' : 'Generate quote number'}
                   </Button>
                 </div>
-                <Input
-                  label="Or type manually"
-                  value={systemQuoteDraft.number}
-                  onChange={(e) => updateSystemQuoteDraft({ number: e.target.value, seriesCode: '' })}
-                  placeholder="e.g. AP/QUOTE-N/001"
-                />
+                {/* a series plus a number means it came from Generate; typing by hand clears the series */}
+                {systemQuoteDraft.seriesCode && systemQuoteDraft.number && (
+                  <div className="flex flex-wrap items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 motion-safe:animate-bf-pop">
+                    <span className="text-xs font-medium text-slate-500">New quote number:</span>
+                    <span className="font-mono text-sm font-bold tabular-nums text-blue-800">{systemQuoteDraft.number}</span>
+                    <button type="button" className="ml-auto text-xs font-semibold text-blue-600 hover:text-blue-800" onClick={() => updateSystemQuoteDraft({ number: '' })}>
+                      Use manual number instead
+                    </button>
+                  </div>
+                )}
+                <div>
+                  <Input
+                    label="Or type manually"
+                    value={systemQuoteDraft.seriesCode && systemQuoteDraft.number ? '' : systemQuoteDraft.number}
+                    onChange={(e) => updateSystemQuoteDraft({ number: e.target.value, seriesCode: '' })}
+                    placeholder="e.g. AP/QUOTE-N/001"
+                    disabled={!!(systemQuoteDraft.seriesCode && systemQuoteDraft.number)}
+                    className="disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-60"
+                  />
+                  <p className="mt-1.5 flex items-start gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800">
+                    <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+                    Enter a number here only for an older, backdated lead. Otherwise leave it empty and use Generate quote number.
+                  </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <label className={cn(
