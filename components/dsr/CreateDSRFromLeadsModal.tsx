@@ -1,3 +1,4 @@
+import { Checkbox } from '../befui/checkbox';
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CheckCircle2, Clock } from 'lucide-react';
 import { Modal } from '../ui/Modal';
@@ -168,14 +169,7 @@ export const CreateDSRFromLeadsModal: React.FC<CreateDSRFromLeadsModalProps> = (
             return (
               <div key={r.log.id} className={`px-4 py-3 ${r.existing ? 'bg-slate-50' : ''} ${r.include ? '' : 'opacity-60'}`}>
                 <div className="flex items-start gap-3">
-                  <input
-                    type="checkbox"
-                    checked={r.include}
-                    disabled={!!r.existing}
-                    onChange={e => update(r.log.id, { include: e.target.checked })}
-                    className="mt-1 h-4 w-4 rounded-sm border-slate-300 text-blue-600"
-                    aria-label={`Include ${r.log.title}`}
-                  />
+                  <Checkbox checked={r.include} onCheckedChange={(v) => update(r.log.id, { include: v })} disabled={!!r.existing} aria-label={`Include ${r.log.title}`} className="mt-1" />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-slate-900">
                       {logCompany(r.log)} <span className="font-normal text-slate-500">— {r.log.title}</span>

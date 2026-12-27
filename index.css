@@ -1,17 +1,17 @@
 @import "tailwindcss";
 
-/* Design tokens: HRMS layout and blue, on cool greys. Light only. */
+/* Design tokens: HRMS layout and blue, with HRMS warm paper backgrounds. Light only. */
 :root {
 --background: #ffffff; --foreground: #111827;
 --card: #ffffff; --card-foreground: #111827;
 --popover: #ffffff; --popover-foreground: #111827;
 --primary: #2563eb; --primary-foreground: #ffffff;
---secondary: #eef1f5; --secondary-foreground: #111827;
---muted: #f8fafc; --muted-foreground: #5b677a;
+--secondary: #f3eee3; --secondary-foreground: #111827;
+--muted: #faf7f0; --muted-foreground: #5b677a;
 --accent: #eff6ff; --accent-foreground: #1d4ed8;
 --border: #e2e8f0; --input: #d8dfe8; --ring: #3b82f6;
 --destructive: #e11d48; --success: #047857; --warning: #d97706; --info: #2563eb;
---paper: #f4f6f9;
+--paper: #f7f4ee;
 --elev-1: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 1px rgb(15 23 42 / 0.03);
 --elev-2: 0 1px 2px rgb(15 23 42 / 0.05), 0 4px 8px -2px rgb(15 23 42 / 0.07), 0 2px 4px -2px rgb(15 23 42 / 0.04);
 --elev-3: 0 2px 4px rgb(15 23 42 / 0.05), 0 12px 24px -6px rgb(15 23 42 / 0.12), 0 4px 8px -4px rgb(15 23 42 / 0.06);

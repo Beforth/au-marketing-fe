@@ -3,9 +3,10 @@ import { CheckIcon } from './icons';
 import { cn } from '../../lib/utils';
 
 /** befui checkbox look, on a plain button (the Radix checkbox package is not installed here). */
-export const Checkbox: React.FC<{ id?: string; checked: boolean; onCheckedChange: (checked: boolean) => void; disabled?: boolean; className?: string }> = ({ id, checked, onCheckedChange, disabled, className }) => (
+export const Checkbox: React.FC<{ id?: string; checked: boolean; onCheckedChange: (checked: boolean) => void; disabled?: boolean; className?: string; 'aria-label'?: string }> = ({ id, checked, onCheckedChange, disabled, className, 'aria-label': ariaLabel }) => (
   <button
     id={id}
+    aria-label={ariaLabel}
     type="button"
     role="checkbox"
     aria-checked={checked}

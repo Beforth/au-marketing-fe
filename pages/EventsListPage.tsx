@@ -1,3 +1,4 @@
+import { Checkbox } from '../components/befui/checkbox';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Select } from '../components/befui/adapters';
 import { SearchInput } from '../components/ui/SearchInput';
@@ -121,8 +122,9 @@ export const EventsListPage: React.FC = () => {
           label: '',
           width: 40,
           render: (row: ExhibitionEvent) => (
-            <input type="checkbox" className="h-4 w-4 accent-blue-600 cursor-pointer align-middle" aria-label={`Select ${row.name}`}
-              checked={selected.includes(row.id)} onChange={() => toggle(row.id)} onClick={(e) => e.stopPropagation()} />
+            <span className="inline-flex align-middle" onClick={(e) => e.stopPropagation()}>
+              <Checkbox aria-label={`Select ${row.name}`} checked={selected.includes(row.id)} onCheckedChange={() => toggle(row.id)} />
+            </span>
           ),
         },
     {

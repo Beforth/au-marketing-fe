@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Input } from '../ui/Input';
-import { DatePicker } from '../ui/DatePicker';
+import { Input, DatePicker } from '../befui/adapters';
 import { Button } from '../ui/Button';
 import {
   hrmsRBACClient, ExpenseReport, ExpenseInput, EXPENSE_AMOUNT_FIELDS, ExpenseAmountField,

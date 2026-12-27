@@ -1,4 +1,7 @@
 
+import { ConfirmModal } from '../components/ui/ConfirmModal';
+import { Checkbox } from '../components/befui/checkbox';
+import { textareaClass } from '../components/domains/FormParts';
 import React, { useState, useEffect, useCallback, useId, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useApp } from '../App';
@@ -15,9 +18,7 @@ import { Lead, DashboardTargetStats, ScopeTargetStats, ReportScopeResponse, Head
 import { Modal } from '../components/ui/Modal';
 import { Layout as LayoutIcon, Check, RefreshCw, Users, UserCircle, Quote, FileText, ShieldAlert, Target, Trophy, XCircle, ListTodo, CheckSquare, Square, Plus, MessageSquare, Upload, Trash2, UserPlus, Wand2, Edit3, X, Search, Calendar, GripVertical, Maximize2, Settings } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
-import { DatePicker } from '../components/ui/DatePicker';
+import { Input, Select, DatePicker } from '../components/befui/adapters';
 import { NAME_PREFIXES, COUNTRY_CODES, DEFAULT_COUNTRY_CODE, getCountryCodeSearchText } from '../constants';
 import { serializePhoneWithCountryCode } from '../lib/name-phone-utils';
 import { WidgetConfig, WidgetId, DashboardWidgetType } from '../types';
@@ -2169,6 +2170,25 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
   const scopeLabel = scopeTargetStats?.scope_label ?? 'My';
 
   const breadcrumbs = [{ label: dashboardTitle }];
+  const deleteDashboard = async (d: { id: NonNullable<typeof settingsDeleting>; name: string }) => {
+                              
+                              setSettingsDeleting(d.id);
+                              try {
+                                await marketingAPI.deleteSavedDashboard(d.id);
+                                setSavedDashboards((prev) => prev.filter((x) => x.id !== d.id));
+                                if (selectedDashboardId === d.id) {
+                                  const remaining = savedDashboards.filter((x) => x.id !== d.id);
+                                  setSelectedDashboardId(remaining.length > 0 ? remaining[0].id : null);
+                                }
+                                showToast(`"${d.name}" deleted`, 'success');
+                              } catch (e: unknown) {
+                                showToast(e instanceof Error ? e.message : 'Failed to delete dashboard', 'error');
+                              } finally {
+                                setSettingsDeleting(null);
+                              }
+  };
+  const [removingDashboard, setRemovingDashboard] = useState<{ id: NonNullable<typeof settingsDeleting>; name: string } | null>(null);
+
   return (
     <PageLayout
       title={dashboardTitle}
@@ -2340,12 +2360,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                       disabled={assignableUsersLoading}
                     />
                     <label className="flex items-center gap-2 text-sm text-slate-700 mt-6 sm:mt-0">
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500"
-                        checked={assignCanEdit}
-                        onChange={(e) => setAssignCanEdit(e.target.checked)}
-                      />
+                      <Checkbox checked={assignCanEdit} onCheckedChange={(v) => setAssignCanEdit(v)} />
                       Allow editing
                     </label>
                   </div>
@@ -2365,12 +2380,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                       ]}
                     />
                     <label className="flex items-center gap-2 text-sm text-slate-700 mt-6 sm:mt-0">
-                      <input
-                        type="checkbox"
-                        className="h-4 w-4 rounded-sm border-slate-300 text-blue-600 focus:ring-blue-500"
-                        checked={assignCanEdit}
-                        onChange={(e) => setAssignCanEdit(e.target.checked)}
-                      />
+                      <Checkbox checked={assignCanEdit} onCheckedChange={(v) => setAssignCanEdit(v)} />
                       Allow editing
                     </label>
                   </div>
@@ -2485,23 +2495,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                             variant="outline"
                             className="text-rose-600 border-rose-200 hover:bg-rose-50 hover:border-rose-300 text-xs"
                             disabled={settingsDeleting === d.id}
-                            onClick={async () => {
-                              if (!window.confirm(`Delete "${d.name}"? This cannot be undone.`)) return;
-                              setSettingsDeleting(d.id);
-                              try {
-                                await marketingAPI.deleteSavedDashboard(d.id);
-                                setSavedDashboards((prev) => prev.filter((x) => x.id !== d.id));
-                                if (selectedDashboardId === d.id) {
-                                  const remaining = savedDashboards.filter((x) => x.id !== d.id);
-                                  setSelectedDashboardId(remaining.length > 0 ? remaining[0].id : null);
-                                }
-                                showToast(`"${d.name}" deleted`, 'success');
-                              } catch (e: unknown) {
-                                showToast(e instanceof Error ? e.message : 'Failed to delete dashboard', 'error');
-                              } finally {
-                                setSettingsDeleting(null);
-                              }
-                            }}
+                            onClick={() => setRemovingDashboard(d)}
                           >
                             {settingsDeleting === d.id ? 'Deleting...' : 'Delete'}
                           </Button>
@@ -2532,7 +2526,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                     <p className="text-xs font-semibold">AI widget generator</p>
                   </div>
                   <textarea
-                    className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm min-h-[80px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className={textareaClass}
                     value={aiPrompt}
                     onChange={(e) => setAiPrompt(e.target.value)}
                     placeholder="Describe the report you need. Example: show monthly quotations by region for my scope."
@@ -2616,7 +2610,7 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
                       </>
                     )}
                     <textarea
-                      className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-mono min-h-[100px] focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                      className={textareaClass}
                       value={addWidgetCode}
                       onChange={(e) => { setAddWidgetCode(e.target.value); setSqlPreviewError(null); }}
                       placeholder={addWidgetType === 'custom_sql' ? 'e.g. SELECT id, series FROM leads LIMIT 100' : 'Paste code or notes to display in the widget...'}
@@ -2694,6 +2688,8 @@ const [settingsDeleting, setSettingsDeleting] = useState<number | null>(null);
           )}
         </>
       )}
+      <ConfirmModal isOpen={!!removingDashboard} onClose={() => setRemovingDashboard(null)} onConfirm={() => deleteDashboard(removingDashboard!)}
+        title="Delete dashboard" message={`Delete "${removingDashboard?.name}"? This cannot be undone.`} confirmLabel="Delete" variant="danger" />
     </PageLayout>
   );
 };

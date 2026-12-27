@@ -1,9 +1,11 @@
+import { SearchInput } from '../ui/SearchInput';
+import { Select } from '../befui/adapters';
+import { textareaClass } from '../domains/FormParts';
 import React, { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, CircleCheck, ListTodo, Pencil, Search, Trash2 } from 'lucide-react';
+import { CheckCircle2, CircleCheck, ListTodo, Pencil, Trash2 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
-import { Input } from '../ui/Input';
-import { DatePicker } from '../ui/DatePicker';
+import { Input, DatePicker } from '../befui/adapters';
 import { ConfirmModal } from '../ui/ConfirmModal';
 import { hrmsRBACClient, TodoTask } from '../../lib/hrms-rbac';
 import { matchesSearch } from '../../lib/dsr-helpers';
@@ -94,8 +96,6 @@ export const TasksPanel: React.FC<TasksPanelProps> = ({ token, mode, employees =
       setDeleting(null);
     }
   };
-
-  const filterInput = 'h-9 px-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-blue-500 focus:border-blue-500';
   const th = '';
   const td = 'align-top';
 
@@ -103,21 +103,15 @@ export const TasksPanel: React.FC<TasksPanelProps> = ({ token, mode, employees =
     <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
       <div className="bg-slate-50/80 border-b border-slate-200 p-4 flex flex-wrap items-center gap-3">
         {mode === 'assigned' && (
-          <select value={employee} onChange={e => setEmployee(e.target.value)} className={`${filterInput} max-w-[16rem]`} aria-label="Employee">
-            <option value="">— Pick an employee —</option>
-            {employees.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
+          <div className="w-64">
+            <Select triggerClassName="h-9" aria-label="Employee" placeholder="— Pick an employee —" value={employee} onChange={(v) => setEmployee(String(v || ''))} options={employees} />
+          </div>
         )}
-        <div className="relative min-w-[14rem]">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input type="text" value={q} onChange={e => setQ(e.target.value)} placeholder="Search tasks..."
-            className={`${filterInput} w-full pl-9 placeholder:text-slate-400`} />
+        <SearchInput containerClassName="min-w-[14rem] max-w-xs" placeholder="Search tasks..." value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} />
+        <div className="w-40">
+          <Select triggerClassName="h-9" aria-label="Status" searchable={false} clearable={false} value={status} onChange={(v) => setStatus(v as StatusFilter)}
+            options={[{ value: 'pending', label: 'Pending' }, { value: 'completed', label: 'Completed' }, { value: 'all', label: 'All' }]} />
         </div>
-        <select value={status} onChange={e => setStatus(e.target.value as StatusFilter)} className={filterInput} aria-label="Status">
-          <option value="pending">Pending</option>
-          <option value="completed">Completed</option>
-          <option value="all">All</option>
-        </select>
       </div>
 
       {mode === 'assigned' && !employee ? (
@@ -272,7 +266,7 @@ const TodoEditModal: React.FC<{ token: string; task: TodoTask | null; onClose: (
         <div className="flex flex-col gap-1">
           <label className="text-xs font-semibold text-slate-700 ml-0.5">Task Description</label>
           <textarea rows={3} value={description} onChange={e => setDescription(e.target.value)}
-            className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500" />
+            className={textareaClass} />
         </div>
         <div className="grid grid-cols-2 gap-4">
           <DatePicker label="Complete By Date" value={dueDate} onChange={v => setDueDate(v || '')} placeholder="No deadline" />

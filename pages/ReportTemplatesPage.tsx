@@ -1,10 +1,10 @@
+import { Checkbox } from '../components/befui/checkbox';
+import { textareaClass } from '../components/domains/FormParts';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
-import { DatePicker } from '../components/ui/DatePicker';
+import { Input, Select, DatePicker } from '../components/befui/adapters';
 import { Modal } from '../components/ui/Modal';
 import { PageLayout } from '../components/layout/PageLayout';
 import {
@@ -713,7 +713,7 @@ export const ReportTemplatesPage: React.FC = () => {
                 <p className="text-xs font-semibold">AI section generator</p>
               </div>
               <textarea
-                className="w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-sm min-h-[80px] focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className={textareaClass}
                 value={aiPrompt}
                 onChange={(e) => setAiPrompt(e.target.value)}
                 placeholder="Describe the report section you need. Example: list leads by status with count for my scope this month."
@@ -753,7 +753,7 @@ export const ReportTemplatesPage: React.FC = () => {
                 Use {'{{employee_id}}'}, {'{{date_from}}'}, {'{{date_to}}'} for scope — write date placeholders without quotes (e.g. created_at &gt;= {'{{date_from}}'}). For entity-wise data use {'{{lead_id}}'}, {'{{domain_id}}'}, etc. <Link to="/schema" className="text-blue-600 hover:underline">Schema</Link>
               </p>
               <textarea
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-mono min-h-[120px]"
+                className={textareaClass}
                 value={sectionSql}
                 onChange={(e) => setSectionSql(e.target.value)}
                 placeholder="SELECT ..."
@@ -790,7 +790,7 @@ export const ReportTemplatesPage: React.FC = () => {
                 searchable
               />
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={assignCanEdit} onChange={(e) => setAssignCanEdit(e.target.checked)} />
+                <Checkbox checked={assignCanEdit} onCheckedChange={(v) => setAssignCanEdit(v)} />
                 <span className="text-sm text-slate-700">Can edit template</span>
               </label>
               <Button size="sm" onClick={handleAssign} disabled={!assignEmployeeId.trim() || assigning || assignableLoading}>

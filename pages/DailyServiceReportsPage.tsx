@@ -1,3 +1,5 @@
+import { SearchInput } from '../components/ui/SearchInput';
+import { Select, DatePicker } from '../components/befui/adapters';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Building2, CheckCircle2, ChevronLeft, ChevronRight, FileText, MapPin, Plus, RefreshCw, Search } from 'lucide-react';
@@ -39,8 +41,6 @@ const STATUS_OPTIONS: { value: '' | DSRStatus; label: string }[] = [
   { value: 'approved', label: 'Approved' },
   { value: 'rejected', label: 'Rejected' },
 ];
-
-const filterInput = 'h-9 px-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-blue-500 focus:border-blue-500';
 
 export const DailyServiceReportsPage: React.FC = () => {
   const { showToast } = useApp();
@@ -291,21 +291,17 @@ export const DailyServiceReportsPage: React.FC = () => {
       <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
         {/* Filter bar */}
         <div className="bg-slate-50/80 border-b border-slate-200 p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="relative min-w-[15rem]">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input type="text" value={q} onChange={e => setQ(e.target.value)} placeholder={activeTab.search}
-                className={`${filterInput} w-full pl-9 placeholder:text-slate-400`} />
+          <div className="flex flex-1 flex-wrap items-center gap-3">
+            <SearchInput containerClassName="w-72" placeholder={activeTab.search} value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} />
+            <DatePicker className="w-44 [&_button[id]]:h-9" placeholder="Filter by date" value={filterDate} onChange={(v) => setFilterDate(v || '')} />
+            <div className="w-44">
+              <Select triggerClassName="h-9" aria-label="Filter by status" searchable={false} clearable={false} value={status} onChange={(v) => setStatus(String(v || '') as '' | DSRStatus)} options={STATUS_OPTIONS} />
             </div>
-            <input type="date" value={filterDate} onChange={e => setFilterDate(e.target.value)} className={filterInput} aria-label="Filter by date" />
-            <select value={status} onChange={e => setStatus(e.target.value as '' | DSRStatus)} className={filterInput} aria-label="Filter by status">
-              {STATUS_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
             {canViewAll && (
-              <select value={employee} onChange={e => setEmployee(e.target.value)} className={`${filterInput} max-w-[14rem]`} aria-label="Filter by employee">
-                <option value="">{myName} ({employeeProfile?.employee_id || 'Staff'})</option>
-                {employeeOptions.filter(o => o.value !== currentUser?.username).map(o => <option key={o.value} value={o.value}>{o.label} ({o.code || 'Staff'})</option>)}
-              </select>
+              <div className="w-56">
+                <Select triggerClassName="h-9" aria-label="Filter by employee" clearable={false} value={employee} onChange={(v) => setEmployee(String(v || ''))}
+                  options={[{ value: '', label: `${myName} (${employeeProfile?.employee_id || 'Staff'})` }, ...employeeOptions.filter(o => o.value !== currentUser?.username).map(o => ({ value: o.value, label: `${o.label} (${o.code || 'Staff'})` }))]} />
+              </div>
             )}
           </div>
           <button type="button" onClick={resetFilters}

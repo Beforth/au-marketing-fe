@@ -1,8 +1,8 @@
+import { textareaClass } from '../components/domains/FormParts';
 import React, { useState, useEffect } from 'react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Select } from '../components/ui/Select';
+import { Input, Select } from '../components/befui/adapters';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { marketingAPI, SupportTicket } from '../lib/marketing-api';
@@ -99,7 +99,7 @@ export const SupportTicketsPage: React.FC = () => {
               Description <span className="text-slate-400 font-normal">(optional)</span>
             </label>
             <textarea
-              className="w-full border border-slate-200 rounded-lg px-4 py-2.5 text-sm font-medium outline-hidden focus:ring-2 focus:ring-blue-500/10 focus:border-blue-600 transition-all placeholder:text-slate-400 min-h-[100px] resize-y"
+              className={textareaClass}
               placeholder={
                 ticketType === 'bug'
                   ? 'Steps to reproduce:\n1. Go to ...\n2. Click on ...\n3. See error\n\nExpected: ...'

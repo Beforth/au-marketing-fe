@@ -1,8 +1,8 @@
+import { textareaClass } from '../domains/FormParts';
 import React, { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
-import { Input } from '../ui/Input';
+import { Input, DatePicker } from '../befui/adapters';
 import { Button } from '../ui/Button';
-import { DatePicker } from '../ui/DatePicker';
 import { hrmsRBACClient } from '../../lib/hrms-rbac';
 import { useEmployeeOptions } from './useEmployeeOptions';
 import { useApp } from '../../App';
@@ -145,7 +145,7 @@ export const AssignDSRForm: React.FC<AssignDSRFormProps> = ({ token, onSaved }) 
           value={description}
           onChange={e => setDescription(e.target.value)}
           placeholder="Details of the task..."
-          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+          className={textareaClass}
         />
       </div>
       {/* [&_label]:block: DatePicker renders its label inline, which drops it below the Time label */}

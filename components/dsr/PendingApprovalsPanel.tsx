@@ -1,5 +1,6 @@
+import { SearchInput } from '../ui/SearchInput';
 import React, { useMemo, useState } from 'react';
-import { Check, CheckCircle2, Search, X } from 'lucide-react';
+import { Check, CheckCircle2, X } from 'lucide-react';
 import type { PendingDSR, PendingExpense } from '../../lib/hrms-rbac';
 import { hrmsRBACClient } from '../../lib/hrms-rbac';
 import { matchesSearch } from '../../lib/dsr-helpers';
@@ -124,11 +125,7 @@ export const PendingApprovalsPanel: React.FC<{
   return (
     <div className="bg-white border border-slate-200 rounded-xl shadow-xs overflow-hidden">
       <div className="bg-slate-50/80 border-b border-slate-200 p-4 flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[15rem]">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input type="text" value={q} onChange={e => setQ(e.target.value)} placeholder="Search employee, task, destination..."
-            className="w-full h-9 pl-9 pr-3 text-xs bg-white border border-slate-300 rounded-lg focus:outline-hidden focus:ring-1 focus:ring-blue-500 focus:border-blue-500 placeholder:text-slate-400" />
-        </div>
+        <SearchInput containerClassName="min-w-[15rem] max-w-xs" placeholder="Search employee, task, destination..." value={q} onChange={(e) => setQ(e.target.value)} onClear={() => setQ('')} />
         <span className="inline-flex items-center rounded-full bg-orange-100 text-orange-800 px-2.5 py-1 text-xs font-semibold">
           {rows.length} waiting on you
         </span>
