@@ -1,6 +1,7 @@
 import React from 'react';
 import { Search, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { Input } from '../befui/input';
 
 interface SearchInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   onClear?: () => void;
@@ -18,45 +19,28 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
   inputSize = 'md',
   ...props
 }, ref) => {
+  const slot = value ? (
+    <button
+      type="button"
+      aria-label="Clear"
+      onClick={(e) => { e.preventDefault(); onClear?.(); }}
+      className="grid size-6 place-items-center rounded-bf-sm text-bf-muted-foreground hover:bg-bf-secondary hover:text-bf-foreground"
+    >
+      <X size={14} />
+    </button>
+  ) : rightElement ? <span className="pointer-events-none flex items-center gap-1 opacity-60">{rightElement}</span> : undefined;
+
   return (
-    <div className={cn('relative group/search flex items-center w-full', containerClassName)}>
-      <div className={cn(
-        "absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within/search:text-blue-600 transition-colors pointer-events-none z-10",
-        inputSize === 'sm' && "left-3"
-      )}>
-        <Search size={inputSize === 'sm' ? 14 : 16} strokeWidth={2.5} />
-      </div>
-      
-      <input
+    <div className={cn('w-full', containerClassName)}>
+      <Input
         ref={ref}
         type="text"
         value={value}
-        className={cn(
-          'w-full bg-white border border-slate-200 rounded-full outline-hidden transition-all shadow-xs',
-          inputSize === 'sm' ? 'h-9 pl-9 pr-9 text-xs' : 'h-9 pl-10 pr-10 text-[13px] font-medium',
-          'placeholder:text-slate-500',
-          'focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 focus:shadow-md',
-          'hover:border-slate-300 hover:bg-slate-50/50',
-          className
-        )}
+        leftIcon={<Search />}
+        rightSlot={slot}
+        className={cn('h-9', inputSize === 'sm' && 'text-xs', className)}
         {...props}
       />
-
-      {rightElement && !value && (
-        <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-1 opacity-40 group-focus-within/search:opacity-80 transition-opacity z-10 pointer-events-none">
-          {rightElement}
-        </div>
-      )}
-
-      {value && (
-        <button
-          type="button"
-          onClick={(e) => { e.preventDefault(); onClear?.(); }}
-          className="absolute right-3 p-1.5 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors z-10"
-        >
-          <X size={14} />
-        </button>
-      )}
     </div>
   );
 });

@@ -130,6 +130,7 @@ Files: `pages/SettingsPage.tsx`
 - My Team: segmented period switch, shared filter pills, headline cards with icons, Team Breakdown uses the app table with progress bars; headline numbers in one strip, table scrolls inside its card, summary shown as bars.
 - Events pages: same switches, fields, tables and notices as the rest of the app.
 - Quick-view side panel: cleaner header and details laid out two across.
+- Tables, cards, page numbers, search box, buttons, popups and side panel follow the HRMS design across the app.
 - The set-goal popup shows the amount in Lakh/Crore, the per-quarter and per-month split, and "Use team sum" / "Clear goal" buttons.
 - Create/Edit Domain and Region pages are split into titled sections with on/off switches and a save bar that stays in view; delete and other confirm popups redesigned, and domain/region delete now names what is being deleted.
   Files also: `pages/DomainFormPage.tsx`, `pages/RegionFormPage.tsx`, `components/domains/FormParts.tsx`, `components/ui/ConfirmModal.tsx`

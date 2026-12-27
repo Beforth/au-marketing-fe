@@ -50,17 +50,17 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
               exit={{ opacity: 0, y: 12 }}
               transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
             >
-            <div className="px-6 py-4 border-b border-border flex items-center justify-between rounded-t-xl bg-card">
-              <h3 className="text-base font-semibold text-foreground">{title}</h3>
-              <button type="button" onClick={onClose} className="p-2 hover:bg-slate-100 rounded-lg transition-colors text-slate-400">
-                <X size={18} />
+            <div className="px-6 pt-5 flex items-center justify-between gap-3">
+              <h3 className="text-base font-semibold tracking-tight text-foreground">{title}</h3>
+              <button type="button" onClick={onClose} aria-label="Close" className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
+                <X size={16} />
               </button>
             </div>
-            <div className="p-6 max-h-[70vh] overflow-y-auto">
+            <div className="px-6 py-4 max-h-[70vh] overflow-y-auto">
               {children}
             </div>
             {footer && (
-              <div className="px-6 py-4 bg-muted border-t border-border flex justify-end gap-3 rounded-b-xl">
+              <div className="flex justify-end gap-2 px-6 pb-6">
                 {footer}
               </div>
             )}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowUp, ArrowDown, ArrowUpDown, Database } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../befui/table';
 
 export interface Column<T> {
   key: keyof T | string;
@@ -74,19 +75,19 @@ export function DataTable<T>({
   const cellPy = dense ? 'py-2' : 'py-3';
 
   return (
-    <div
-      className={cn(
-        'relative w-full overflow-auto customize-scrollbar',
-        bordered && 'border border-slate-200 rounded-2xl bg-white shadow-xs',
+    <Table
+      wrapperClassName={cn(
+        'overflow-auto customize-scrollbar',
+        bordered && 'border rounded-xl bg-card shadow-[0_1px_2px_rgb(0_0_0/0.03)]',
         className
       )}
+      className="text-left"
     >
-      <table className="w-full border-separate border-spacing-0 text-left">
 
         {/* ── Header ───────────────────────────────────────────────── */}
         {!hideHeader && (
-          <thead className="sticky top-0 z-20">
-            <tr>
+          <TableHeader className="sticky top-0 z-20">
+            <TableRow className="hover:bg-transparent">
               {columns.map((col, idx) => {
                 const colKey = String(col.key);
                 const isSortable = col.sortable !== false && !!onSort;
@@ -95,18 +96,14 @@ export function DataTable<T>({
                 const isLast = idx === columns.length - 1;
 
                 return (
-                  <th
+                  <TableHead
                     key={colKey}
                     id={`th-${colKey}`}
                     className={cn(
-                      // base: blue-tinted header
-                      'h-9 px-4 text-left select-none relative bg-muted text-muted-foreground uppercase text-[11px] tracking-wider font-medium',
-                      // divider below header
-                      'border-b border-border',
-                      // first/last col border styling (if table is bordered)
-                      isFirst && 'pl-6',
+                      'select-none relative bg-card shadow-[inset_0_-1px_0_var(--color-border)]',
+                      isFirst && 'pl-5',
                       // sortable
-                      isSortable && 'cursor-pointer hover:bg-secondary transition-colors duration-150 group',
+                      isSortable && 'cursor-pointer hover:text-foreground transition-colors duration-150 group',
                       col.headerClassName
                     )}
                     style={{
@@ -141,15 +138,15 @@ export function DataTable<T>({
                         </span>
                       )}
                     </div>
-                  </th>
+                  </TableHead>
                 );
               })}
-            </tr>
-          </thead>
+            </TableRow>
+          </TableHeader>
         )}
 
         {/* ── Body ─────────────────────────────────────────────────── */}
-        <tbody className="relative bg-white">
+        <TableBody className="relative bg-card">
 
           {/* Loading skeleton — shown when no data yet */}
           {isLoading && rows.length === 0 ? (
@@ -163,10 +160,10 @@ export function DataTable<T>({
             <tr>
               <td colSpan={columns.length} className="py-16 text-center bg-white">
                 <div className="flex flex-col items-center gap-2">
-                  <div className="w-9 h-9 rounded-lg bg-slate-50 flex items-center justify-center border border-slate-200/50">
-                    <Database size={15} className="text-slate-400" />
+                  <div className="grid size-10 place-items-center rounded-full bg-secondary text-muted-foreground">
+                    <Database size={16} />
                   </div>
-                  <p className="font-hand text-xl text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <p className="font-hand text-[22px] leading-none text-muted-foreground">
                     No data found
                   </p>
                 </div>
@@ -185,46 +182,39 @@ export function DataTable<T>({
                 </tr>
               )}
 
-              {rows.map((item, rowIndex) => {
-                const isLastRow = rowIndex === rows.length - 1;
+              {rows.map((item) => {
                 return (
-                  <tr
+                  <TableRow
                     key={String(rowKey(item))}
                     onClick={() => onRowClick?.(item)}
                     className={cn(
-                      // row interaction, hover & zebra striping
-                      'transition-colors duration-200',
-                      onRowClick
-                        ? 'cursor-pointer hover:bg-muted active:bg-accent'
-                        : 'hover:bg-muted',
+                      onRowClick && 'cursor-pointer active:bg-accent',
                       getRowClassName?.(item)
                     )}
                   >
                     {columns.map((col, idx) => (
-                      <td
+                      <TableCell
                         key={String(col.key)}
                         className={cn(
-                          'px-4 align-middle text-[13px] font-normal text-foreground truncate transition-colors duration-100',
+                          'font-normal text-foreground truncate',
                           cellPy,
-                          idx === 0 && 'pl-6',
+                          idx === 0 && 'pl-5',
                           col.align === 'center' && 'text-center',
                           col.align === 'right' && 'text-right',
-                          !isLastRow && 'border-b border-border',
                           col.cellClassName
                         )}
                       >
                         {col.render
                           ? col.render(item, (item as any)[col.key])
                           : String((item as any)[col.key] ?? '')}
-                      </td>
+                      </TableCell>
                     ))}
-                  </tr>
+                  </TableRow>
                 );
               })}
             </>
           )}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+    </Table>
   );
 }

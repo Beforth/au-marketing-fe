@@ -72,7 +72,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = (props) => {
       {open && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <motion.div
-            className="absolute inset-0 bg-slate-900/30 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-black/40 backdrop-blur-[2px]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -80,7 +80,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = (props) => {
             onClick={onClose}
           />
           <motion.aside
-            className="relative w-full h-full bg-white shadow-2xl flex flex-col"
+            className="relative w-full h-full bg-popover border-l shadow-xl flex flex-col"
             style={{ maxWidth: width }}
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
