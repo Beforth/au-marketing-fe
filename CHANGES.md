@@ -110,6 +110,7 @@ Files: `pages/SettingsPage.tsx`
 - Greeting banner is full width and larger, with a live pipeline by stage, a "what the month needs" line and rotating motivation lines. The hot/open lead counts, date line, role preview and Refresh were removed from it.
 - The banner's quick actions are one action bar with New Lead highlighted.
 - Pointing at a pipeline stage makes it grow while the others shrink.
+- Month numbers (to go, days left, per day) sit above the action buttons; many more motivation lines, chosen to fit the time of day, target and month-end.
 - Files: `components/dashboard/StarPerformerCard.tsx`, `StarPerformerSlot.tsx`, `DashboardHero.tsx`, `pages/dashboards/*`, `index.css`
 
 ### Rev 10 — 2026-10-23 (v1.5.0) — [Issue]

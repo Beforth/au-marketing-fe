@@ -54,7 +54,7 @@ const Stage: React.FC<{ stage: DashboardStatusCount; color: string; first: boole
   );
 };
 
-// Our own lines (no borrowed quotes); they take turns under the greeting.
+// Our own lines (no borrowed quotes). Some only show when they fit the moment.
 const QUOTES = [
   'Every quote you follow up is an order you did not leave behind.',
   'Call the one you keep putting off. That is often the one.',
@@ -63,41 +63,122 @@ const QUOTES = [
   'Listen for the problem first. The product sells itself after that.',
   'Today’s visit is next month’s purchase order.',
   'The pipeline you fill now is the month you enjoy later.',
+  'One more call. Then one more.',
+  'A quiet lead is not a lost lead. Ring it.',
+  'Send the quote today, not “by tomorrow”.',
+  'People buy from the one who remembered.',
+  'Ask one more question before you offer one more discount.',
+  'The best follow-up gives them something new.',
+  'Write it down now; your memory is busy selling.',
+  'A “no” with a reason is worth ten silent maybes.',
+  'Visit the old customer. New orders hide there.',
+  'Speed is a feature. Reply first.',
+  'Know the next step before you leave the room.',
+  'Sell the outcome, then show the chamber.',
+  'Trust is built between the orders.',
+  'Keep the promise, especially the small one.',
+  'A full pipeline makes a calm mind.',
+  'Price is a question. Value is your answer.',
+  'Clean data today, easy forecast tomorrow.',
+  'Meet the person who uses it, not only the one who buys it.',
+  'Good notes close deals your future self forgot about.',
+  'Start with the hardest call. The rest feel light.',
+  'Referrals begin with a delivery done well.',
+  'Be the easiest supplier to say yes to.',
+  'Hot leads cool down. Go now.',
+  'Patience with people, urgency with tasks.',
+  'You miss every order you never quoted.',
+  'Consistency beats the month-end sprint.',
+  'Thank them even when they choose someone else.',
+  'One good site visit beats twenty forwarded emails.',
+  'Show up. Half of selling is that.',
+  'Fix the doubt, and the date follows.',
+  'Make today’s list short and finish it.',
+  'Every big account started as a small enquiry.',
+  'Your next customer is already in the list. Open it.',
 ];
-const Quote: React.FC = () => {
-  const [i, setI] = useState(() => new Date().getDate() % QUOTES.length);
+const MORNING = ['Morning calls find people before their day runs away.', 'Fresh day, fresh pipeline. Pick your first three calls.', 'Plan for ten minutes, sell for the rest.'];
+const EVENING = ['Before you log off: give every hot lead a next date.', 'End the day with the DSR; start tomorrow with a clear head.', 'One last follow-up beats one more meeting.'];
+const BEHIND = ['A gap is only a list of calls not made yet.', 'Start with the biggest open quote today.', 'Behind is a position, not a result.'];
+const CROSSED = ['Target crossed. Now set your own.', 'Great month. Fill the next one while you are winning.', 'You did it. Thank the people who helped.'];
+const MONTH_END = ['Last days of the month: ask for the order.', 'Chase the signatures, not just the promises.', 'Close what is ready before you open what is new.'];
+
+/** The lines that fit right now, shuffled, so each visit starts somewhere new. */
+function quoteDeck(data?: RoleDashboardSummary): string[] {
+  const now = new Date();
+  const hour = now.getHours();
+  const daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
+  const target = data?.monthly_target ?? 0;
+  const moment = [
+    ...(hour < 12 ? MORNING : hour >= 17 ? EVENING : []),
+    ...(target > 0 ? ((data?.achieved_this_month ?? 0) >= target ? CROSSED : BEHIND) : []),
+    ...(daysLeft <= 6 ? MONTH_END : []),
+  ];
+  const deck = [...QUOTES, ...moment];
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  // lead with a line about this moment when there is one
+  const first = moment[Math.floor(Math.random() * moment.length)];
+  return first ? [first, ...deck.filter((q) => q !== first)] : deck;
+}
+
+const Quote: React.FC<{ data?: RoleDashboardSummary }> = ({ data }) => {
+  const [deck] = useState(() => quoteDeck(data));
+  const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   useEffect(() => {
     if (paused || prefersReducedMotion()) return;
-    const id = setInterval(() => setI((n) => (n + 1) % QUOTES.length), 8000);
+    const id = setInterval(() => setI((n) => (n + 1) % deck.length), 7000);
     return () => clearInterval(id);
-  }, [paused]);
+  }, [paused, deck.length]);
   return (
     <button
       type="button"
-      onClick={() => setI((n) => (n + 1) % QUOTES.length)}
+      onClick={() => setI((n) => (n + 1) % deck.length)}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       title="Next line"
-      className="mt-1 block text-left"
+      className="mt-3 block max-w-xl border-l-4 border-primary/40 pl-4 text-left min-h-16"
     >
-      <span key={i} className="block font-hand text-2xl leading-tight text-primary animate-bf-pop">“{QUOTES[i]}”</span>
+      <span key={i} className="block font-hand text-3xl leading-tight text-primary animate-bf-pop">“{deck[i]}”</span>
     </button>
   );
 };
 
-/** What the month needs from you, in one sentence, from the dashboard's own numbers. */
-function coach(data: RoleDashboardSummary | undefined): string {
-  if (!data) return '';
+/** The month in numbers: what is left, how long, and what each day must bring. */
+const MonthGoal: React.FC<{ data?: RoleDashboardSummary }> = ({ data }) => {
+  if (!data) return null;
   const now = new Date();
   const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1; // today counts
   const calls = data.follow_ups_total ?? data.follow_ups_due?.length ?? 0;
-  const follow = calls > 0 ? ` ${calls} follow-up${calls === 1 ? ' is' : 's are'} waiting.` : '';
   const gap = (data.monthly_target ?? 0) - (data.achieved_this_month ?? 0);
-  if (!data.monthly_target) return `No target set for this month yet.${follow}`;
-  if (gap <= 0) return `Target crossed. Everything from here is extra.${follow}`;
-  return `${formatINRShort(gap)} to go, ${days} day${days === 1 ? '' : 's'} left: about ${formatINRShort(gap / days)} a day.${follow}`;
-}
+  const stats = [
+    { label: 'To go', value: formatINRShort(gap), tone: 'text-warning' },
+    { label: days === 1 ? 'Day left' : 'Days left', value: String(days), tone: 'text-foreground' },
+    { label: 'Per day', value: formatINRShort(gap / days), tone: 'text-primary' },
+  ];
+  return (
+    <div className="flex flex-col items-start gap-1 sm:items-end">
+      {!data.monthly_target ? (
+        <p className="text-sm font-medium text-muted-foreground">No target set for this month yet.</p>
+      ) : gap <= 0 ? (
+        <p className="text-sm font-semibold text-success">Target crossed. Everything from here is extra.</p>
+      ) : (
+        <dl className="flex divide-x divide-border rounded-2xl border border-border bg-background">
+          {stats.map((x) => (
+            <div key={x.label} className="px-4 py-2 text-center">
+              <dd className={cn('text-2xl font-extrabold leading-tight tabular-nums', x.tone)}>{x.value}</dd>
+              <dt className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{x.label}</dt>
+            </div>
+          ))}
+        </dl>
+      )}
+      {calls > 0 && <p className="text-xs font-semibold text-muted-foreground">{calls} follow-up{calls === 1 ? ' is' : 's are'} waiting.</p>}
+    </div>
+  );
+};
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -152,9 +233,10 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ actions, data }) =
             <span aria-hidden>{typed}</span>
             <span aria-hidden className="dash-caret ml-0.5 inline-block w-[2px] h-[0.85em] translate-y-[0.1em] bg-primary" />
           </h1>
-          <p className="mt-2 text-base font-medium text-foreground/80">{coach(data)}</p>
-          <Quote />
+          <Quote data={data} />
         </div>
+        <div className="flex flex-col items-start gap-3 sm:items-end">
+          <MonthGoal data={data} />
         {actions.length > 0 && (
           // One action bar: the main action filled, the rest quiet beside it.
           <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-border bg-background p-1.5">
@@ -175,6 +257,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ actions, data }) =
             ))}
           </div>
         )}
+        </div>
       </div>
 
       {stages.length > 0 && (
