@@ -106,7 +106,8 @@ Files: `pages/SettingsPage.tsx`
 
 ### Rev 11 — 2026-12-27 (v1.6.1) — [Revision]
 - Star performer is now a slim dark-blue strip under the greeting banner of every role dashboard (photo with crown, "#1 this month" and a trophy; still no numbers). On hover the card lifts, a shine sweeps across, and the crown and trophy move.
-- App background and greys changed from cream to cool neutrals.
+- App background and greys changed from cream to cool neutrals
+- Top-bar quick-add and notification menus now use the befui popover and buttons; Settings and Support are full rows at the foot of the sidebar..
 - It appears at once: outline while loading, and this month's winner is remembered in the browser.
 - Greeting banner is full width and larger, with a live pipeline by stage, a "what the month needs" line and rotating motivation lines. The hot/open lead counts, date line, role preview and Refresh were removed from it.
 - The banner's quick actions are one action bar with New Lead highlighted.

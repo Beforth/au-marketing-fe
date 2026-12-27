@@ -392,8 +392,8 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
         </nav>
 
         <div className="mt-auto pt-2 space-y-1 shrink-0 border-t border-border">
-          {/* Secondary links (Settings / Support) side by side */}
-          <div className={`grid gap-1 mt-0.5 ${collapsed ? 'grid-cols-1' : 'grid-cols-2'}`}>
+          {/* Secondary links (Settings / Support): full rows, like the rest of the menu */}
+          <div className="grid gap-1 mt-0.5">
             {filteredSecondaryLinks.map((item) => (
               <NavLink
                 key={item.title}
