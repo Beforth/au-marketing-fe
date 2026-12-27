@@ -1,6 +1,10 @@
 /**
  * Organization Form – Create or edit organization; when editing, list/add plants.
  */
+import { SectionTitle } from '../components/befui/adapters';
+import { SwitchRow, textareaClass } from '../components/domains/FormParts';
+import { Segmented } from '../components/befui/segmented';
+import { Card } from '../components/ui/Card';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
@@ -299,52 +303,38 @@ export const OrganizationFormPage: React.FC = () => {
     >
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Tabs: Organization | Plants */}
-        <div className="flex border-b border-slate-200">
-          <button
-            type="button"
-            onClick={() => setActiveTab('organization')}
-            className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
-              activeTab === 'organization' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-700'
-            }`}
-          >
-            <span className="flex items-center gap-2">
-              <Building2 size={16} /> Organization
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('plants')}
-            className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
-              activeTab === 'plants' ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500 hover:text-slate-700'
-            }`}
-          >
-            <span className="flex items-center gap-2">
-              <Layers size={16} /> Organization Plants
-            </span>
-          </button>
-        </div>
+        <Segmented
+          value={activeTab}
+          onValueChange={setActiveTab}
+          options={[
+            { value: 'organization', label: <><Building2 /> Organization</> },
+            { value: 'plants', label: <><Layers /> Organization Plants</> },
+          ]}
+        />
 
         {activeTab === 'organization' && (
-        <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-4">
-          <Input
+        <Card>
+          <SectionTitle n={1} description="Name, notes, website, industry and size.">Organization details</SectionTitle>
+          <div className="grid gap-4 md:grid-cols-3">
+          <div className="md:col-span-3"><Input
             label="Organization name"
             value={formData.name || ''}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             required
             placeholder="e.g. Acme Corp"
-          />
+          /></div>
           {/* <Input
             label="Code (optional)"
             value={formData.code || ''}
             onChange={(e) => setFormData({ ...formData, code: e.target.value })}
             placeholder="e.g. ACME"
           /> */}
-          <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">Important details / notes</label>
+          <div className="md:col-span-3">
+            <label className="block text-xs leading-4 font-semibold text-slate-700 ml-0.5 mb-1.5">Important details / notes</label>
             <textarea
               value={formData.description || ''}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+              className={textareaClass}
               rows={3}
               placeholder="Important things about this organization"
             />
@@ -370,17 +360,9 @@ export const OrganizationFormPage: React.FC = () => {
             placeholder="Select size"
             searchable
           />
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="is_active"
-              checked={formData.is_active ?? true}
-              onChange={(e) => setFormData({ ...formData, is_active: e.target.checked })}
-              className="rounded-sm border-slate-300"
-            />
-            <label htmlFor="is_active" className="text-sm text-slate-700">Active</label>
+          <div className="md:col-span-3"><SwitchRow id="is_active" label="Active" checked={formData.is_active ?? true} onChange={(checked) => setFormData({ ...formData, is_active: checked })} /></div>
           </div>
-        </div>
+        </Card>
         )}
 
         {activeTab === 'plants' && (
@@ -676,7 +658,7 @@ export const OrganizationFormPage: React.FC = () => {
         </>
         )}
 
-        <div className="flex gap-2">
+        <div className="flex justify-end gap-3">
           <Button type="submit" disabled={isSubmitting}>
             {isEdit ? 'Update Organization' : 'Create Organization'}
           </Button>
