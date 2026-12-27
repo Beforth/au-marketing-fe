@@ -119,6 +119,7 @@ Files: `pages/SettingsPage.tsx`
 - Fonts: Caveat for the greeting and empty messages; JetBrains Mono for codes and keyboard keys (lead and quote numbers stay in the normal font).
 - Orders page: filter bar in one white card with the same employee filter as Leads, dropdown for stages, boxed row buttons, lost leads in the standard table.
 - Mark as Won popup, New Order page and order detail page (header and history) redesigned.
+- Yes/No switches: taller, with tick and cross, green for Yes and red for No.
 - The set-goal popup shows the amount in Lakh/Crore, the per-quarter and per-month split, and "Use team sum" / "Clear goal" buttons.
 - Create/Edit Domain and Region pages are split into titled sections with on/off switches and a save bar that stays in view; delete and other confirm popups redesigned, and domain/region delete now names what is being deleted.
   Files also: `pages/DomainFormPage.tsx`, `pages/RegionFormPage.tsx`, `components/domains/FormParts.tsx`, `components/ui/ConfirmModal.tsx`

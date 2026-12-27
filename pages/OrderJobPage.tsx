@@ -10,7 +10,7 @@ import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
 import { Input, Select } from '../components/befui/adapters';
-import { Segmented } from '../components/befui/segmented';
+import { Segmented, YES_NO } from '../components/befui/segmented';
 import { Button } from '../components/befui/button';
 import { Badge } from '../components/befui/badge';
 import { Alert } from '../components/befui/alert';
@@ -19,7 +19,6 @@ import { marketingAPI, leadDisplayCompany, type JobRevision, type Order, type Or
 import { ODD_SIZE, allFields, cleanSpec, formatsFor, hasAnyDetails, hasWoSection, isVisible, jobSections, lockedKeys, missingFields, printModel, progress, setLine, setSize, withFormatDefaults, withWoOptions, type JobSpec } from '../lib/job-spec';
 import { printJobWorkOrder } from '../lib/job-spec-print';
 
-const YES_NO = [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }];
 const COMPANY_NAME: Record<string, string> = { ap: 'Aureole Pharmatech', apeq: 'Aureole Process Equipment' };
 const fmtDate = (d?: string | null) => (d ? new Date(`${d.slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB') : 'Not set');
 /** Names of the people who approved the work order (printed on every job once it is fully approved). */

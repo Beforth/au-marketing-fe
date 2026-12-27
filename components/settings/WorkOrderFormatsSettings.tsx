@@ -19,7 +19,7 @@ import { useApp } from '../../App';
 import { Input, Select } from '../befui/adapters';
 import { Textarea } from '../befui/input';
 import { Field } from '../befui/label';
-import { Segmented } from '../befui/segmented';
+import { Segmented, YES_NO } from '../befui/segmented';
 import { Switch } from '../../UI/Switch';
 import { Button } from '../befui/button';
 import { Badge } from '../befui/badge';
@@ -37,7 +37,6 @@ const TYPES: { value: WoFieldType; label: string }[] = [
   { value: 'text', label: 'Text' }, { value: 'number', label: 'Number' }, { value: 'select', label: 'Dropdown' }, { value: 'yesno', label: 'Yes / No' },
 ];
 const COMPANIES = [{ value: 'ap', label: 'AP' }, { value: 'apeq', label: 'APEQ' }];
-const YES_NO = [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }];
 
 interface Draft { id?: number; company: 'ap' | 'apeq'; name: string; equipment: string; def: WoFormatDefinition }
 

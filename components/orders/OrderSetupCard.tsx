@@ -11,7 +11,7 @@ import { ConfirmModal } from '../ui/ConfirmModal';
 import { cn } from '../../lib/utils';
 import { DatePicker, Input, Select } from '../befui/adapters';
 import { Field } from '../befui/label';
-import { Segmented } from '../befui/segmented';
+import { Segmented, YES_NO } from '../befui/segmented';
 import { Button as BefButton } from '../befui/button';
 import { Badge as BefBadge } from '../befui/badge';
 import { Textarea } from '../befui/input';
@@ -21,7 +21,6 @@ import { hasAnyDetails, isFilled } from '../../lib/job-spec';
 import { marketingAPI, type Order, type OrderSetup, type OrderSetupFile, type OrderSetupWorkOrder } from '../../lib/marketing-api';
 
 type Toast = (m: string, t?: 'success' | 'error') => void;
-const YES_NO = [{ value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }];
 const toYN = (v: boolean | null | undefined) => (v === true ? 'yes' : v === false ? 'no' : '');
 const DEFAULT_FAT = 'Depends on client confirmation';
 const fmtDate = (d?: string | null) => (d ? new Date(`${d.slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB') : '');
