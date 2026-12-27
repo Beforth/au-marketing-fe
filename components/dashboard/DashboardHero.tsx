@@ -124,15 +124,36 @@ function quoteDeck(data?: RoleDashboardSummary): string[] {
   return first ? [first, ...deck.filter((q) => q !== first)] : deck;
 }
 
+/** `text`, typed out one letter at a time (all at once when the viewer prefers less motion). */
+function useTyped(text: string, ms: number): string {
+  const [shown, setShown] = useState(() => (prefersReducedMotion() ? text : ''));
+  useEffect(() => {
+    if (prefersReducedMotion()) { setShown(text); return; }
+    setShown('');
+    let i = 0;
+    const id = setInterval(() => {
+      i += 1;
+      setShown(text.slice(0, i));
+      if (i >= text.length) clearInterval(id);
+    }, ms);
+    return () => clearInterval(id);
+  }, [text, ms]);
+  return shown;
+}
+
 const Quote: React.FC<{ data?: RoleDashboardSummary }> = ({ data }) => {
   const [deck] = useState(() => quoteDeck(data));
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
+  const line = `“${deck[i]}”`;
+  const typed = useTyped(line, 35);
+  const done = typed === line;
+  // move on a few seconds after the line has finished typing
   useEffect(() => {
-    if (paused || prefersReducedMotion()) return;
-    const id = setInterval(() => setI((n) => (n + 1) % deck.length), 7000);
-    return () => clearInterval(id);
-  }, [paused, deck.length]);
+    if (!done || paused || prefersReducedMotion()) return;
+    const id = setTimeout(() => setI((n) => (n + 1) % deck.length), 5000);
+    return () => clearTimeout(id);
+  }, [done, paused, i, deck.length]);
   return (
     <button
       type="button"
@@ -142,7 +163,14 @@ const Quote: React.FC<{ data?: RoleDashboardSummary }> = ({ data }) => {
       title="Next line"
       className="mt-3 block max-w-xl border-l-4 border-primary/40 pl-4 text-left min-h-16"
     >
-      <span key={i} className="block font-hand text-3xl leading-tight text-primary animate-bf-pop">“{deck[i]}”</span>
+      {/* the hidden full line holds the height, so nothing jumps while typing */}
+      <span className="relative block font-hand text-3xl leading-tight text-primary">
+        <span className="invisible">{line}</span>
+        <span aria-hidden className="absolute inset-0">
+          {typed}
+          {!done && <span className="dash-caret ml-0.5 inline-block h-[0.8em] w-[2px] translate-y-[0.1em] bg-primary" />}
+        </span>
+      </span>
     </button>
   );
 };
@@ -195,19 +223,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ actions, data }) =
     () => `Good ${timeOfDay(new Date().getHours())}${firstName ? `, ${firstName}` : ''}!`,
     [firstName]
   );
-  const [typed, setTyped] = useState(() => (prefersReducedMotion() ? greeting : ''));
-
-  useEffect(() => {
-    if (prefersReducedMotion()) { setTyped(greeting); return; }
-    setTyped('');
-    let i = 0;
-    const id = setInterval(() => {
-      i += 1;
-      setTyped(greeting.slice(0, i));
-      if (i >= greeting.length) clearInterval(id);
-    }, 80);
-    return () => clearInterval(id);
-  }, [greeting]);
+  const typed = useTyped(greeting, 80);
 
   // Stage order as on the Leads kanban (group order, then status order). The dashboard numbers arrive unordered.
   const [order, setOrder] = useState<Record<number, number>>({});
