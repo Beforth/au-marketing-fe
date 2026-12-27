@@ -88,14 +88,18 @@ export function modelName(def: WoFormatDefinition, spec: JobSpec): string {
 export const standardSize = (def: WoFormatDefinition, spec: JobSpec): WoFormatSize | undefined =>
   spec.size_label && spec.size_label !== ODD_SIZE ? def.sizes?.rows.find((r) => r.label === spec.size_label) : undefined;
 
+const fillKeys = (f: WoFormatField): string[] => Object.values(f.fills ?? {}).flatMap((v) => Object.keys(v));
+const fillsNothing = (f: WoFormatField, value: unknown): boolean => !!f.fills && !!value && !Object.values(f.fills[String(value)] ?? {}).some(Boolean);
+
 /**
  * Lines the person cannot type: the ones a dropdown fills (the inner and outer body come from the model), and, while a standard size is picked,
  * the lines that size fills plus the model name built from it. "Odd size" opens the size lines (and the model name) for typing.
  */
 export const lockedKeys = (def: WoFormatDefinition, spec: JobSpec): string[] => {
   const size = standardSize(def, spec);
-  const fromChoice = allFields(def).flatMap((f) => Object.values(f.fills ?? {}).flatMap((v) => Object.keys(v)));
-  const fromSize = size ? [...Object.keys(size.values), ...(def.model_template ? ['model'] : [])] : [];
+  const fromChoice = allFields(def).flatMap((f) => (fillsNothing(f, spec[f.key]) ? [] : fillKeys(f)));
+  const noVariant = !!spec.moc && !String(spec.moc).match(/\d/); // "Other" MOC: no model code to build, so the name is typed
+  const fromSize = size ? [...Object.keys(size.values), ...(def.model_template && !noVariant ? ['model'] : [])] : [];
   return Array.from(new Set([...fromChoice, ...fromSize]));
 };
 
@@ -103,6 +107,8 @@ export const lockedKeys = (def: WoFormatDefinition, spec: JobSpec): string[] => 
 export function setLine(def: WoFormatDefinition, spec: JobSpec, key: string, value: string | number | boolean | null): JobSpec {
   const field = allFields(def).find((f) => f.key === key);
   const next: JobSpec = { ...spec, [key]: value, ...(field?.fills && typeof value === 'string' ? field.fills[value] ?? {} : {}) };
+  // a choice that fills nothing ("Other"): drop what the earlier choice filled, so it is typed afresh
+  if (field && value !== spec[key] && fillsNothing(field, value)) [...fillKeys(field), 'model'].forEach((k) => { next[k] = ''; });
   const model = modelName(def, next);
   return model ? { ...next, model } : next;
 }

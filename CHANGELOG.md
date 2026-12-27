@@ -5,6 +5,17 @@ Format: `[Date] — Category: Description`
 
 ---
 
+## [2026-12-27] — Work order format changes (v1.6.1)
+
+### 🖥️ Frontend
+
+#### Work orders — form updates
+- **S.G. system** is no longer asked for Cold Chamber, Dual Zone Chamber, Walk In Cold Chamber and Walk In Deep Freezer.
+- **Hot Air Oven:** tray type can be Perforated or Mesh.
+- **Other MOC:** choose "Other" to type the inner body, outer body and model name yourself.
+
+---
+
 ## [2026-12-23] — Work order approval, delete and form updates (v1.6.0)
 
 ### 🖥️ Frontend

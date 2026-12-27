@@ -578,6 +578,14 @@ Files: `pages/LeadFormPage.tsx`
 
 ## Orders (Inquiry Log)
 
+### Rev 34 — 2026-12-27 (v1.6.1) — [Revision]
+Client changes to work order formats:
+- **S.G. system removed** from Cold Chamber, Dual Zone Chamber, Walk In Cold Chamber and Walk In Deep Freezer (other equipment keeps it).
+- **Hot Air Oven:** tray type can be "Perforated" or "Mesh".
+- **"Other" MOC** on every equipment: inner body, outer body and model name are then typed by hand.
+- Only the *starting* formats change in code. Formats already loaded in the database must be edited in Settings → Work Order Formats.
+- Files: `au-marketing-api/app/work_order_format_seed.py`, `lib/job-spec.ts`, `src/test/jobSpecOtherMoc.test.ts`
+
 ### Rev 33 — 2026-12-23 (v1.6.0) — [Revision]
 Changes to the lines of the starting work order formats (form and print):
 - **Humidity sensor make:** "Rotronic" and "Hygroflex" are one choice, "Rotronic Hygroflex". Enviro stays.
