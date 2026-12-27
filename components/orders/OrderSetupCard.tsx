@@ -12,6 +12,7 @@ import { cn } from '../../lib/utils';
 import { DatePicker, Input, Select } from '../befui/adapters';
 import { Field } from '../befui/label';
 import { Segmented, YES_NO } from '../befui/segmented';
+import { Checkbox } from '../befui/checkbox';
 import { Button as BefButton } from '../befui/button';
 import { Badge as BefBadge } from '../befui/badge';
 import { Textarea } from '../befui/input';
@@ -69,7 +70,7 @@ const Question: React.FC<{
 };
 
 /** The series a number will come from, with its next number shown up front. "Change" opens a full-width picker. Nothing is used up until Create/Add. */
-const SeriesLine: React.FC<{ orderId: number; options: { code: string; name: string }[]; value: string; onChange: (code: string) => void; what: string }> = ({ orderId, options, value, onChange, what }) => {
+const SeriesLine: React.FC<{ orderId: number; options: { code: string; name: string }[]; value: string; onChange: (code: string) => void; what: string; field?: boolean }> = ({ orderId, options, value, onChange, what, field }) => {
   const [preview, setPreview] = useState('');
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -79,6 +80,15 @@ const SeriesLine: React.FC<{ orderId: number; options: { code: string; name: str
     return () => { live = false; };
   }, [orderId, value]);
   const name = options.find((o) => o.code === value)?.name;
+  const select = <Select label={field ? what : undefined} value={value} onChange={(v) => onChange(String(v ?? ''))} options={options.map((o) => ({ value: o.code, label: o.name }))} placeholder="Select series" searchable={options.length > 8} clearable={false} />;
+  if (field) return (
+    <div>
+      {select}
+      <p className="mt-1.5 text-xs text-bf-muted-foreground">
+        {value && preview ? <>Next number: <b className="text-bf-foreground">{preview}</b></> : <span className="text-bf-destructive">{value ? 'number not available' : 'no series chosen'}</span>}
+      </p>
+    </div>
+  );
   return (
     <div className="text-sm">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-slate-700">
@@ -89,7 +99,7 @@ const SeriesLine: React.FC<{ orderId: number; options: { code: string; name: str
       </div>
       {open && (
         <div className="mt-2 max-w-xl">
-          <Select value={value} onChange={(v) => onChange(String(v ?? ''))} options={options.map((o) => ({ value: o.code, label: o.name }))} placeholder="Select series" searchable={options.length > 8} clearable={false} />
+          {select}
         </div>
       )}
     </div>
@@ -369,34 +379,36 @@ export const OrderSetupCard: React.FC<{ order: Order; showToast: Toast; onCounts
           {!answered && free.length > 0 && <p className="mb-3 text-sm text-slate-600">Answer questions 1 and 2 above first. The work order can be created after that.</p>}
 
           {creating && (
-            <div className="mb-4 rounded-bf-lg border border-bf-primary/30 bg-bf-primary-soft/40 p-4">
-              <p className="mb-1 text-sm font-medium text-slate-800">Which work order(s) does this order need?</p>
-              <p className="mb-3 text-sm text-slate-600">Pick one or both. Each gets its own work order number, taken when you click Create (it cannot be changed after).</p>
-              <div className="grid max-w-xl gap-3">
+            <div className="mb-4">
+              <p className="text-sm font-medium text-slate-800">Which work order(s) does this order need?</p>
+              <p className="mb-3 text-sm text-bf-muted-foreground">Pick one or both. Each gets its own work order number, taken when you click Create (it cannot be changed after).</p>
+              <div className="divide-y divide-bf-border rounded-bf-lg border border-bf-border">
                 {free.map((c) => {
                   const on = picked.includes(c);
                   return (
-                    <div key={c} className={cn('rounded-bf-md border p-3', on ? 'border-bf-primary bg-bf-background' : 'border-bf-border bg-bf-background/60')}>
-                      <label className="flex cursor-pointer items-center gap-3">
-                        <input type="checkbox" className="size-4 accent-[var(--color-bf-primary)]" checked={on} onChange={() => setPicked((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]))} />
-                        <span className="text-sm font-semibold text-slate-900">{setup.catalog[c].label}</span>
-                        <span className="text-sm text-slate-600">{c === 'ap' ? 'Aureole Pharmatech' : 'Aureole Process Equipment'}</span>
-                      </label>
+                    <div key={c} className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <Checkbox id={`wo-${c}`} checked={on} onCheckedChange={() => setPicked((p) => (p.includes(c) ? p.filter((x) => x !== c) : [...p, c]))} />
+                        <label htmlFor={`wo-${c}`} className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-900">
+                          {c === 'ap' ? 'Aureole Pharmatech' : 'Aureole Process Equipment'}
+                          <BefBadge variant="outline">{setup.catalog[c].label}</BefBadge>
+                        </label>
+                      </div>
                       {on && (
-                        <div className="mt-2 grid gap-3 pl-7">
-                          <SeriesLine orderId={order.id} options={setup.series.work_order} value={woSeries[c] ?? ''} onChange={(code) => setWoSeries((m) => ({ ...m, [c]: code }))} what="Work order number" />
-                          <div className="grid max-w-xl gap-3 sm:grid-cols-2">
+                        <div className="mt-3 pl-7">
+                          <div className="grid items-start gap-3 md:grid-cols-3">
+                            <SeriesLine field orderId={order.id} options={setup.series.work_order} value={woSeries[c] ?? ''} onChange={(code) => setWoSeries((m) => ({ ...m, [c]: code }))} what="Work order number" />
                             <DatePicker label="Delivery date" required value={woDate[c] ?? ''} onChange={(v) => setWoDate((m) => ({ ...m, [c]: v ?? '' }))} />
                             <Input label="FAT" value={woFat[c] ?? ''} onChange={(e) => setWoFat((m) => ({ ...m, [c]: e.target.value }))} />
                           </div>
-                          <p className="text-xs text-slate-500">The delivery date and FAT apply to every job in this work order and cannot be changed after you create it.</p>
+                          <p className="mt-2 text-xs text-bf-muted-foreground">The delivery date and FAT apply to every job in this work order and cannot be changed after you create it.</p>
                         </div>
                       )}
                     </div>
                   );
                 })}
               </div>
-              <div className="mt-4 flex gap-2">
+              <div className="mt-3 flex gap-2">
                 <BefButton loading={busy === 'wo'} disabled={busy !== null || picked.length === 0 || picked.some((c) => !woSeries[c] || !woDate[c])}
                   onClick={async () => { await run('wo', () => marketingAPI.createProductionWorkOrder(order.id, picked.map((c) => ({ company: c, series_code: woSeries[c], delivery_date: woDate[c], fat: woFat[c] ?? '' }))), picked.length > 1 ? 'Work orders created' : 'Work order created'); setCreating(false); }}>
                   {picked.length > 1 ? `Create ${picked.length} work orders` : 'Create work order'}
