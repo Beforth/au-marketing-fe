@@ -1,45 +1,45 @@
 @import "tailwindcss";
 
-/* HRMS design tokens (source: HRMS-ady src/index.css). Light only. */
+/* Design tokens: HRMS layout and blue, on cool greys. Light only. */
 :root {
---background: #ffffff; --foreground: #1f1a14;
---card: #ffffff; --card-foreground: #1f1a14;
---popover: #ffffff; --popover-foreground: #1f1a14;
+--background: #ffffff; --foreground: #111827;
+--card: #ffffff; --card-foreground: #111827;
+--popover: #ffffff; --popover-foreground: #111827;
 --primary: #2563eb; --primary-foreground: #ffffff;
---secondary: #f3eee3; --secondary-foreground: #1f1a14;
---muted: #faf7f0; --muted-foreground: #6a6150;
+--secondary: #eef1f5; --secondary-foreground: #111827;
+--muted: #f8fafc; --muted-foreground: #5b677a;
 --accent: #eff6ff; --accent-foreground: #1d4ed8;
---border: #e6dfd0; --input: #e0d8c8; --ring: #3b82f6;
+--border: #e2e8f0; --input: #d8dfe8; --ring: #3b82f6;
 --destructive: #e11d48; --success: #047857; --warning: #d97706; --info: #2563eb;
---paper: #f7f4ee;
+--paper: #f4f6f9;
 --elev-1: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 1px rgb(15 23 42 / 0.03);
 --elev-2: 0 1px 2px rgb(15 23 42 / 0.05), 0 4px 8px -2px rgb(15 23 42 / 0.07), 0 2px 4px -2px rgb(15 23 42 / 0.04);
 --elev-3: 0 2px 4px rgb(15 23 42 / 0.05), 0 12px 24px -6px rgb(15 23 42 / 0.12), 0 4px 8px -4px rgb(15 23 42 / 0.06);
 }
-/* Old grey/blue classes across the pages take the HRMS colours from here. */
+/* Old grey/blue classes across the pages take their colours from here. */
 @theme {
---color-slate-50: #faf7f0;
---color-slate-100: #f3eee3;
---color-slate-200: #e6dfd0;
---color-slate-300: #d6cdb9;
---color-slate-400: #9c927f;
---color-slate-500: #6a6150;
---color-slate-600: #575042;
---color-slate-700: #433d32;
---color-slate-800: #2e281f;
---color-slate-900: #1f1a14;
---color-slate-950: #14110d;
---color-gray-50: #faf7f0;
---color-gray-100: #f3eee3;
---color-gray-200: #e6dfd0;
---color-gray-300: #d6cdb9;
---color-gray-400: #9c927f;
---color-gray-500: #6a6150;
---color-gray-600: #575042;
---color-gray-700: #433d32;
---color-gray-800: #2e281f;
---color-gray-900: #1f1a14;
---color-gray-950: #14110d;
+--color-slate-50: #f8fafc;
+--color-slate-100: #eef1f5;
+--color-slate-200: #e2e8f0;
+--color-slate-300: #cbd5e1;
+--color-slate-400: #94a3b8;
+--color-slate-500: #5b677a;
+--color-slate-600: #475569;
+--color-slate-700: #334155;
+--color-slate-800: #1e293b;
+--color-slate-900: #111827;
+--color-slate-950: #030712;
+--color-gray-50: #f8fafc;
+--color-gray-100: #eef1f5;
+--color-gray-200: #e2e8f0;
+--color-gray-300: #cbd5e1;
+--color-gray-400: #94a3b8;
+--color-gray-500: #5b677a;
+--color-gray-600: #475569;
+--color-gray-700: #334155;
+--color-gray-800: #1e293b;
+--color-gray-900: #111827;
+--color-gray-950: #030712;
 --color-blue-50: #eff6ff;
 --color-blue-100: #dbeafe;
 --color-blue-200: #bfdbfe;
@@ -169,6 +169,8 @@
   --shadow-bf-lg: 0 2px 4px rgb(15 23 42 / 0.05), 0 12px 24px -6px rgb(15 23 42 / 0.12), 0 4px 8px -4px rgb(15 23 42 / 0.06);
   --shadow-bf-xl: 0 2px 4px rgb(15 23 42 / 0.05), 0 12px 24px -6px rgb(15 23 42 / 0.12), 0 4px 8px -4px rgb(15 23 42 / 0.06);
   --animate-bf-in: bf-fade-in var(--bf-dur-fast) ease-out;
+  --animate-crown: crown 1.2s ease-in-out infinite;
+  --animate-trophy: trophy 0.9s ease-in-out;
   --animate-bf-pop: bf-pop var(--bf-dur-spring) var(--bf-ease-spring);
   --animate-bf-pop-out: bf-pop-out var(--bf-dur-fast) cubic-bezier(0.4, 0, 1, 1) both;
   --animate-bf-fade-out: bf-fade-out var(--bf-dur-fast) ease-in both;
@@ -176,6 +178,8 @@
 }
 @keyframes bf-fade-in { from { opacity: 0 } to { opacity: 1 } }
 @keyframes bf-pop { from { opacity: 0; transform: scale(0.97) translateY(2px) } to { opacity: 1; transform: none } }
+@keyframes crown { 0%, 100% { translate: 0 0; rotate: -28deg } 30% { translate: 0 -7px; rotate: -8deg } 60% { translate: 0 -2px; rotate: -40deg } }
+@keyframes trophy { 0%, 100% { rotate: 0deg } 25% { rotate: -14deg } 75% { rotate: 14deg } }
 @keyframes bf-pop-out { to { opacity: 0; transform: scale(0.97) } }
 @keyframes bf-fade-out { to { opacity: 0 } }
 
