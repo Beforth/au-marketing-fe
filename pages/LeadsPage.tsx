@@ -2,18 +2,17 @@
  * Leads Management Page
  * Kanban (default) and Table view, dynamic statuses from API
  */
+import { textareaClass } from '../components/domains/FormParts';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useRestorableState, useScrollMemory } from '../hooks/useListMemory';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Checkbox } from '../components/befui/checkbox';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { CurrencyInput } from '../components/ui/CurrencyInput';
+import { Input, CurrencyInput, Select, DatePicker } from '../components/befui/adapters';
 import { SearchInput } from '../components/ui/SearchInput';
 import { leadMatchesSearch } from '../lib/lead-search';
-import { Select } from '../components/ui/Select';
-import { DatePicker } from '../components/ui/DatePicker';
 import { MultiCombobox } from '../components/ui/MultiCombobox';
 import { SegmentToggle } from '../components/ui/SegmentToggle';
 import { FilePicker } from '../components/ui/FilePicker';
@@ -1852,11 +1851,10 @@ export const LeadsPage: React.FC = () => {
       >
         <p className="text-sm text-slate-600 mb-4">Please provide a detailed reason and the two options below. If you don't know competitor or price, use "Not sure".</p>
 
-        <label className="block text-sm font-medium text-slate-700 mb-1">Competitor name (lost to whom)*</label>
+        <label className="mb-1.5 block text-[13px] font-medium leading-none text-bf-foreground">Competitor name (lost to whom)*</label>
         <div className="flex gap-2 mb-3">
-          <input
+          <Input containerClassName="flex-1" className="h-10 px-3 text-sm"
             type="text"
-            className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             placeholder="e.g. ABC Corp or click Not sure"
             value={markLostCompetitor}
             onChange={(e) => setMarkLostCompetitor(e.target.value)}
@@ -1864,11 +1862,10 @@ export const LeadsPage: React.FC = () => {
           <Button type="button" variant="outline" size="sm" onClick={() => setMarkLostCompetitor('Not sure')} className="shrink-0">Not sure</Button>
         </div>
 
-        <label className="block text-sm font-medium text-slate-700 mb-1">Lost at (at which price)*</label>
+        <label className="mb-1.5 block text-[13px] font-medium leading-none text-bf-foreground">Lost at (at which price)*</label>
         <div className="flex gap-2 mb-4">
-          <input
+          <Input containerClassName="flex-1" className="h-10 px-3 text-sm"
             type="text"
-            className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
             placeholder="e.g. ₹50,000 or click Not sure"
             value={markLostPrice}
             onChange={(e) => setMarkLostPrice(e.target.value)}
@@ -1876,9 +1873,9 @@ export const LeadsPage: React.FC = () => {
           <Button type="button" variant="outline" size="sm" onClick={() => setMarkLostPrice('Not sure')} className="shrink-0">Not sure</Button>
         </div>
 
-        <label className="block text-sm font-medium text-slate-700 mb-1">Reason why lost (required, min 100 characters)</label>
+        <label className="mb-1.5 block text-[13px] font-medium leading-none text-bf-foreground">Reason why lost (required, min 100 characters)</label>
         <textarea
-          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm min-h-[130px] focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+          className={textareaClass}
           placeholder="e.g. Customer chose competitor due to pricing. Budget was cut this quarter. No response after 3 follow-ups."
           value={markLostReason}
           onChange={(e) => setMarkLostReason(e.target.value)}
@@ -1995,16 +1992,16 @@ export const LeadsPage: React.FC = () => {
                 onChange={(e) => setStatusChangeForm((f) => ({ ...f, title: e.target.value }))}
               />
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Notes *</label>
+                <label className="mb-1.5 block text-[13px] font-medium leading-none text-bf-foreground">Notes *</label>
                 <textarea
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm min-h-[80px] focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                  className={textareaClass}
                   placeholder="Additional details..."
                   value={statusChangeForm.description}
                   onChange={(e) => setStatusChangeForm((f) => ({ ...f, description: e.target.value }))}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">File attachments {requiresAttachment ? '*' : '(optional)'}</label>
+                <label className="mb-1.5 block text-[13px] font-medium leading-none text-bf-foreground">File attachments {requiresAttachment ? '*' : '(optional)'}</label>
                 <p className="text-xs text-slate-500 mb-2">
                   {requiresAttachment ? 'At least one attachment is required to change to this status.' : 'You can attach files for this status change.'}
                 </p>
@@ -2026,8 +2023,7 @@ export const LeadsPage: React.FC = () => {
                           />
                         </label>
                         {row.kind === 'attachment' && (
-                          <input
-                            className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs min-w-[100px] flex-1 max-w-[160px]"
+                          <Input containerClassName="min-w-[100px] flex-1 max-w-[160px]" className="h-8 px-2 text-xs"
                             placeholder="Title"
                             value={row.title}
                             onChange={(e) => setStatusChangeAttachments((prev) => prev.map((r) => (r.id === row.id ? { ...r, title: e.target.value } : r)))}
@@ -2242,38 +2238,34 @@ export const LeadsPage: React.FC = () => {
               <p className="text-xs text-slate-500">Fill below to create a contact and link this lead. Domain and at least name + phone or email are required.</p>
               <div className="grid grid-cols-1 gap-3">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Domain <span className="text-red-500">*</span></label>
-                  <select
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                  <label className="mb-1.5 block text-[13px] font-medium leading-none text-bf-foreground">Domain <span className="text-red-500">*</span></label>
+                  <Select
+                    placeholder="Select domain"
                     value={createLeadInlineContact.domain_id ?? ''}
-                    onChange={(e) => {
-                      const val = e.target.value ? Number(e.target.value) : undefined;
+                    options={[{ value: '', label: 'Select domain' }, ...createLeadDomains.map((o) => ({ value: o.id, label: o.name }))]}
+                    onChange={(v) => {
+                      const val = v ? Number(v) : undefined;
                       setCreateLeadInlineContact((prev) => ({ ...prev, domain_id: val, region_id: undefined }));
                       setCreateLeadForm((prev) => ({ ...prev, domain_id: val, region_id: undefined }));
                     }}
-                  >
-                    <option value="">Select domain</option>
-                    {createLeadDomains.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                  </select>
+                  />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Region</label>
-                  <select
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                  <label className="mb-1.5 block text-[13px] font-medium leading-none text-bf-foreground">Region</label>
+                  <Select
+                    placeholder="— None —"
                     value={createLeadInlineContact.region_id ?? ''}
-                    onChange={(e) => {
-                      const val = e.target.value ? Number(e.target.value) : undefined;
+                    options={[{ value: '', label: '— None —' }, ...createLeadRegions.filter((r) => !createLeadInlineContact.domain_id || r.domain_id === createLeadInlineContact.domain_id).map((o) => ({ value: o.id, label: o.name }))]}
+                    disabled={!createLeadInlineContact.domain_id}
+                    onChange={(v) => {
+                      const val = v ? Number(v) : undefined;
                       setCreateLeadInlineContact((prev) => ({ ...prev, region_id: val }));
                       setCreateLeadForm((prev) => ({ ...prev, region_id: val }));
                     }}
-                    disabled={!createLeadInlineContact.domain_id}
-                  >
-                    <option value="">— None —</option>
-                    {createLeadRegions.filter((r) => !createLeadInlineContact.domain_id || r.domain_id === createLeadInlineContact.domain_id).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-                  </select>
+                  />
                 </div>
                 <div className="relative">
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Organization (optional)</label>
+                  <label className="mb-1.5 block text-[13px] font-medium leading-none text-bf-foreground">Organization (optional)</label>
                   <Input
                     value={createLeadInlineOrgQuery}
                     onChange={(e) => {
@@ -2330,7 +2322,7 @@ export const LeadsPage: React.FC = () => {
                 </div>
                 {createLeadInlineContact.organization_id != null && createLeadInlinePlants.length > 0 && (
                   <div>
-                      <label className="block text-sm font-medium text-slate-700 mb-1">Plant / Location</label>
+                      <label className="mb-1.5 block text-[13px] font-medium leading-none text-bf-foreground">Plant / Location</label>
                     <Select
                       options={[{ value: '', label: 'None' }, ...createLeadInlinePlants.map((p) => ({ value: String(p.id), label: p.plant_name || `Plant ${p.id}` }))]}
                       value={createLeadInlineContact.plant_id != null ? String(createLeadInlineContact.plant_id) : ''}
@@ -2372,7 +2364,7 @@ export const LeadsPage: React.FC = () => {
             </div>
           )}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
+            <label className="mb-1.5 block text-[13px] font-medium leading-none text-bf-foreground">Status</label>
             <Select
               value={createLeadForm.status_id != null ? String(createLeadForm.status_id) : (createLeadModalStatusId != null ? String(createLeadModalStatusId) : (firstActiveStatusId != null ? String(firstActiveStatusId) : ''))}
               onChange={(val) => setCreateLeadForm((f) => ({ ...f, status_id: val ? Number(val) : undefined }))}
@@ -2388,7 +2380,7 @@ export const LeadsPage: React.FC = () => {
               onChange={(e) => setCreateLeadForm((f) => ({ ...f, notes: e.target.value }))}
               placeholder="Notes"
               rows={2}
-              className="w-full border border-slate-200 rounded-lg px-4 py-2 text-sm outline-hidden focus:ring-2 focus:ring-blue-500/10 focus:border-blue-600"
+              className={textareaClass}
             />
           </div>
         </div>
@@ -2477,30 +2469,30 @@ export const LeadsPage: React.FC = () => {
                 {canEdit && addingGroup && (
                   <TableRow>
                     <TableCell className="px-2 py-1 align-middle">
-                      <input className="h-8 w-full max-w-[8rem] rounded-sm border border-slate-200 bg-white px-2 text-sm font-mono focus:border-slate-400 focus:outline-hidden focus:ring-1 focus:ring-slate-200" placeholder="e.g. follow_up" value={groupForm.code} onChange={(e) => setGroupForm((f) => ({ ...f, code: e.target.value }))} />
+                      <Input containerClassName="w-full max-w-[8rem]" className="h-8 px-2 text-sm font-mono" placeholder="e.g. follow_up" value={groupForm.code} onChange={(e) => setGroupForm((f) => ({ ...f, code: e.target.value }))} />
                     </TableCell>
                     <TableCell className="px-2 py-1 align-middle">
-                      <input className="h-8 w-full max-w-[8rem] rounded-sm border border-slate-200 bg-white px-2 text-sm focus:border-slate-400 focus:outline-hidden focus:ring-1 focus:ring-slate-200" placeholder="e.g. Follow-up" value={groupForm.label} onChange={(e) => setGroupForm((f) => ({ ...f, label: e.target.value }))} />
+                      <Input containerClassName="w-full max-w-[8rem]" className="h-8 px-2 text-sm" placeholder="e.g. Follow-up" value={groupForm.label} onChange={(e) => setGroupForm((f) => ({ ...f, label: e.target.value }))} />
                     </TableCell>
                     <TableCell className="px-2 py-1 align-middle">
-                      <input type="number" className="h-8 w-14 rounded-sm border border-slate-200 bg-white px-2 text-sm focus:border-slate-400 focus:outline-hidden focus:ring-1 focus:ring-slate-200" placeholder="—" value={groupForm.expected_duration_days ?? ''} onChange={(e) => setGroupForm((f) => ({ ...f, expected_duration_days: e.target.value === '' ? undefined : parseInt(e.target.value, 10) || 0 }))} />
+                      <Input containerClassName="w-14" className="h-8 px-2 text-sm" type="number" placeholder="—" value={groupForm.expected_duration_days ?? ''} onChange={(e) => setGroupForm((f) => ({ ...f, expected_duration_days: e.target.value === '' ? undefined : parseInt(e.target.value, 10) || 0 }))} />
                     </TableCell>
                     <TableCell className="px-2 py-1 align-middle">
-                      <input type="number" className="h-8 w-14 rounded-sm border border-slate-200 bg-white px-2 text-sm focus:border-slate-400 focus:outline-hidden focus:ring-1 focus:ring-slate-200" placeholder="—" title="Task every N days" value={groupForm.follow_up_interval_days ?? ''} onChange={(e) => setGroupForm((f) => ({ ...f, follow_up_interval_days: e.target.value === '' ? undefined : parseInt(e.target.value, 10) || 0 }))} />
+                      <Input containerClassName="w-14" className="h-8 px-2 text-sm" type="number" placeholder="—" title="Task every N days" value={groupForm.follow_up_interval_days ?? ''} onChange={(e) => setGroupForm((f) => ({ ...f, follow_up_interval_days: e.target.value === '' ? undefined : parseInt(e.target.value, 10) || 0 }))} />
                     </TableCell>
                     <TableCell className="px-2 py-1 align-middle">
-                      <input type="number" className="h-8 w-14 rounded-sm border border-slate-200 bg-white px-2 text-sm focus:border-slate-400 focus:outline-hidden focus:ring-1 focus:ring-slate-200" value={groupForm.display_order} onChange={(e) => setGroupForm((f) => ({ ...f, display_order: parseInt(e.target.value, 10) || 0 }))} />
+                      <Input containerClassName="w-14" className="h-8 px-2 text-sm" type="number" value={groupForm.display_order} onChange={(e) => setGroupForm((f) => ({ ...f, display_order: parseInt(e.target.value, 10) || 0 }))} />
                     </TableCell>
                     <TableCell className="px-2 py-1 align-middle">
                       <label className="flex h-8 cursor-pointer items-center gap-1.5 text-sm">
-                        <input type="checkbox" checked={groupForm.is_active} onChange={(e) => setGroupForm((f) => ({ ...f, is_active: e.target.checked }))} className="rounded-sm border-slate-300 text-blue-600" />
+                        <Checkbox checked={groupForm.is_active} onCheckedChange={(v) => setGroupForm((f) => ({ ...f, is_active: v }))} />
                         <span>Active</span>
                       </label>
                     </TableCell>
                     <TableCell className="px-2 py-1 align-middle">
                       <div className="flex items-center gap-1.5">
                         <input type="color" className="h-8 w-10 cursor-pointer rounded-sm border border-slate-200 bg-white p-0.5" value={groupForm.hex_color && /^#[0-9A-Fa-f]{6}$/.test(groupForm.hex_color) ? groupForm.hex_color : '#3b82f6'} onChange={(e) => setGroupForm((f) => ({ ...f, hex_color: e.target.value }))} title="Color" />
-                        <input className="h-8 w-20 rounded-sm border border-slate-200 bg-white px-2 text-sm font-mono focus:border-slate-400 focus:outline-hidden focus:ring-1 focus:ring-slate-200" placeholder="#3b82f6" value={groupForm.hex_color} onChange={(e) => setGroupForm((f) => ({ ...f, hex_color: e.target.value }))} title="Hex color" />
+                        <Input containerClassName="w-20" className="h-8 px-2 text-sm font-mono" placeholder="#3b82f6" value={groupForm.hex_color} onChange={(e) => setGroupForm((f) => ({ ...f, hex_color: e.target.value }))} title="Hex color" />
                       </div>
                     </TableCell>
                     <TableCell className="px-2 py-1 align-middle">
@@ -2515,30 +2507,30 @@ export const LeadsPage: React.FC = () => {
                   canEdit && editingGroup?.id === g.id ? (
                     <TableRow key={g.id} className="bg-amber-50/50">
                       <TableCell className="px-2 py-1.5">
-                        <input className="w-full rounded-sm border border-slate-300 px-2 py-1 text-sm font-mono" placeholder="Code" value={groupForm.code} onChange={(e) => setGroupForm((f) => ({ ...f, code: e.target.value }))} />
+                        <Input containerClassName="w-full" className="h-8 px-2 text-sm font-mono" placeholder="Code" value={groupForm.code} onChange={(e) => setGroupForm((f) => ({ ...f, code: e.target.value }))} />
                       </TableCell>
                       <TableCell className="px-2 py-1.5">
-                        <input className="w-full rounded-sm border border-slate-300 px-2 py-1 text-sm" placeholder="Label" value={groupForm.label} onChange={(e) => setGroupForm((f) => ({ ...f, label: e.target.value }))} />
+                        <Input containerClassName="w-full" className="h-8 px-2 text-sm" placeholder="Label" value={groupForm.label} onChange={(e) => setGroupForm((f) => ({ ...f, label: e.target.value }))} />
                       </TableCell>
                       <TableCell className="px-2 py-1.5">
-                        <input type="number" className="w-14 rounded-sm border border-slate-300 px-2 py-1 text-sm" value={groupForm.expected_duration_days ?? ''} onChange={(e) => setGroupForm((f) => ({ ...f, expected_duration_days: e.target.value === '' ? undefined : parseInt(e.target.value, 10) || 0 }))} />
+                        <Input containerClassName="w-14" className="h-8 px-2 text-sm" type="number" value={groupForm.expected_duration_days ?? ''} onChange={(e) => setGroupForm((f) => ({ ...f, expected_duration_days: e.target.value === '' ? undefined : parseInt(e.target.value, 10) || 0 }))} />
                       </TableCell>
                       <TableCell className="px-2 py-1.5">
-                        <input type="number" className="w-14 rounded-sm border border-slate-300 px-2 py-1 text-sm" title="Follow-up task every N days" value={groupForm.follow_up_interval_days ?? ''} onChange={(e) => setGroupForm((f) => ({ ...f, follow_up_interval_days: e.target.value === '' ? undefined : parseInt(e.target.value, 10) || 0 }))} />
+                        <Input containerClassName="w-14" className="h-8 px-2 text-sm" type="number" title="Follow-up task every N days" value={groupForm.follow_up_interval_days ?? ''} onChange={(e) => setGroupForm((f) => ({ ...f, follow_up_interval_days: e.target.value === '' ? undefined : parseInt(e.target.value, 10) || 0 }))} />
                       </TableCell>
                       <TableCell className="px-2 py-1.5">
-                        <input type="number" className="w-14 rounded-sm border border-slate-300 px-2 py-1 text-sm" value={groupForm.display_order} onChange={(e) => setGroupForm((f) => ({ ...f, display_order: parseInt(e.target.value, 10) || 0 }))} />
+                        <Input containerClassName="w-14" className="h-8 px-2 text-sm" type="number" value={groupForm.display_order} onChange={(e) => setGroupForm((f) => ({ ...f, display_order: parseInt(e.target.value, 10) || 0 }))} />
                       </TableCell>
                       <TableCell className="px-2 py-1.5">
                         <label className="flex items-center gap-1">
-                          <input type="checkbox" checked={groupForm.is_active} onChange={(e) => setGroupForm((f) => ({ ...f, is_active: e.target.checked }))} className="rounded-sm border-slate-300 text-blue-600" />
+                          <Checkbox checked={groupForm.is_active} onCheckedChange={(v) => setGroupForm((f) => ({ ...f, is_active: v }))} />
                           <span className="text-xs">Active</span>
                         </label>
                       </TableCell>
                       <TableCell className="px-2 py-1.5">
                         <div className="flex items-center gap-1.5">
                           <input type="color" className="h-8 w-10 cursor-pointer rounded-sm border border-slate-300 bg-white p-0.5" value={groupForm.hex_color && /^#[0-9A-Fa-f]{6}$/.test(groupForm.hex_color) ? groupForm.hex_color : '#3b82f6'} onChange={(e) => setGroupForm((f) => ({ ...f, hex_color: e.target.value }))} title="Color" />
-                          <input className="w-20 rounded-sm border border-slate-300 px-2 py-1 text-sm font-mono" placeholder="#3b82f6" value={groupForm.hex_color} onChange={(e) => setGroupForm((f) => ({ ...f, hex_color: e.target.value }))} title="Hex color" />
+                          <Input containerClassName="w-20" className="h-8 px-2 text-sm font-mono" placeholder="#3b82f6" value={groupForm.hex_color} onChange={(e) => setGroupForm((f) => ({ ...f, hex_color: e.target.value }))} title="Hex color" />
                         </div>
                       </TableCell>
                       <TableCell className="px-2 py-1.5">
@@ -2619,20 +2611,20 @@ export const LeadsPage: React.FC = () => {
                         <div className="flex items-center gap-3 flex-wrap">
                           <div className="flex items-center gap-1.5">
                             <input type="color" className="h-7 w-7 cursor-pointer rounded-sm border border-slate-200 bg-white p-0.5 shrink-0" value={statusForm.hex_color && /^#[0-9A-Fa-f]{6}$/.test(statusForm.hex_color) ? statusForm.hex_color : '#3b82f6'} onChange={(e) => setStatusForm((f) => ({ ...f, hex_color: e.target.value }))} />
-                            <input className="h-7 w-full max-w-[7rem] rounded-sm border border-slate-200 bg-white px-2 text-xs font-mono focus:border-blue-400 focus:outline-hidden focus:ring-1 focus:ring-blue-200" placeholder="code" value={statusForm.code} onChange={(e) => setStatusForm((f) => ({ ...f, code: e.target.value }))} />
+                            <Input containerClassName="w-full max-w-[7rem]" className="h-7 px-2 text-xs font-mono" placeholder="code" value={statusForm.code} onChange={(e) => setStatusForm((f) => ({ ...f, code: e.target.value }))} />
                           </div>
-                          <input className="h-7 w-full max-w-[10rem] rounded-sm border border-slate-200 bg-white px-2 text-xs focus:border-blue-400 focus:outline-hidden focus:ring-1 focus:ring-blue-200" placeholder="Label name" value={statusForm.label} onChange={(e) => setStatusForm((f) => ({ ...f, label: e.target.value }))} />
-                          <input type="number" className="h-7 w-12 rounded-sm border border-slate-200 bg-white px-2 text-xs focus:border-blue-400 focus:outline-hidden focus:ring-1 focus:ring-blue-200" title="Order" value={statusForm.display_order} onChange={(e) => setStatusForm((f) => ({ ...f, display_order: parseInt(e.target.value, 10) || 0 }))} />
+                          <Input containerClassName="w-full max-w-[10rem]" className="h-7 px-2 text-xs" placeholder="Label name" value={statusForm.label} onChange={(e) => setStatusForm((f) => ({ ...f, label: e.target.value }))} />
+                          <Input containerClassName="w-12" className="h-7 px-2 text-xs" type="number" title="Order" value={statusForm.display_order} onChange={(e) => setStatusForm((f) => ({ ...f, display_order: parseInt(e.target.value, 10) || 0 }))} />
                           <div className="flex items-center gap-3 text-xs text-slate-600">
-                            <label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" checked={statusForm.is_active} onChange={(e) => setStatusForm((f) => ({ ...f, is_active: e.target.checked }))} className="rounded-sm border-slate-300 text-blue-600 w-3.5 h-3.5" /><span>Active</span></label>
-                            <label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" checked={statusForm.is_final} onChange={(e) => setStatusForm((f) => ({ ...f, is_final: e.target.checked }))} className="rounded-sm border-slate-300 text-emerald-600 w-3.5 h-3.5" /><span className="text-emerald-700">Won</span></label>
-                            <label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" checked={statusForm.is_lost} onChange={(e) => setStatusForm((f) => ({ ...f, is_lost: e.target.checked }))} className="rounded-sm border-slate-300 text-red-600 w-3.5 h-3.5" /><span className="text-red-600">Lost</span></label>
-                            <label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" checked={statusForm.is_hot} onChange={(e) => setStatusForm((f) => ({ ...f, is_hot: e.target.checked }))} className="rounded-sm border-slate-300 text-amber-500 w-3.5 h-3.5" /><span className="text-amber-600">Hot</span></label>
+                            <label className="flex items-center gap-1 cursor-pointer"><Checkbox checked={statusForm.is_active} onCheckedChange={(v) => setStatusForm((f) => ({ ...f, is_active: v }))} /><span>Active</span></label>
+                            <label className="flex items-center gap-1 cursor-pointer"><Checkbox checked={statusForm.is_final} onCheckedChange={(v) => setStatusForm((f) => ({ ...f, is_final: v }))} /><span className="text-emerald-700">Won</span></label>
+                            <label className="flex items-center gap-1 cursor-pointer"><Checkbox checked={statusForm.is_lost} onCheckedChange={(v) => setStatusForm((f) => ({ ...f, is_lost: v }))} /><span className="text-red-600">Lost</span></label>
+                            <label className="flex items-center gap-1 cursor-pointer"><Checkbox checked={statusForm.is_hot} onCheckedChange={(v) => setStatusForm((f) => ({ ...f, is_hot: v }))} /><span className="text-amber-600">Hot</span></label>
                           </div>
                           <div className="flex items-center gap-3 text-xs text-slate-500">
-                            <Tooltip content="Auto-set when quotation added"><label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" checked={statusForm.set_when_quotation_added} onChange={(e) => setStatusForm((f) => ({ ...f, set_when_quotation_added: e.target.checked }))} className="rounded-sm border-slate-300 text-blue-600 w-3.5 h-3.5" /><span>Quote+</span></label></Tooltip>
-                            <Tooltip content="Auto-set when lead # generated"><label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" checked={statusForm.set_when_quote_number_generated} onChange={(e) => setStatusForm((f) => ({ ...f, set_when_quote_number_generated: e.target.checked }))} className="rounded-sm border-slate-300 text-blue-600 w-3.5 h-3.5" /><span>Lead#</span></label></Tooltip>
-                            <Tooltip content="Require attachment on Kanban move"><label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" checked={statusForm.attachment_required_on_kanban_change} onChange={(e) => setStatusForm((f) => ({ ...f, attachment_required_on_kanban_change: e.target.checked }))} className="rounded-sm border-slate-300 text-blue-600 w-3.5 h-3.5" /><span>Attach req.</span></label></Tooltip>
+                            <Tooltip content="Auto-set when quotation added"><label className="flex items-center gap-1 cursor-pointer"><Checkbox checked={statusForm.set_when_quotation_added} onCheckedChange={(v) => setStatusForm((f) => ({ ...f, set_when_quotation_added: v }))} /><span>Quote+</span></label></Tooltip>
+                            <Tooltip content="Auto-set when lead # generated"><label className="flex items-center gap-1 cursor-pointer"><Checkbox checked={statusForm.set_when_quote_number_generated} onCheckedChange={(v) => setStatusForm((f) => ({ ...f, set_when_quote_number_generated: v }))} /><span>Lead#</span></label></Tooltip>
+                            <Tooltip content="Require attachment on Kanban move"><label className="flex items-center gap-1 cursor-pointer"><Checkbox checked={statusForm.attachment_required_on_kanban_change} onCheckedChange={(v) => setStatusForm((f) => ({ ...f, attachment_required_on_kanban_change: v }))} /><span>Attach req.</span></label></Tooltip>
                           </div>
                           <div className="flex gap-1 ml-auto">
                             <Button size="xs" onClick={saveStatus} disabled={savingStatus || !statusForm.label?.trim()}>{savingStatus ? '...' : 'Save'}</Button>
@@ -2652,20 +2644,20 @@ export const LeadsPage: React.FC = () => {
                               <div className="flex items-center gap-3 flex-wrap">
                                 <div className="flex items-center gap-1.5">
                                   <input type="color" className="h-7 w-7 cursor-pointer rounded-sm border border-slate-200 bg-white p-0.5 shrink-0" value={statusForm.hex_color && /^#[0-9A-Fa-f]{6}$/.test(statusForm.hex_color) ? statusForm.hex_color : '#3b82f6'} onChange={(e) => setStatusForm((f) => ({ ...f, hex_color: e.target.value }))} />
-                                  <input className="h-7 w-full max-w-[7rem] rounded-sm border border-slate-200 bg-white px-2 text-xs font-mono focus:border-blue-400 focus:outline-hidden focus:ring-1 focus:ring-blue-200" placeholder="code" value={statusForm.code} onChange={(e) => setStatusForm((f) => ({ ...f, code: e.target.value }))} />
+                                  <Input containerClassName="w-full max-w-[7rem]" className="h-7 px-2 text-xs font-mono" placeholder="code" value={statusForm.code} onChange={(e) => setStatusForm((f) => ({ ...f, code: e.target.value }))} />
                                 </div>
-                                <input className="h-7 w-full max-w-[10rem] rounded-sm border border-slate-200 bg-white px-2 text-xs focus:border-blue-400 focus:outline-hidden focus:ring-1 focus:ring-blue-200" placeholder="Label" value={statusForm.label} onChange={(e) => setStatusForm((f) => ({ ...f, label: e.target.value }))} />
-                                <input type="number" className="h-7 w-12 rounded-sm border border-slate-200 bg-white px-2 text-xs focus:border-blue-400 focus:outline-hidden focus:ring-1 focus:ring-blue-200" title="Order" value={statusForm.display_order} onChange={(e) => setStatusForm((f) => ({ ...f, display_order: parseInt(e.target.value, 10) || 0 }))} />
+                                <Input containerClassName="w-full max-w-[10rem]" className="h-7 px-2 text-xs" placeholder="Label" value={statusForm.label} onChange={(e) => setStatusForm((f) => ({ ...f, label: e.target.value }))} />
+                                <Input containerClassName="w-12" className="h-7 px-2 text-xs" type="number" title="Order" value={statusForm.display_order} onChange={(e) => setStatusForm((f) => ({ ...f, display_order: parseInt(e.target.value, 10) || 0 }))} />
                                 <div className="flex items-center gap-3 text-xs text-slate-600">
-                                  <label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" checked={statusForm.is_active} onChange={(e) => setStatusForm((f) => ({ ...f, is_active: e.target.checked }))} className="rounded-sm border-slate-300 text-blue-600 w-3.5 h-3.5" /><span>Active</span></label>
-                                  <label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" checked={statusForm.is_final} onChange={(e) => setStatusForm((f) => ({ ...f, is_final: e.target.checked }))} className="rounded-sm border-slate-300 text-emerald-600 w-3.5 h-3.5" /><span className="text-emerald-700">Won</span></label>
-                                  <label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" checked={statusForm.is_lost} onChange={(e) => setStatusForm((f) => ({ ...f, is_lost: e.target.checked }))} className="rounded-sm border-slate-300 text-red-600 w-3.5 h-3.5" /><span className="text-red-600">Lost</span></label>
-                                  <label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" checked={statusForm.is_hot} onChange={(e) => setStatusForm((f) => ({ ...f, is_hot: e.target.checked }))} className="rounded-sm border-slate-300 text-amber-500 w-3.5 h-3.5" /><span className="text-amber-600">Hot</span></label>
+                                  <label className="flex items-center gap-1 cursor-pointer"><Checkbox checked={statusForm.is_active} onCheckedChange={(v) => setStatusForm((f) => ({ ...f, is_active: v }))} /><span>Active</span></label>
+                                  <label className="flex items-center gap-1 cursor-pointer"><Checkbox checked={statusForm.is_final} onCheckedChange={(v) => setStatusForm((f) => ({ ...f, is_final: v }))} /><span className="text-emerald-700">Won</span></label>
+                                  <label className="flex items-center gap-1 cursor-pointer"><Checkbox checked={statusForm.is_lost} onCheckedChange={(v) => setStatusForm((f) => ({ ...f, is_lost: v }))} /><span className="text-red-600">Lost</span></label>
+                                  <label className="flex items-center gap-1 cursor-pointer"><Checkbox checked={statusForm.is_hot} onCheckedChange={(v) => setStatusForm((f) => ({ ...f, is_hot: v }))} /><span className="text-amber-600">Hot</span></label>
                                 </div>
                                 <div className="flex items-center gap-3 text-xs text-slate-500">
-                                  <Tooltip content="Auto-set when quotation added"><label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" checked={statusForm.set_when_quotation_added} onChange={(e) => setStatusForm((f) => ({ ...f, set_when_quotation_added: e.target.checked }))} className="rounded-sm border-slate-300 text-blue-600 w-3.5 h-3.5" /><span>Quote+</span></label></Tooltip>
-                                  <Tooltip content="Auto-set when lead # generated"><label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" checked={statusForm.set_when_quote_number_generated} onChange={(e) => setStatusForm((f) => ({ ...f, set_when_quote_number_generated: e.target.checked }))} className="rounded-sm border-slate-300 text-blue-600 w-3.5 h-3.5" /><span>Lead#</span></label></Tooltip>
-                                  <Tooltip content="Require attachment on Kanban move"><label className="flex items-center gap-1 cursor-pointer"><input type="checkbox" checked={statusForm.attachment_required_on_kanban_change} onChange={(e) => setStatusForm((f) => ({ ...f, attachment_required_on_kanban_change: e.target.checked }))} className="rounded-sm border-slate-300 text-blue-600 w-3.5 h-3.5" /><span>Attach req.</span></label></Tooltip>
+                                  <Tooltip content="Auto-set when quotation added"><label className="flex items-center gap-1 cursor-pointer"><Checkbox checked={statusForm.set_when_quotation_added} onCheckedChange={(v) => setStatusForm((f) => ({ ...f, set_when_quotation_added: v }))} /><span>Quote+</span></label></Tooltip>
+                                  <Tooltip content="Auto-set when lead # generated"><label className="flex items-center gap-1 cursor-pointer"><Checkbox checked={statusForm.set_when_quote_number_generated} onCheckedChange={(v) => setStatusForm((f) => ({ ...f, set_when_quote_number_generated: v }))} /><span>Lead#</span></label></Tooltip>
+                                  <Tooltip content="Require attachment on Kanban move"><label className="flex items-center gap-1 cursor-pointer"><Checkbox checked={statusForm.attachment_required_on_kanban_change} onCheckedChange={(v) => setStatusForm((f) => ({ ...f, attachment_required_on_kanban_change: v }))} /><span>Attach req.</span></label></Tooltip>
                                 </div>
                                 <div className="flex gap-1 ml-auto">
                                   <Button size="xs" onClick={saveStatus} disabled={savingStatus || !statusForm.label?.trim()}>{savingStatus ? '...' : 'Save'}</Button>
@@ -2726,11 +2718,11 @@ export const LeadsPage: React.FC = () => {
           {canEdit && !editingLeadType && (
             <div className="border border-dashed border-blue-200 rounded-lg px-3 py-2.5 bg-blue-50/40">
               <div className="flex items-center gap-3 flex-wrap">
-                <input className="h-7 w-full max-w-[8rem] rounded-sm border border-slate-200 bg-white px-2 text-xs font-mono focus:border-blue-400 focus:outline-hidden focus:ring-1 focus:ring-blue-200" placeholder="code" value={leadTypeForm.code} onChange={(e) => setLeadTypeForm((f) => ({ ...f, code: e.target.value }))} />
-                <input className="h-7 w-full max-w-[12rem] rounded-sm border border-slate-200 bg-white px-2 text-xs focus:border-blue-400 focus:outline-hidden focus:ring-1 focus:ring-blue-200" placeholder="Type name (e.g. Walk-in)" value={leadTypeForm.label} onChange={(e) => setLeadTypeForm((f) => ({ ...f, label: e.target.value }))} />
-                <input type="number" className="h-7 w-12 rounded-sm border border-slate-200 bg-white px-2 text-xs focus:border-blue-400 focus:outline-hidden focus:ring-1 focus:ring-blue-200" title="Order" value={leadTypeForm.display_order} onChange={(e) => setLeadTypeForm((f) => ({ ...f, display_order: parseInt(e.target.value, 10) || 0 }))} />
+                <Input containerClassName="w-full max-w-[8rem]" className="h-7 px-2 text-xs font-mono" placeholder="code" value={leadTypeForm.code} onChange={(e) => setLeadTypeForm((f) => ({ ...f, code: e.target.value }))} />
+                <Input containerClassName="w-full max-w-[12rem]" className="h-7 px-2 text-xs" placeholder="Type name (e.g. Walk-in)" value={leadTypeForm.label} onChange={(e) => setLeadTypeForm((f) => ({ ...f, label: e.target.value }))} />
+                <Input containerClassName="w-12" className="h-7 px-2 text-xs" type="number" title="Order" value={leadTypeForm.display_order} onChange={(e) => setLeadTypeForm((f) => ({ ...f, display_order: parseInt(e.target.value, 10) || 0 }))} />
                 <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
-                  <input type="checkbox" checked={leadTypeForm.is_active} onChange={(e) => setLeadTypeForm((f) => ({ ...f, is_active: e.target.checked }))} className="rounded-sm border-slate-300 text-blue-600 w-3.5 h-3.5" />
+                  <Checkbox checked={leadTypeForm.is_active} onCheckedChange={(v) => setLeadTypeForm((f) => ({ ...f, is_active: v }))} />
                   Active
                 </label>
                 <Button size="xs" className="ml-auto" onClick={saveLeadType} disabled={savingLeadType || !leadTypeForm.label?.trim()} leftIcon={<Plus size={12} />}>
@@ -2749,11 +2741,11 @@ export const LeadsPage: React.FC = () => {
                 canEdit && editingLeadType?.id === t.id ? (
                   <div key={t.id} className="px-3 py-2.5 bg-amber-50/50 border-l-2 border-amber-300">
                     <div className="flex items-center gap-3 flex-wrap">
-                      <input className="h-7 w-full max-w-[8rem] rounded-sm border border-slate-200 bg-white px-2 text-xs font-mono focus:border-blue-400 focus:outline-hidden focus:ring-1 focus:ring-blue-200" placeholder="code" value={leadTypeForm.code} onChange={(e) => setLeadTypeForm((f) => ({ ...f, code: e.target.value }))} />
-                      <input className="h-7 w-full max-w-[12rem] rounded-sm border border-slate-200 bg-white px-2 text-xs focus:border-blue-400 focus:outline-hidden focus:ring-1 focus:ring-blue-200" placeholder="Label" value={leadTypeForm.label} onChange={(e) => setLeadTypeForm((f) => ({ ...f, label: e.target.value }))} />
-                      <input type="number" className="h-7 w-12 rounded-sm border border-slate-200 bg-white px-2 text-xs focus:border-blue-400 focus:outline-hidden focus:ring-1 focus:ring-blue-200" title="Order" value={leadTypeForm.display_order} onChange={(e) => setLeadTypeForm((f) => ({ ...f, display_order: parseInt(e.target.value, 10) || 0 }))} />
+                      <Input containerClassName="w-full max-w-[8rem]" className="h-7 px-2 text-xs font-mono" placeholder="code" value={leadTypeForm.code} onChange={(e) => setLeadTypeForm((f) => ({ ...f, code: e.target.value }))} />
+                      <Input containerClassName="w-full max-w-[12rem]" className="h-7 px-2 text-xs" placeholder="Label" value={leadTypeForm.label} onChange={(e) => setLeadTypeForm((f) => ({ ...f, label: e.target.value }))} />
+                      <Input containerClassName="w-12" className="h-7 px-2 text-xs" type="number" title="Order" value={leadTypeForm.display_order} onChange={(e) => setLeadTypeForm((f) => ({ ...f, display_order: parseInt(e.target.value, 10) || 0 }))} />
                       <label className="flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
-                        <input type="checkbox" checked={leadTypeForm.is_active} onChange={(e) => setLeadTypeForm((f) => ({ ...f, is_active: e.target.checked }))} className="rounded-sm border-slate-300 text-blue-600 w-3.5 h-3.5" />
+                        <Checkbox checked={leadTypeForm.is_active} onCheckedChange={(v) => setLeadTypeForm((f) => ({ ...f, is_active: v }))} />
                         Active
                       </label>
                       <div className="flex gap-1 ml-auto">
