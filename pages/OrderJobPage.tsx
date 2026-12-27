@@ -26,13 +26,19 @@ const approvedBy = (w: { approval_status?: string | null; approval_history?: { a
   w.approval_status === 'approved' ? Array.from(new Set((w.approval_history ?? []).filter((h) => h.action === 'approved').map((h) => h.by_name || h.by_username || ''))).filter(Boolean).join(', ') : '';
 const COPY_SKIP = ['equipment_no', 'delivery_date', 'filled']; // job-specific, never copied from another job
 
-export const Block: React.FC<{ title: string; hint?: string; children: React.ReactNode }> = ({ title, hint, children }) => (
-  <fieldset className="border-t border-slate-200 py-6 first:border-t-0 first:pt-0">
-    <legend className="sr-only">{title}</legend>
-    <div className="mb-4"><h3 className="text-lg font-semibold text-bf-foreground">{title}</h3>{hint && <p className="text-sm text-slate-600">{hint}</p>}</div>
-    <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">{children}</div>
-  </fieldset>
-);
+export const Block: React.FC<{ title: string; hint?: string; children: React.ReactNode }> = ({ title, hint, children }) => {
+  const [, n, name] = /^(\d+)\.\s*(.*)$/.exec(title) ?? [];
+  return (
+    <fieldset className="mb-4 rounded-2xl border border-bf-border bg-bf-background p-5 shadow-bf-sm">
+      <legend className="sr-only">{title}</legend>
+      <div className="mb-4 flex items-start gap-3 border-b border-bf-border pb-3">
+        {n && <span className="grid size-7 shrink-0 place-items-center rounded-full bg-bf-primary-soft text-sm font-bold text-bf-primary">{n}</span>}
+        <div><h3 className="text-base font-semibold leading-7 text-bf-foreground">{name ?? title}</h3>{hint && <p className="text-sm text-bf-muted-foreground">{hint}</p>}</div>
+      </div>
+      <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">{children}</div>
+    </fieldset>
+  );
+};
 
 const YesNo: React.FC<{ label: string; value: unknown; disabled?: boolean; onChange: (v: boolean) => void }> = ({ label, value, disabled, onChange }) => (
   <div className="flex items-center justify-between gap-3 rounded-bf-md border border-bf-border px-3 py-2">
@@ -270,7 +276,8 @@ export const OrderJobPage: React.FC = () => {
             ) : 'It is the last step, after every job of this work order is saved. Printing opens after it.'}
           </Alert>
         )}
-        <div className="mb-6 grid max-w-3xl gap-4 md:grid-cols-2">
+        <div className="mb-4 rounded-2xl border border-bf-border bg-bf-background p-5 shadow-bf-sm">
+        <div className="grid gap-4 md:grid-cols-2">
           <Select
             label="Work order format" value={format ? String(format.id) : ''} disabled={ro || formatOptions.length === 0}
             onChange={(v) => v && chooseFormat(Number(v))} options={formatOptions} placeholder={formatOptions.length ? 'Pick the format' : 'No formats yet'} clearable={false}
@@ -288,20 +295,21 @@ export const OrderJobPage: React.FC = () => {
         </div>
 
         {def && prog && (
-          <div className="mb-6 max-w-3xl">
-            <div className="mb-1 flex items-center justify-between text-sm"><span className="font-medium text-slate-800">{prog.percent}% filled</span><span className="text-slate-500">{prog.total === 0 ? 'No required lines' : `${prog.done} of ${prog.total} required lines`}</span></div>
-            <div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-bf-primary transition-all" style={{ width: `${prog.percent}%` }} /></div>
+          <div className="mt-4 border-t border-bf-border pt-4">
+            <div className="mb-2 flex items-center justify-between gap-3 text-sm"><Badge variant={prog.percent === 100 ? 'success' : 'primary'}>{prog.percent}% filled</Badge><span className="text-bf-muted-foreground">{prog.total === 0 ? 'No required lines' : `${prog.done} of ${prog.total} required lines`}</span></div>
+            <div className="h-2 overflow-hidden rounded-full bg-bf-secondary"><div className={`h-full rounded-full transition-all duration-500 ${prog.percent === 100 ? 'bg-emerald-600' : 'bg-bf-primary'}`} style={{ width: `${prog.percent}%` }} /></div>
           </div>
         )}
+        </div>
 
         {!def ? (
-          <div className="rounded-bf-md border border-amber-200 bg-amber-50 px-4 py-6 text-sm text-amber-900">
+          <Alert variant="warning">
             {formatOptions.length === 0
               ? 'No work order formats exist yet. An admin can add them in Settings, under Work order formats.'
               : fitting.length === 0
                 ? `There is no format for ${job.equipment}. Pick the closest one above, or ask an admin to add one in Settings.`
                 : `${fitting.length} formats fit ${job.equipment}. Pick the one for this job above.`}
-          </div>
+          </Alert>
         ) : (
           <>
             <Block title="1. Job">
@@ -344,7 +352,7 @@ export const OrderJobPage: React.FC = () => {
         )}
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-bf-border pt-5 pb-8">
+      <div className="mb-8 flex flex-wrap items-center gap-3 rounded-2xl border border-bf-border bg-bf-background p-4 shadow-bf-sm">
         {def && (missing.length > 0 ? <Badge variant="warning">Still to fill: {missing.join(', ')}</Badge> : <Badge variant="success">All details filled</Badge>)}
         {canFill && def && !issued && <span className="text-sm text-slate-500">{saving ? 'Saving...' : dirty ? 'Unsaved changes, saving automatically' : savedAt ? `Draft saved at ${savedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : 'Draft: changes save automatically'}</span>}
         {woLocked && <Badge variant={wo.approval_status === 'approved' ? 'success' : 'warning'}>{wo.approval_status === 'approved' ? 'Work order approved' : 'Work order waiting for approval'}</Badge>}
