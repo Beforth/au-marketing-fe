@@ -4,6 +4,7 @@ import { DetailDrawer } from '../components/ui/DetailDrawer';
 import { Button } from '../components/ui/Button';
 import { Select } from '../components/befui/adapters';
 import { Badge } from '../components/befui/badge';
+import { Card as BefCard } from '../components/befui/card';
 import { Checkbox } from '../components/befui/checkbox';
 import { MultiCombobox } from '../components/befui/combobox';
 import { Segmented } from '../components/befui/segmented';
@@ -68,7 +69,7 @@ const MisLoader: React.FC<{ span?: number }> = ({ span = 1 }) => (
 
 /** Plain page section: a heading, a thin rule above it, no box. */
 const Section: React.FC<{ title: string; description?: string; action?: React.ReactNode; className?: string; children: React.ReactNode }> = ({ title, description, action, className = '', children }) => (
-  <section className={`pt-5 mt-6 border-t border-slate-200 ${className}`}>
+  <BefCard className={`p-5 mt-4 ${className}`}>
     <div className="flex items-start justify-between gap-3 mb-3">
       <div>
         <h3 className="text-sm font-bold text-slate-900">{title}</h3>
@@ -77,7 +78,7 @@ const Section: React.FC<{ title: string; description?: string; action?: React.Re
       {action}
     </div>
     {children}
-  </section>
+  </BefCard>
 );
 
 const Stat: React.FC<{ label: string; value: React.ReactNode; sub?: React.ReactNode; accent?: string }> = ({ label, value, sub, accent = 'text-slate-900' }) => (
@@ -643,7 +644,7 @@ const EmployeeDetail: React.FC<DetailProps> = ({ mis, year, month, span, odPlan,
       <div key={tab} className="animate-mis-fade">
         {tab === 'summary' && (
           <>
-            <div className="flex flex-wrap divide-x divide-slate-200 gap-y-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-px overflow-hidden rounded-xl border bg-border [&>div]:!px-4 [&>div]:!py-3 [&>div]:bg-card">
               <Stat label="Leads created" value={s.leads_created} />
               <Stat label="Activities" value={s.activities} sub="calls, meetings, notes" />
               <Stat label="Quotations sent" value={s.quotations_sent} sub={s.quotations_value ? formatINRShort(s.quotations_value) : undefined} />
@@ -669,15 +670,15 @@ const EmployeeDetail: React.FC<DetailProps> = ({ mis, year, month, span, odPlan,
 
             {row && (
               <Section title="Plans" description="Filed on time means before the last day of the month, 8:30 PM">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-3 text-sm">
-                  <div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                  <div className="rounded-lg border bg-slate-50 p-3">
                     <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">{span > 1 ? 'This quarter' : MONTHS[month - 1]} (this review)</div>
                     <div className="flex items-center gap-2 mb-1"><span className="w-16 text-slate-500">OD plan</span><Tick on={row.od_plan_filled} /></div>
                     <div className="flex items-center gap-2"><span className="w-16 text-slate-500">Orders</span><Tick on={row.expected_order_filled} />
                       {row.eo_total > 0 && <span className="text-xs text-slate-500">{row.eo_won} won · {row.eo_lost} lost · {row.eo_open} {past ? 'carried' : 'open'}</span>}
                     </div>
                   </div>
-                  <div>
+                  <div className="rounded-lg border bg-slate-50 p-3">
                     <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5">{MONTHS[nx.m - 1]} (next plan)</div>
                     <div className="flex items-center gap-2 mb-1"><span className="w-16 text-slate-500">OD plan</span><PlanChip status={row.next_od_status} /></div>
                     <div className="flex items-center gap-2"><span className="w-16 text-slate-500">Orders</span><PlanChip status={row.next_eo_status} /></div>
@@ -696,7 +697,7 @@ const EmployeeDetail: React.FC<DetailProps> = ({ mis, year, month, span, odPlan,
         )}
         {tab === 'plans' && span === 1 && (
           <>
-            <Section className="!mt-0 !pt-0 !border-0" title="OD plan"
+            <Section className="!mt-0" title="OD plan"
               description={odPlan ? `${s.od_days_planned} day${s.od_days_planned !== 1 ? 's' : ''} planned in ${MONTHS[month - 1]} · ${s.od_planned_visits} planned visit${s.od_planned_visits !== 1 ? 's' : ''} · ${s.od_unplanned_visits} unplanned` : 'Visit / travel / return plan for the month'}
               action={canEditOwn ? (
                 <div className="flex items-center gap-1">
@@ -737,7 +738,7 @@ const EmployeeDetail: React.FC<DetailProps> = ({ mis, year, month, span, odPlan,
         )}
 
         {tab === 'wonlost' && (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-10">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-4 items-start">
             <LeadList title="Won" description={`${s.won_count} won${s.won_value ? ` · ${formatINRShort(s.won_value)}` : ''} · ${s.won_from_plan} planned`} items={mis.won_leads} tone="won" onOpen={onOpenLead} />
             <LeadList title="Lost" description={`${s.lost_count} lost`} items={mis.lost_leads} tone="lost" onOpen={onOpenLead} />
           </div>
@@ -903,7 +904,7 @@ export const ReportsPage: React.FC = () => {
           {!teamLoaded ? (
             <MisLoader span={span} />
           ) : hasTeam ? (
-            <Section className="!mt-2" title="Team overview" description={`Click a person to open their ${span > 1 ? "quarter" : "month"}. Arrows show the change against the ${span > 1 ? "quarter" : "month"} before.`}>
+            <Section className="!mt-2 !p-0 !pt-4 !border-0 !border-t !rounded-none !shadow-none" title="Team overview" description={`Click a person to open their ${span > 1 ? "quarter" : "month"}. Arrows show the change against the ${span > 1 ? "quarter" : "month"} before.`}>
               <TeamOverview rows={scopedTeam} year={year} month={month} span={span} regionOptions={regionOptions} regionFilter={regionFilter} setRegionFilter={setRegionFilter} selectedId={panelOpen ? selectedEmployeeId : undefined} onSelect={openPerson}
                 visible={visible} search={search} setSearch={setSearch} onlyAttention={onlyAttention} setOnlyAttention={setOnlyAttention}
                 sortKey={sortKey} sortDesc={sortDesc} setSort={setSort} attentionCount={attentionCount} />

@@ -133,6 +133,7 @@ Files: `pages/SettingsPage.tsx`
 - Tables, cards, page numbers, search box, buttons, popups and side panel follow the HRMS design across the app.
 - Hand-built tables (Dashboard, Reports, Settings, DSR, Service and others) use the same table as the rest of the app.
 - MIS page uses the same switches, search box, tick box and labels as the rest of the app.
+- MIS person side panel: each block in its own card, numbers in a framed grid.
 - The set-goal popup shows the amount in Lakh/Crore, the per-quarter and per-month split, and "Use team sum" / "Clear goal" buttons.
 - Create/Edit Domain and Region pages are split into titled sections with on/off switches and a save bar that stays in view; delete and other confirm popups redesigned, and domain/region delete now names what is being deleted.
   Files also: `pages/DomainFormPage.tsx`, `pages/RegionFormPage.tsx`, `components/domains/FormParts.tsx`, `components/ui/ConfirmModal.tsx`
