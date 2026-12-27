@@ -291,7 +291,7 @@ export const RegionFormPage: React.FC = () => {
       }
     >
       
-        <form onSubmit={handleSubmit} className="mx-auto w-full max-w-3xl space-y-3">
+        <form onSubmit={handleSubmit} className="w-full space-y-3">
 <FormSection title="Region details" step={0}>
           {!isEdit && domainName && (
             <p className="text-sm text-slate-600">

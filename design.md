@@ -12,7 +12,7 @@ Last checked against code: 2026-12-27, branch `tailwind4-befui`.
 2. Build only from existing components (§6). No hand-made `<table>`, `<select>`, modal, dropdown or KPI box.
 3. Colours come from tokens (`bg-card`, `text-muted-foreground`, `text-primary`). No raw hex in pages.
 4. The page is flat cool grey; cards are white on top. No page washes, dots or patterns.
-5. Pages fill the content width, left aligned. No `max-w-* mx-auto` islands (only popups and sign-in are centred).
+5. **NEVER centre a page.** Every page, forms included, fills the full content width, left aligned, in line with the page title. No `max-w-*`, `mx-auto` or `justify-center` on a page or form wrapper. Short forms use more columns, not a narrower page. Only popups and sign-in are centred.
 6. A saved record is read-only until **Edit**. Only a new record opens editable.
 7. Words are plain and short. Sentence case ("New lead", not "INITIATE LEAD").
 8. Colour carries meaning: green good, red lost/danger, amber needs action, blue primary/info.
@@ -244,6 +244,7 @@ Printouts (quotation, work order) open in their own window with their own HTML; 
 
 ## 13. Before saying it is done
 
+- [ ] Page fills the full width: nothing centred, its left edge lines up with the page title (`grep -rn "mx-auto" pages` shows only the sign-in page).
 1. `npx tsc --noEmit`
 2. `npm run test:run`
 3. `node scripts/ui-inventory.mjs --check` — must say "nothing removed", or every listed removal is one you were

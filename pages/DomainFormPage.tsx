@@ -149,7 +149,7 @@ return (
     }
   >
     
-      <form onSubmit={handleSubmit} className="mx-auto w-full max-w-3xl space-y-3">
+      <form onSubmit={handleSubmit} className="w-full space-y-3">
 <FormSection title="Domain details" step={0}>
         <div className="grid gap-4 sm:grid-cols-2">
 <div>
