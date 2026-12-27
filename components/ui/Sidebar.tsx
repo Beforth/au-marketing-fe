@@ -395,10 +395,7 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
             </div>
           )}
 
-        </nav>
-
-        <div className="mt-auto pt-2 space-y-1 shrink-0 border-t border-border">
-          {/* Secondary links (Settings / Support): full rows, like the rest of the menu */}
+          {/* Secondary links (Settings / Support): part of the menu itself, like any other row */}
           <div className="grid gap-1 mt-0.5">
             {filteredSecondaryLinks.map((item) => (
               <NavLink
@@ -417,6 +414,9 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
             ))}
           </div>
 
+        </nav>
+
+        <div className="mt-auto pt-2 space-y-1 shrink-0 border-t border-border">
           <Popover open={accountOpen} onOpenChange={setAccountOpen}>
             <PopoverTrigger asChild>
           <button type="button" aria-label="Account menu" className={`mt-1 flex w-full items-center gap-2.5 rounded-2xl text-left outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring/40 data-[state=open]:bg-secondary ${collapsed ? 'justify-center py-1' : 'p-2 border border-border bg-muted/40'}`} title={`${userDisplayName} · ${clockLabel}`}>
