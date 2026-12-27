@@ -95,8 +95,6 @@ function coach(data: RoleDashboardSummary | undefined): string {
   return `${formatINRShort(gap)} to go, ${days} day${days === 1 ? '' : 's'} left: about ${formatINRShort(gap / days)} a day.${follow}`;
 }
 
-const TAG_COLORS = ['#2563eb', '#d97706', '#0f766e', '#7c3aed'];
-
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -154,22 +152,21 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ actions, data }) =
           <Quote />
         </div>
         {actions.length > 0 && (
-          // The quick actions hang from a line like price tags; each swings when pointed at.
-          <div className="relative flex flex-wrap gap-3 pt-5">
-            <span aria-hidden className="absolute inset-x-0 top-1 border-t-2 border-dashed border-border" />
+          // One action bar: the main action filled, the rest quiet beside it.
+          <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-border bg-background p-1.5">
             {actions.map((a, i) => (
               <Link
                 key={a.href + a.label}
                 to={a.href}
-                style={{ '--tag': TAG_COLORS[i % TAG_COLORS.length] } as React.CSSProperties}
-                className="group relative block origin-top drop-shadow-md focus-visible:outline-2 focus-visible:outline-ring motion-safe:hover:animate-bell-ring"
+                className={cn(
+                  'group inline-flex h-11 items-center gap-2.5 rounded-xl pl-2 pr-4 text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-ring',
+                  (a.primary ?? i === 0) ? 'bg-primary text-primary-foreground shadow-md shadow-primary/25 hover:bg-primary/90' : 'hover:bg-card hover:shadow-sm'
+                )}
               >
-                <span aria-hidden className="absolute -top-4 left-1/2 h-6 w-px bg-muted-foreground/50" />
-                <span className="flex min-w-24 flex-col items-center gap-1.5 bg-(--tag) px-4 pt-4 pb-3 text-white [clip-path:polygon(22%_0,78%_0,100%_24%,100%_100%,0_100%,0_24%)] transition-[filter] group-hover:brightness-110">
-                  <span aria-hidden className="h-2 w-2 rounded-full bg-card" />
+                <span className={cn('grid h-7 w-7 place-items-center rounded-lg transition-transform group-hover:scale-110', (a.primary ?? i === 0) ? 'bg-white/20' : 'bg-primary/10 text-primary')}>
                   {a.icon}
-                  <span className="whitespace-nowrap text-xs font-bold">{a.label}</span>
                 </span>
+                {a.label}
               </Link>
             ))}
           </div>

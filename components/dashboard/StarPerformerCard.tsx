@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BellRing, Star } from 'lucide-react';
+import { BellRing, Crown, Star } from 'lucide-react';
 import { Avatar } from '../ui/Avatar';
 import { resolveHrmsMediaUrl } from '../../lib/hrms-rbac';
 import { marketingAPI, StarPerformerResponse } from '../../lib/marketing-api';
@@ -11,46 +11,65 @@ const TwoToneName: React.FC<{ name: string }> = ({ name }) => {
   return <><span className="text-white">{name.slice(0, dot)}</span><span className="text-white/60">{name.slice(dot)}</span></>;
 };
 
-// Confetti around the bell: [left%, top%, colour]. Fixed spots, so it never jumps between renders.
-const CONFETTI: [number, number, string][] = [[6, 18, '#fbbf24'], [14, 70, '#34d399'], [24, 30, '#f472b6'], [38, 78, '#60a5fa'], [58, 16, '#f472b6'], [70, 72, '#fbbf24'], [82, 28, '#34d399'], [93, 62, '#60a5fa']];
+// Confetti that bursts out of the bell: [x px, y px, colour].
+const CONFETTI: [number, number, string][] = [[-90, -34, '#fbbf24'], [-70, 30, '#34d399'], [-48, -48, '#f472b6'], [-120, 6, '#60a5fa'], [-30, 44, '#fbbf24'], [20, -46, '#34d399'], [34, 34, '#f472b6'], [-104, -14, '#f472b6'], [-58, 46, '#60a5fa'], [6, 48, '#fbbf24']];
 
-const SHELL = 'relative overflow-hidden rounded-2xl bg-linear-to-br from-[#14213d] to-[#1d3a6e] text-white shadow-sm';
+const SHELL = 'relative overflow-hidden rounded-2xl bg-linear-to-r from-[#0f1c38] via-[#172b55] to-[#1f3f7a] text-white shadow-sm';
 
-/** "Star Performer of the Month" as the deal bell: a strip under the greeting. Shows no numbers, region or domain, only who it is. */
+/** "Star Performer of the Month" as the deal bell: a slim strip under the greeting. Shows no numbers, region or domain, only who it is. */
 export const StarPerformerCard: React.FC<{ data: StarPerformerResponse }> = ({ data }) => {
   const p = data.performer;
   const monthName = new Date(data.year, data.month - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-  const [rings, setRings] = useState(0); // a new key restarts the swing
+  const [rings, setRings] = useState(0); // a new key restarts the swing and the burst
 
   return (
-    <div className={`${SHELL} px-6 py-5`}>
-      {CONFETTI.map(([x, y, color], i) => (
-        <span key={i} aria-hidden className="absolute h-2.5 w-1 rounded-sm opacity-70" style={{ left: `${x}%`, top: `${y}%`, background: color, rotate: `${i * 47}deg` }} />
-      ))}
-      <div className="relative flex flex-wrap items-center justify-between gap-2">
-        <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-amber-300">
-          <Star size={13} className="fill-amber-300" /> Star performer
-        </p>
-        <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-white/80">{monthName}</span>
-      </div>
+    <div className={`${SHELL} flex min-h-28 items-center gap-5 px-6 py-4`}>
+      {/* a soft spotlight behind the winner */}
+      <span aria-hidden className="pointer-events-none absolute -left-10 top-1/2 h-64 w-64 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(251,191,36,0.28),transparent_65%)]" />
 
-      {p ? (
-        <div className="relative mt-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-center sm:text-left">
-          <button type="button" onClick={() => setRings((n) => n + 1)} title="Ring the bell" aria-label="Ring the bell" className="rounded-full p-2 hover:bg-white/10">
-            <BellRing key={rings} size={52} className="origin-top fill-amber-400 text-amber-300 motion-safe:animate-bell-ring" />
-          </button>
+      {p && (
+        <div className="relative shrink-0">
+          <Crown size={22} aria-hidden className="absolute -top-3 -left-1 z-10 -rotate-[28deg] fill-amber-300 text-amber-500" />
           <Avatar
             src={resolveHrmsMediaUrl(p.profile_picture)}
             name={p.employee_name}
-            className="h-20 w-20 rounded-full bg-linear-to-br from-amber-400 to-orange-500 text-2xl text-white ring-4 ring-amber-300/60"
+            className="h-20 w-20 rounded-full bg-linear-to-br from-amber-400 to-orange-500 text-2xl text-white ring-2 ring-amber-300 ring-offset-4 ring-offset-[#132343]"
           />
-          <div className="min-w-0">
-            <p className="max-w-full truncate text-2xl font-bold leading-tight" title={p.employee_name}><TwoToneName name={p.employee_name} /></p>
-            <p className="font-hand text-2xl leading-tight text-amber-200">rang the bell loudest this month</p>
-          </div>
         </div>
-      ) : (
-        <p className="relative mt-3 text-center font-hand text-2xl text-white/80">No star yet this month. The first win takes the spot.</p>
+      )}
+
+      <div className="relative min-w-0 flex-1">
+        <p className="inline-flex flex-wrap items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-amber-300">
+          <Star size={12} className="fill-amber-300" /> Star performer
+          <span className="font-semibold text-white/60">· {monthName}</span>
+        </p>
+        {p ? (
+          <>
+            <p className="truncate text-3xl font-extrabold leading-tight tracking-tight" title={p.employee_name}><TwoToneName name={p.employee_name} /></p>
+            <p className="font-hand text-xl leading-tight text-amber-200">rang the bell loudest this month</p>
+          </>
+        ) : (
+          <p className="font-hand text-2xl text-white/80">No star yet this month. The first win takes the spot.</p>
+        )}
+      </div>
+
+      {p && (
+        <button type="button" onClick={() => setRings((n) => n + 1)} title="Ring the bell" aria-label="Ring the bell" className="group relative mr-2 grid h-20 w-20 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-amber-300">
+          {/* sound rings */}
+          <span aria-hidden className="absolute inset-0 rounded-full border border-amber-300/20" />
+          <span aria-hidden className="absolute inset-2.5 rounded-full border border-amber-300/35" />
+          <span className="grid h-12 w-12 place-items-center rounded-full bg-linear-to-br from-amber-300 to-amber-500 text-[#172b55] shadow-lg shadow-amber-500/40 transition-transform group-hover:scale-110 group-active:scale-95">
+            <BellRing key={rings} size={24} className="origin-top motion-safe:animate-bell-ring" />
+          </span>
+          {CONFETTI.map(([x, y, color], i) => (
+            <span
+              key={`${rings}-${i}`}
+              aria-hidden
+              className="pointer-events-none absolute h-2.5 w-1 rounded-sm opacity-0 motion-safe:animate-confetti"
+              style={{ background: color, '--x': `${x}px`, '--y': `${y}px`, '--r': `${i * 77}deg` } as React.CSSProperties}
+            />
+          ))}
+        </button>
       )}
     </div>
   );
@@ -83,5 +102,5 @@ export const StarPerformerTile: React.FC = () => {
     return () => { cancelled = true; };
   }, []);
   if (data) return <StarPerformerCard data={data} />;
-  return failed ? null : <div aria-label="Loading star performer" className={`${SHELL} h-36 animate-pulse opacity-60`} />;
+  return failed ? null : <div aria-label="Loading star performer" className={`${SHELL} h-28 animate-pulse opacity-60`} />;
 };
