@@ -28,6 +28,7 @@ export const RegionHeadDashboard: React.FC<RegionHeadDashboardProps> = ({ data, 
           actions={quickActions(true)}
         />
       </Tile>
+      <StarPerformerSlot />
 
       {/* Row 2: Monthly Target with Month / Quarter / Year filters */}
       <Tile span="full" height="auto" index={3}>
@@ -47,7 +48,6 @@ export const RegionHeadDashboard: React.FC<RegionHeadDashboardProps> = ({ data, 
       <Tile span="wide" index={7}><MyTodoCard size="medium" /></Tile>
       <HalfPair index={10} height="auto" left={<LeadsByRegionCard size="medium" />} />
       <Tile span="full" height="big" index={11}><LeadBreakdownCard stages={data.by_status} sources={data.lead_source_breakdown} title="Team Leads — Stage & Source" /></Tile>
-      <StarPerformerSlot />
     </BentoGrid>
   );
 };

@@ -47,6 +47,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ data, 
           actions={quickActions(true)}
         />
       </Tile>
+      <StarPerformerSlot />
 
       {/* Row 2: Monthly Target with Month / Quarter / Year filters */}
       <Tile span="full" height="auto" index={3}>
@@ -82,7 +83,6 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ data, 
       <HalfPair index={10} left={<MyTodoCard size="medium" />} />
 
       <Tile span="full" height="big" index={12}><LeadBreakdownCard stages={data.by_status} sources={data.lead_source_breakdown} title="Lead Breakdown" /></Tile>
-      <StarPerformerSlot />
     </BentoGrid>
   );
 };

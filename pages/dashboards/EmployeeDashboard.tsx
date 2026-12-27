@@ -26,6 +26,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ data, onRe
           actions={quickActions(false)}
         />
       </Tile>
+      <StarPerformerSlot />
 
       {/* Row 2: Monthly Target with Month / Quarter / Year filters */}
       <Tile span="full" height="auto" index={3}>
@@ -45,7 +46,6 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ data, onRe
       <Tile span="wide" index={7}><MyTodoCard size="medium" /></Tile>
 
       <HalfPair index={10} left={<PipelineStagesCard data={data.by_status} title="My Leads by Stage" />} />
-      <StarPerformerSlot />
     </BentoGrid>
   );
 };

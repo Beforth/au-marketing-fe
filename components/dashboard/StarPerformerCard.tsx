@@ -16,7 +16,7 @@ const CONFETTI: [number, number, string][] = [[6, 18, '#fbbf24'], [14, 70, '#34d
 
 const SHELL = 'relative overflow-hidden rounded-2xl bg-linear-to-br from-[#14213d] to-[#1d3a6e] text-white shadow-sm';
 
-/** "Star Performer of the Month" as the deal bell: a strip at the foot of the dashboard. Shows no numbers, region or domain, only who it is. */
+/** "Star Performer of the Month" as the deal bell: a strip under the greeting. Shows no numbers, region or domain, only who it is. */
 export const StarPerformerCard: React.FC<{ data: StarPerformerResponse }> = ({ data }) => {
   const p = data.performer;
   const monthName = new Date(data.year, data.month - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
