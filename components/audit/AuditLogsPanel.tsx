@@ -316,7 +316,7 @@ export const AuditLogsPanel: React.FC = () => {
           {loading && page === 1 ? 'Loading…'
             : debouncedSearch ? <><span className="font-semibold text-slate-800">{total}</span> {total === 1 ? 'result' : 'results'} for “{debouncedSearch}”</>
               : <>Showing <span className="font-semibold text-slate-800">{logs.length}</span> of <span className="font-semibold text-slate-800">{total}</span> entries</>}
-          <span className="text-slate-600"> · press <kbd className="rounded-sm border border-slate-300 bg-slate-50 px-1 font-mono text-[11px]">/</kbd> to search</span>
+          <span className="text-slate-600"> · press <kbd className="font-mono rounded-sm border border-slate-300 bg-slate-50 px-1 font-mono text-[11px]">/</kbd> to search</span>
         </p>
         <div className="flex items-center gap-1.5">
           <BefButton variant="ghost" size="sm" disabled={loading} onClick={refresh}>

@@ -69,6 +69,7 @@
 --shadow-xs: var(--elev-1); --shadow-sm: var(--elev-1); --shadow-md: var(--elev-2); --shadow-lg: var(--elev-3); --shadow-xl: var(--elev-3);
 --font-sans: 'Outfit', sans-serif;
 --font-hand: 'Caveat', cursive;
+--font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /* Tailwind 4 changed a few defaults. These rules keep the Tailwind 3 look the app was built with. */

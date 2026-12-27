@@ -145,7 +145,7 @@ export const Navbar: React.FC<{ onToggleMenu?: () => void }> = ({ onToggleMenu }
         <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search" className="flex h-9 w-full items-center gap-2 rounded-bf-md border border-bf-input bg-bf-background px-3 text-sm text-bf-muted-foreground outline-none transition-colors hover:border-bf-muted-foreground/40 focus-visible:ring-3 focus-visible:ring-bf-ring/15">
           <Search size={16} className="shrink-0" />
           <span className="min-w-0 flex-1 truncate text-left">Search leads, contacts, orders, pages…</span>
-          <kbd className="shrink-0 rounded-bf-sm border bg-bf-muted px-1.5 text-[11px] font-semibold">⌘K</kbd>
+          <kbd className="shrink-0 rounded-bf-sm border bg-bf-muted px-1.5 font-mono text-[11px] font-semibold">⌘K</kbd>
         </button>
         <CommandDialog open={searchOpen} onOpenChange={(o) => { setSearchOpen(o); if (!o) setGlobalSearch(''); }} label="Search" shouldFilter={false}>
           <CommandInput placeholder="Search leads, contacts, orders, pages…" value={globalSearch} onValueChange={setGlobalSearch} />

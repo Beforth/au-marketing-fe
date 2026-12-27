@@ -1532,7 +1532,7 @@ export const DomainsPage: React.FC = () => {
                             <div className="flex min-w-0 flex-wrap items-center gap-2">
                               <MapPin size={16} className="text-emerald-600 shrink-0" />
                               <span className="font-medium text-slate-800">{region.name}</span>
-                              {region.code && <Badge variant="outline" className="text-xs">{region.code}</Badge>}
+                              {region.code && <Badge variant="outline" className="font-mono text-xs">{region.code}</Badge>}
                               <span className="text-slate-400 mx-1">·</span>
                               <span className="text-sm text-slate-600">Head:</span>
                               <span className="text-sm font-medium text-slate-800">{getRegionHeadDisplayName(region)}</span>
@@ -1636,7 +1636,7 @@ export const DomainsPage: React.FC = () => {
                           <div className="flex min-w-0 flex-wrap items-center gap-2">
                             <Globe size={18} className="text-blue-600 shrink-0" />
                             <span className="text-lg font-bold text-slate-900 tracking-tight">{domain.name}</span>
-                            {domain.code && <Badge variant="outline" className="text-xs">{domain.code}</Badge>}
+                            {domain.code && <Badge variant="outline" className="font-mono text-xs">{domain.code}</Badge>}
                             <span className="text-slate-400 mx-1">·</span>
                             <span className="text-sm text-slate-600">Head:</span>
                             <span className="text-sm font-medium text-slate-800">{getDomainHeadDisplayName(domain)}</span>

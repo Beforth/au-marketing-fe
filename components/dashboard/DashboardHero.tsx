@@ -256,7 +256,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ actions, data }) =
     <div className="@container relative h-full flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-border bg-card px-6 py-5 text-foreground shadow-sm">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-4xl sm:text-5xl font-bold tracking-tight min-h-[3rem]" aria-label={greeting}>
+          <h1 className="font-hand text-5xl sm:text-6xl font-bold min-h-[3rem]" aria-label={greeting}>
             <span aria-hidden>{typed}</span>
             <span aria-hidden className="dash-caret ml-0.5 inline-block w-[2px] h-[0.85em] translate-y-[0.1em] bg-primary" />
           </h1>

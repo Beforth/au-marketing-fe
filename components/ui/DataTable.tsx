@@ -166,7 +166,7 @@ export function DataTable<T>({
                   <div className="w-9 h-9 rounded-lg bg-slate-50 flex items-center justify-center border border-slate-200/50">
                     <Database size={15} className="text-slate-400" />
                   </div>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <p className="font-hand text-xl text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     No data found
                   </p>
                 </div>

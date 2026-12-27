@@ -2186,7 +2186,7 @@ export const LeadFormPage: React.FC = () => {
           <div className="p-3">
           <h3 className="sr-only">Lead details</h3>
           <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3">
-            <Fact label="Lead No."><span className="tabular-nums">{formData.series?.trim() || '—'}</span></Fact>
+            <Fact label="Lead No."><span className="font-mono tabular-nums">{formData.series?.trim() || '—'}</span></Fact>
             <Fact label="Quote No.">
               <span className="font-mono tabular-nums">{currentLead?.quote_number?.trim() || '—'}</span>
               {!viewMode && canEdit && isValidId && (
