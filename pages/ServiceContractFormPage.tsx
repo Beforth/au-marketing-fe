@@ -1150,7 +1150,7 @@ export const ServiceContractFormPage: React.FC = () => {
 
           {/* Coverage lines */}
           <div className={`space-y-5 ${formDivider}`}>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-6 pb-3 [&>button]:shrink-0 [&>div]:mb-0 [&>div]:min-w-0">
               <SectionTitle n={3} description={<>e.g. spare parts included; compressor, PLC, HMI, sensors chargeable — unless agreed otherwise for this customer.</>}>What's included &amp; what's chargeable</SectionTitle>
               <Button type="button" variant="outline" size="sm" leftIcon={<Plus size={14} />} onClick={() => setItems((p) => [...p, emptyItem()])}>
                 Add line
@@ -1204,7 +1204,7 @@ export const ServiceContractFormPage: React.FC = () => {
 
           {/* Customer part names (per contract) */}
           <div className={`space-y-5 ${formDivider}`}>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-6 pb-3 [&>button]:shrink-0 [&>div]:mb-0 [&>div]:min-w-0">
               <SectionTitle n={4} description={<>If this customer calls a part by a different name, add it here. Work orders under this contract will then show the customer's name next to ours. Applies to this contract only.</>}>Customer's part names</SectionTitle>
               <Button type="button" variant="outline" size="sm" leftIcon={<Plus size={14} />} onClick={() => setAliases((p) => [...p, emptyAlias()])}>
                 Add name
