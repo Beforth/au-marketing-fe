@@ -4,7 +4,7 @@
  * 3) Work orders: AP / APEQ, each with jobs (one per equipment, own job number from the numbering series).
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, ChevronRight, Download, FileText, Lock, Plus, Send, Settings2, Trash2, Undo2, Upload } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Download, FileText, Lock, Plus, Send, Settings2, Trash2, Undo2, Upload, Info } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card } from '../ui/Card';
 import { ConfirmModal } from '../ui/ConfirmModal';
@@ -13,7 +13,7 @@ import { DatePicker, Input, Select } from '../befui/adapters';
 import { Field } from '../befui/label';
 import { Segmented, YES_NO } from '../befui/segmented';
 import { Checkbox } from '../befui/checkbox';
-import { Alert } from '../befui/alert';
+import { Tooltip } from '../../UI/Tooltip';
 import { Button as BefButton } from '../befui/button';
 import { Badge as BefBadge } from '../befui/badge';
 import { Textarea } from '../befui/input';
@@ -206,7 +206,7 @@ const WorkOrderBlock: React.FC<{ wo: OrderSetupWorkOrder; setup: OrderSetup; can
           )}
         </div>
         <BefBadge variant={wo.jobs.length === 0 ? 'default' : saved === wo.jobs.length ? 'success' : 'warning'}>{wo.jobs.length === 0 ? 'No jobs yet' : `${saved} of ${wo.jobs.length} job${wo.jobs.length === 1 ? '' : 's'} saved (${pct}%)`}</BefBadge>
-        {canDeleteHere && <BefButton variant="ghost" size="xs" className="text-rose-600" title="Delete this work order" aria-label="Delete this work order" onClick={() => setAskDelete({})}><Trash2 /></BefButton>}
+        {canDeleteHere && <Tooltip content="Delete this work order"><BefButton variant="ghost" size="xs" className="text-rose-600" aria-label="Delete this work order" onClick={() => setAskDelete({})}><Trash2 /></BefButton></Tooltip>}
       </div>
       {wo.delivery_date ? null : (
         <div className="grid gap-2 border-b border-bf-border bg-amber-50/60 px-4 py-3">
@@ -236,19 +236,18 @@ const WorkOrderBlock: React.FC<{ wo: OrderSetupWorkOrder; setup: OrderSetup; can
                     {filled ? 'Open' : started ? 'Continue' : 'Fill details'} <ChevronRight size={16} />
                   </span>
                 </Link>
-                {canDeleteHere && <BefButton variant="ghost" size="xs" className="mr-3 text-rose-600" title={`Delete job ${j.job_number}`} aria-label={`Delete job ${j.job_number}`} onClick={() => setAskDelete({ job: j })}><Trash2 /></BefButton>}
+                {canDeleteHere && <Tooltip content={`Delete job ${j.job_number}`}><BefButton variant="ghost" size="xs" className="mr-3 text-rose-600" aria-label={`Delete job ${j.job_number}`} onClick={() => setAskDelete({ job: j })}><Trash2 /></BefButton></Tooltip>}
               </li>
             );
           })}
         </ul>
       ) : (
-        <div className="px-4 py-3">
-          <Alert title="No equipment yet">
-            {canEdit && wo.approval_status !== 'pending' && wo.approval_status !== 'approved'
-              ? 'Step 1: pick the equipment in the box below. Step 2: click Add job.'
-              : 'Nothing has been added to this work order.'}
-          </Alert>
-        </div>
+        <p className="flex items-center gap-1.5 px-4 py-3 text-sm text-slate-600">
+          No equipment yet
+          <Tooltip content={canEdit && wo.approval_status !== 'pending' && wo.approval_status !== 'approved' ? 'Pick the equipment in the box below, then click Add job.' : 'Nothing has been added to this work order.'}>
+            <button type="button" aria-label="How to add equipment" className="grid place-items-center text-slate-400 hover:text-blue-600"><Info size={15} /></button>
+          </Tooltip>
+        </p>
       )}
       {wo.jobs.length > 0 && wo.options_needed && (() => {
         const ready = saved === wo.jobs.length; // opens once every job is saved
