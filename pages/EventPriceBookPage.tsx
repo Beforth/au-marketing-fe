@@ -160,8 +160,8 @@ export const EventPriceBookPage: React.FC = () => {
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
-          <Segmented<PriceBookKind> options={KINDS} value={kind} onValueChange={(k) => { setKind(k); setSearch(''); }} />
           <SearchInput placeholder={hotel ? 'Search hotel, city or note...' : 'Search gift or note...'} value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} containerClassName="max-w-sm shadow-none" />
+          <Segmented<PriceBookKind> options={KINDS} value={kind} onValueChange={(k) => { setKind(k); setSearch(''); }} />
         </div>
         <Card noPadding className="overflow-hidden">
           {!loading && !shown.length ? (

@@ -277,17 +277,17 @@ export const EventsListPage: React.FC = () => {
     >
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+          <SearchInput placeholder="Search events..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} containerClassName="max-w-xs shadow-none" />
+          <Select aria-label="Financial year" containerClassName="w-40" searchable={false} clearable={false} placeholder="All years" value={year}
+            options={[{ value: '', label: 'All years' }, ...years.map((y) => ({ value: String(y), label: `FY ${y}` }))]}
+            onChange={(v) => { setYear(String(v ?? '')); setSelected([]); setPage(1); }} />
+          </div>
           <Segmented<EventType>
             options={TYPE_OPTIONS}
             value={eventType}
             onValueChange={(val) => { setEventType(val); setYear(''); setSelected([]); setPage(1); }}
           />
-          <div className="flex items-center gap-2">
-          <Select aria-label="Financial year" containerClassName="w-40" searchable={false} clearable={false} placeholder="All years" value={year}
-            options={[{ value: '', label: 'All years' }, ...years.map((y) => ({ value: String(y), label: `FY ${y}` }))]}
-            onChange={(v) => { setYear(String(v ?? '')); setSelected([]); setPage(1); }} />
-          <SearchInput placeholder="Search events..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} containerClassName="max-w-xs shadow-none" />
-          </div>
         </div>
 
         {canMakeBudgetReport && filtered.length > 0 && (
