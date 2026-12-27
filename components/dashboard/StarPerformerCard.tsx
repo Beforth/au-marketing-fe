@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BellRing, Crown, Star } from 'lucide-react';
+import { Crown, Star, Trophy } from 'lucide-react';
 import { Avatar } from '../ui/Avatar';
 import { resolveHrmsMediaUrl } from '../../lib/hrms-rbac';
 import { marketingAPI, StarPerformerResponse } from '../../lib/marketing-api';
@@ -11,16 +11,12 @@ const TwoToneName: React.FC<{ name: string }> = ({ name }) => {
   return <><span className="text-white">{name.slice(0, dot)}</span><span className="text-white/60">{name.slice(dot)}</span></>;
 };
 
-// Confetti that bursts out of the bell: [x px, y px, colour].
-const CONFETTI: [number, number, string][] = [[-90, -34, '#fbbf24'], [-70, 30, '#34d399'], [-48, -48, '#f472b6'], [-120, 6, '#60a5fa'], [-30, 44, '#fbbf24'], [20, -46, '#34d399'], [34, 34, '#f472b6'], [-104, -14, '#f472b6'], [-58, 46, '#60a5fa'], [6, 48, '#fbbf24']];
-
 const SHELL = 'relative overflow-hidden rounded-2xl bg-linear-to-r from-[#0f1c38] via-[#172b55] to-[#1f3f7a] text-white shadow-sm';
 
-/** "Star Performer of the Month" as the deal bell: a slim strip under the greeting. Shows no numbers, region or domain, only who it is. */
+/** "Star Performer of the Month": a slim strip under the greeting. Shows no numbers, region or domain, only who it is. */
 export const StarPerformerCard: React.FC<{ data: StarPerformerResponse }> = ({ data }) => {
   const p = data.performer;
   const monthName = new Date(data.year, data.month - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-  const [rings, setRings] = useState(0); // a new key restarts the swing and the burst
 
   return (
     <div className={`${SHELL} flex min-h-28 items-center gap-5 px-6 py-4`}>
@@ -46,7 +42,7 @@ export const StarPerformerCard: React.FC<{ data: StarPerformerResponse }> = ({ d
         {p ? (
           <>
             <p className="truncate text-3xl font-extrabold leading-tight tracking-tight" title={p.employee_name}><TwoToneName name={p.employee_name} /></p>
-            <p className="font-hand text-xl leading-tight text-amber-200">rang the bell loudest this month</p>
+            <p className="font-hand text-xl leading-tight text-amber-200">Closed the most business this month</p>
           </>
         ) : (
           <p className="font-hand text-2xl text-white/80">No star yet this month. The first win takes the spot.</p>
@@ -54,22 +50,13 @@ export const StarPerformerCard: React.FC<{ data: StarPerformerResponse }> = ({ d
       </div>
 
       {p && (
-        <button type="button" onClick={() => setRings((n) => n + 1)} title="Ring the bell" aria-label="Ring the bell" className="group relative mr-2 grid h-20 w-20 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-amber-300">
-          {/* sound rings */}
-          <span aria-hidden className="absolute inset-0 rounded-full border border-amber-300/20" />
-          <span aria-hidden className="absolute inset-2.5 rounded-full border border-amber-300/35" />
-          <span className="grid h-12 w-12 place-items-center rounded-full bg-linear-to-br from-amber-300 to-amber-500 text-[#172b55] shadow-lg shadow-amber-500/40 transition-transform group-hover:scale-110 group-active:scale-95">
-            <BellRing key={rings} size={24} className="origin-top motion-safe:animate-bell-ring" />
+        <div aria-hidden className="relative mr-2 hidden shrink-0 items-center gap-3 sm:flex">
+          <span className="text-right leading-none">
+            <span className="block text-4xl font-extrabold text-amber-300">#1</span>
+            <span className="mt-1 block text-[10px] font-semibold uppercase tracking-[0.2em] text-white/60">this month</span>
           </span>
-          {CONFETTI.map(([x, y, color], i) => (
-            <span
-              key={`${rings}-${i}`}
-              aria-hidden
-              className="pointer-events-none absolute h-2.5 w-1 rounded-sm opacity-0 motion-safe:animate-confetti"
-              style={{ background: color, '--x': `${x}px`, '--y': `${y}px`, '--r': `${i * 77}deg` } as React.CSSProperties}
-            />
-          ))}
-        </button>
+          <Trophy size={56} strokeWidth={1.5} className="text-amber-300" />
+        </div>
       )}
     </div>
   );

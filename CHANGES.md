@@ -105,7 +105,7 @@ Files: `pages/SettingsPage.tsx`
 ## Dashboard Star Performer
 
 ### Rev 11 — 2026-12-27 (v1.6.1) — [Revision]
-- Star performer is now a "deal bell" strip under the greeting banner of every role dashboard (bell that rings and throws confetti when clicked; still no numbers).
+- Star performer is now a slim dark-blue strip under the greeting banner of every role dashboard (photo with crown, "#1 this month" and a trophy; still no numbers).
 - It appears at once: outline while loading, and this month's winner is remembered in the browser.
 - Greeting banner is full width and larger, with a live pipeline by stage, a "what the month needs" line and rotating motivation lines. The hot/open lead counts, date line, role preview and Refresh were removed from it.
 - The banner's quick actions are one action bar with New Lead highlighted.
