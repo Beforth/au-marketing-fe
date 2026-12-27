@@ -14,12 +14,11 @@ import { SearchInput } from '../components/ui/SearchInput';
 import { leadMatchesSearch } from '../lib/lead-search';
 import { Select } from '../components/ui/Select';
 import { DatePicker } from '../components/ui/DatePicker';
-import { Popover as BefPopover, PopoverContent as BefPopoverContent, PopoverTrigger as BefPopoverTrigger } from '../components/befui/popover';
-import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '../components/befui/command';
 import { MultiCombobox } from '../components/ui/MultiCombobox';
 import { SegmentToggle } from '../components/ui/SegmentToggle';
+import { EmployeeFilter, filterChip } from '../components/ui/ListFilters';
 import { Popover, PopoverTrigger, PopoverContent } from '../components/ui/popover';
-import { Search, UserPlus, Filter, Edit, Trash2, Eye, X, LayoutGrid, Settings2, Plus, Trophy, XCircle, Calendar, User, ChevronLeft, ChevronRight, Upload, Hash, Phone, Mail, Building2, SlidersHorizontal, EllipsisVertical, Check } from 'lucide-react';
+import { Search, UserPlus, Filter, Edit, Trash2, Eye, X, LayoutGrid, Settings2, Plus, Trophy, XCircle, Calendar, User, ChevronLeft, ChevronRight, Upload, Hash, Phone, Mail, Building2, SlidersHorizontal, EllipsisVertical } from 'lucide-react';
 import { useApp } from '../App';
 import { Tooltip } from '../UI/Tooltip';
 import { useAppSelector } from '../store/hooks';
@@ -78,12 +77,6 @@ function combineDateWithCurrentTime(dateStr: string): string {
   return new Date(y, m - 1, d, now.getHours(), now.getMinutes(), now.getSeconds()).toISOString();
 }
 
-
-/** On/off filter pill in the bar above the board: filled blue when on. */
-const filterChip = (on: boolean) =>
-  `inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold border transition-all hover:-translate-y-0.5 active:translate-y-0 ${
-    on ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:text-blue-700'
-  }`;
 
 export const LeadsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -272,7 +265,6 @@ export const LeadsPage: React.FC = () => {
   const [selectedRegionIds, setSelectedRegionIds] = useRestorableState<number[]>('leads:selectedRegionIds', []);
   const [createdByMeOnly, setCreatedByMeOnly] = useRestorableState('leads:createdByMeOnly', false);
   const [includeWonLost, setIncludeWonLost] = useRestorableState('leads:includeWonLost', false);
-  const [showEmployeeFilterPopover, setShowEmployeeFilterPopover] = useState(false);
   const hasActiveFilters = selectedRegionIds.length > 0 || selectedAssignedToIds.length > 0 || createdByMeOnly || includeWonLost || dateRangePreset !== 'all';
   const clearAllFilters = () => {
     setSelectedRegionIds([]);
@@ -1405,47 +1397,7 @@ export const LeadsPage: React.FC = () => {
                       );
                     })}
                   </div>
-                  <BefPopover open={showEmployeeFilterPopover} onOpenChange={setShowEmployeeFilterPopover}>
-                    <Tooltip content="Filter by employee">
-                      <BefPopoverTrigger asChild>
-                        <button
-                          type="button"
-                          aria-label="Filter by employee"
-                          className="w-8 h-8 rounded-full border border-dashed border-slate-300 text-slate-400 hover:border-blue-400 hover:text-blue-600 data-[state=open]:border-blue-600 data-[state=open]:text-blue-600 flex items-center justify-center transition-all bg-white hover:shadow-xs"
-                        >
-                          <Plus size={13} strokeWidth={2.5} className="transition-transform [[data-state=open]>&]:rotate-45" />
-                        </button>
-                      </BefPopoverTrigger>
-                    </Tooltip>
-                    <BefPopoverContent align="start" className="w-72 p-0">
-                      <Command>
-                        <CommandInput placeholder="Filter by assigned employee" />
-                        <CommandList className="max-h-72">
-                          <CommandEmpty>No matches found</CommandEmpty>
-                          {reportScope.employees.map((emp) => {
-                            const checked = selectedAssignedToIds.includes(emp.id);
-                            return (
-                              <CommandItem
-                                key={emp.id}
-                                value={`${emp.name} ${emp.id}`}
-                                onSelect={() => setSelectedAssignedToIds((prev) => (prev.includes(emp.id) ? prev.filter((id) => id !== emp.id) : [...prev, emp.id]))}
-                              >
-                                <span className={`grid size-7 shrink-0 place-items-center rounded-full text-[10px] font-bold ${checked ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
-                                  {getInitials(emp.name)}
-                                </span>
-                                <span className="min-w-0 flex-1 truncate">{emp.name}</span>
-                                <Check size={15} className={checked ? 'text-blue-600' : 'opacity-0'} />
-                              </CommandItem>
-                            );
-                          })}
-                        </CommandList>
-                      </Command>
-                      <div className="flex items-center justify-between border-t border-slate-100 px-3 py-2">
-                        <span className="text-xs tabular-nums text-slate-500">{selectedAssignedToIds.length} selected</span>
-                        <Button variant="outline" size="sm" disabled={selectedAssignedToIds.length === 0} onClick={() => setSelectedAssignedToIds([])}>Clear</Button>
-                      </div>
-                    </BefPopoverContent>
-                  </BefPopover>
+                  <EmployeeFilter employees={reportScope.employees} selected={selectedAssignedToIds} onChange={setSelectedAssignedToIds} />
                 </>
               )}
             </div>
