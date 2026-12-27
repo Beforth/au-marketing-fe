@@ -32,7 +32,7 @@ const COPY_SKIP = ['equipment_no', 'delivery_date', 'filled']; // job-specific, 
 export const Block: React.FC<{ title: string; hint?: string; children: React.ReactNode }> = ({ title, hint, children }) => {
   const [, n, name] = /^(\d+)\.\s*(.*)$/.exec(title) ?? [];
   return (
-    <fieldset className="pt-8 first:pt-0">
+    <fieldset className="relative mt-8 border-t-2 border-slate-200 pt-8 first:mt-0 first:border-t-0 first:pt-0 before:absolute before:-top-0.5 before:left-0 before:h-0.5 before:w-40 before:bg-[linear-gradient(to_right,var(--color-bf-primary)_0,var(--color-bf-primary)_50%,transparent_100%)] before:content-[''] first:before:hidden">
       <legend className="sr-only">{title}</legend>
       {n ? <SectionTitle n={Number(n)} description={hint}>{name}</SectionTitle> : (
         <div className="mb-4"><h3 className="text-xl font-bold tracking-tight text-bf-foreground">{title}</h3>{hint && <p className="text-[15px] text-slate-600">{hint}</p>}</div>
@@ -267,7 +267,7 @@ export const OrderJobPage: React.FC = () => {
       description={`Work order ${wo.wo_number}. ${issued ? `Saved as ${revLabel(job.revision!)}. Click Edit to make a new revision.` : 'Fill the details once; the work order is prepared from them.'}`}
       breadcrumbs={[{ label: 'Orders', href: '/orders' }, { label: order.series || `Order #${order.id}`, href: back }, { label: job.job_number }]}
     >
-      <Card className="p-6">
+      <Card>
       <div>
         {needsOptions && issued && (
           <Alert variant="warning" title="Options and packaging is not filled yet" className="mb-6 max-w-3xl">
@@ -279,7 +279,8 @@ export const OrderJobPage: React.FC = () => {
             ) : 'It is the last step, after every job of this work order is saved. Printing opens after it.'}
           </Alert>
         )}
-        <div className="mb-5 grid gap-x-6 gap-y-4 md:grid-cols-2">
+            <Block title="1. Job">
+        <div className="grid gap-x-6 gap-y-4 md:col-span-2 md:grid-cols-2">
           <Select
             label="Work order format" value={format ? String(format.id) : ''} disabled={ro || formatOptions.length === 0}
             onChange={(v) => v && chooseFormat(Number(v))} options={formatOptions} placeholder={formatOptions.length ? 'Pick the format' : 'No formats yet'} clearable={false}
@@ -297,14 +298,22 @@ export const OrderJobPage: React.FC = () => {
         </div>
 
         {def && prog && (
-          <div className="mb-8">
+          <div className="md:col-span-2">
             <div className="mb-1.5 flex items-center justify-between text-[13px]"><span className="font-medium text-bf-foreground">{prog.percent}% filled</span><span className="text-bf-muted-foreground">{prog.total === 0 ? 'No required lines' : `${prog.done} of ${prog.total} required lines`}</span></div>
             <div className="h-1 overflow-hidden rounded-full bg-bf-secondary"><div className="h-full rounded-full bg-bf-primary transition-all duration-500" style={{ width: `${prog.percent}%` }} /></div>
           </div>
         )}
+              {def && (
+              <dl className="grid gap-4 sm:grid-cols-3 md:col-span-2">
+                {[['Job number (equipment no.)', String(spec.equipment_no || job.job_number)], ['Delivery date (from the work order)', fmtDate(wo.delivery_date)], ['FAT (from the work order)', wo.fat || 'Not set']].map(([k, v]) => (
+                  <div key={k} className="min-w-0"><dt className="text-[13px] text-bf-muted-foreground">{k}</dt><dd className="mt-1 text-sm font-semibold text-bf-foreground">{v}</dd></div>
+                ))}
+              </dl>
+              )}
+            </Block>
 
         {!def ? (
-          <Alert variant="warning">
+          <Alert variant="warning" className="mt-6">
             {formatOptions.length === 0
               ? 'No work order formats exist yet. An admin can add them in Settings, under Work order formats.'
               : fitting.length === 0
@@ -313,13 +322,6 @@ export const OrderJobPage: React.FC = () => {
           </Alert>
         ) : (
           <>
-            <Block title="1. Job">
-              <dl className="grid gap-4 sm:grid-cols-3 md:col-span-2">
-                {[['Job number (equipment no.)', String(spec.equipment_no || job.job_number)], ['Delivery date (from the work order)', fmtDate(wo.delivery_date)], ['FAT (from the work order)', wo.fat || 'Not set']].map(([k, v]) => (
-                  <div key={k} className="min-w-0"><dt className="text-[13px] text-bf-muted-foreground">{k}</dt><dd className="mt-1 text-sm font-semibold text-bf-foreground">{v}</dd></div>
-                ))}
-              </dl>
-            </Block>
 
             {jobSections(def).map((sec, i) => {
               const locked = lockedKeys(def, spec);
@@ -355,7 +357,7 @@ export const OrderJobPage: React.FC = () => {
         )}
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-bf-border pt-5">
+      <div className="mt-8 flex flex-wrap items-center gap-3 border-t-2 border-slate-200 pt-5">
         {def && (missing.length > 0 ? <Badge variant="warning">Still to fill: {missing.join(', ')}</Badge> : <Badge variant="success">All details filled</Badge>)}
         {canFill && def && !issued && <span className="text-sm text-slate-500">{saving ? 'Saving...' : dirty ? 'Unsaved changes, saving automatically' : savedAt ? `Draft saved at ${savedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : 'Draft: changes save automatically'}</span>}
         {woLocked && <Badge variant={wo.approval_status === 'approved' ? 'success' : 'warning'}>{wo.approval_status === 'approved' ? 'Work order approved' : 'Work order waiting for approval'}</Badge>}
