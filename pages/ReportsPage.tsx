@@ -428,7 +428,7 @@ const TeamOverview: React.FC<{
   const groups = grouped ? regions.map((g) => [g, shown.filter((r) => (r.region_name || 'No region') === g)] as const) : ([['', shown]] as const);
   const cols = cur ? 10 : 9;
 
-  const th = 'sticky top-0 z-10 bg-white text-left whitespace-nowrap';
+  const th = 'sticky top-0 z-10 bg-slate-50 shadow-[inset_0_-1px_0_var(--color-border)] text-left whitespace-nowrap';
   const Th: React.FC<{ k: SortKey; children: React.ReactNode }> = ({ k, children }) => (
     <TableHead className={`${th} cursor-pointer select-none hover:text-slate-800 ${sortKey === k ? '!text-slate-900' : ''}`} onClick={() => setSort(k)}>
       {children}{sortKey === k && (sortDesc ? <ArrowDown size={10} className="inline ml-1" /> : <ArrowUp size={10} className="inline ml-1" />)}
@@ -450,7 +450,7 @@ const TeamOverview: React.FC<{
   return (
     <div>
       {/* Team totals with change vs the period before */}
-      <div className="flex flex-wrap divide-x divide-slate-200 gap-y-3 mb-5">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-px overflow-hidden rounded-xl border bg-border mb-4 [&>div]:!px-4 [&>div]:!py-3 [&>div]:bg-card">
         <Stat label="Won value" accent="text-emerald-600"
           value={<>{formatINRShort(sum((r) => r.won_value))}<Delta money cur={Math.round(sum((r) => r.won_value))} prev={Math.round(sum((r) => r.prev_won_value))} /></>}
           sub={targetTotal > 0 ? `${Math.round((sum((r) => r.won_value) / targetTotal) * 100)}% of ${formatINRShort(targetTotal)} target` : undefined} />
@@ -476,8 +476,8 @@ const TeamOverview: React.FC<{
         <Button size="sm" variant="outline" leftIcon={<Download size={14} />} onClick={exportRows} disabled={visible.length === 0}>Download Excel</Button>
       </div>
 
-      <div className="overflow-auto max-h-[65vh]">
-        <Table>
+      <div className="overflow-hidden rounded-xl border">
+        <Table wrapperClassName="max-h-[65vh] overflow-auto">
           <TableHeader>
             <TableRow>
               <Th k="name">Employee</Th>
@@ -500,7 +500,7 @@ const TeamOverview: React.FC<{
                 )}
                 {list.map((r) => {
                   const flags = attentionFlags(r, year, month, span);
-                  const cell = '';
+                  const cell = 'py-2';
                   const num = (n: number, red?: boolean) => <span className={n === 0 ? 'text-slate-300' : red ? 'text-rose-600' : 'text-slate-900'}>{n}</span>;
                   return (
                     <TableRow key={r.employee_id} onClick={() => onSelect(r.employee_id)}
