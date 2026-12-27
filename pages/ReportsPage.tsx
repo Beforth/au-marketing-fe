@@ -2,10 +2,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom';
 import { DetailDrawer } from '../components/ui/DetailDrawer';
 import { Button } from '../components/ui/Button';
-import { Select } from '../components/ui/Select';
+import { Select } from '../components/befui/adapters';
+import { Badge } from '../components/befui/badge';
+import { Checkbox } from '../components/befui/checkbox';
+import { MultiCombobox } from '../components/befui/combobox';
+import { Segmented } from '../components/befui/segmented';
+import { Spinner as BefSpinner } from '../components/befui/spinner';
+import { SearchInput } from '../components/ui/SearchInput';
 import { CyclingLoader } from '../components/ui/CyclingLoader';
-import { SegmentToggle } from '../components/ui/SegmentToggle';
-import { MultiCombobox } from '../components/ui/MultiCombobox';
 import { CustomTooltip } from '../components/ui/ChartsSection';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip as ChartTooltip, XAxis, YAxis } from 'recharts';
 import { PageLayout } from '../components/layout/PageLayout';
@@ -34,7 +38,6 @@ import {
   Users,
   X,
   Download,
-  Search,
   ArrowUp,
   ArrowDown,
 } from 'lucide-react';
@@ -46,15 +49,15 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const keyOf = (y: number, m: number, d: number) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 
-const ENTRY_STYLE: Record<string, { label: string; cls: string }> = {
-  visit: { label: 'Visit', cls: 'bg-blue-100 text-blue-700' },
-  travel: { label: 'Travel', cls: 'bg-amber-100 text-amber-700' },
-  return_home: { label: 'Return', cls: 'bg-slate-200 text-slate-600' },
+const ENTRY_STYLE: Record<string, { label: string; cls: string; tone: 'info' | 'warning' | 'default' }> = {
+  visit: { label: 'Visit', cls: 'bg-blue-100 text-blue-700', tone: 'info' },
+  travel: { label: 'Travel', cls: 'bg-amber-100 text-amber-700', tone: 'warning' },
+  return_home: { label: 'Return', cls: 'bg-slate-200 text-slate-600', tone: 'default' },
 };
 
 const Spinner: React.FC<{ label: string }> = ({ label }) => (
   <div className="py-10 text-center">
-    <div className="inline-block animate-spin rounded-full h-7 w-7 border-b-2 border-blue-600" />
+    <BefSpinner className="size-7 text-blue-600" />
     <p className="mt-3 text-slate-500 text-sm font-medium">{label}</p>
   </div>
 );
@@ -104,7 +107,7 @@ const ODVisitTable: React.FC<{ plan: ODPlanReportItem | null }> = ({ plan }) => 
             return (
               <TableRow key={e.id}>
                 <TableCell className={`${cell} whitespace-nowrap text-slate-700`}>{day.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</TableCell>
-                <TableCell className={`${cell} whitespace-nowrap`}><span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm ${(ENTRY_STYLE[e.entry_type] ?? ENTRY_STYLE.visit).cls}`}>{(ENTRY_STYLE[e.entry_type] ?? ENTRY_STYLE.visit).label}</span></TableCell>
+                <TableCell className={`${cell} whitespace-nowrap`}><Badge variant={(ENTRY_STYLE[e.entry_type] ?? ENTRY_STYLE.visit).tone}>{(ENTRY_STYLE[e.entry_type] ?? ENTRY_STYLE.visit).label}</Badge></TableCell>
                 <TableCell className={cell}>
                   <div className="font-medium text-slate-800">{e.where_place || companyLine || e.contact_name || '—'}</div>
                   {e.where_place && companyLine && <div className="text-xs text-slate-500">{companyLine}</div>}
@@ -115,7 +118,7 @@ const ODVisitTable: React.FC<{ plan: ODPlanReportItem | null }> = ({ plan }) => 
                 <TableCell className={`${cell} text-xs text-slate-500 max-w-[220px]`}>{e.notes || ''}</TableCell>
                 <TableCell className={`${cell} whitespace-nowrap`}>
                   {e.entry_type === 'visit' && (
-                    <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm ${e.is_unplanned ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'}`}>{e.is_unplanned ? 'Unplanned' : 'Planned'}</span>
+                    <Badge variant={e.is_unplanned ? 'warning' : 'info'}>{e.is_unplanned ? 'Unplanned' : 'Planned'}</Badge>
                   )}
                 </TableCell>
               </TableRow>
@@ -180,11 +183,11 @@ const ODPlanCalendar: React.FC<{ plan: ODPlanReportItem | null; year: number; mo
 };
 
 type LeadBucket = 'won' | 'lost' | 'expected' | 'carried';
-const BUCKET: Record<LeadBucket, { label: string; badge: string; bar: string; border: string }> = {
-  won: { label: 'Won', badge: 'bg-emerald-100 text-emerald-700', bar: 'bg-emerald-500', border: 'border-l-emerald-500' },
-  lost: { label: 'Lost', badge: 'bg-rose-100 text-rose-700', bar: 'bg-rose-500', border: 'border-l-rose-500' },
-  expected: { label: 'Expected', badge: 'bg-amber-100 text-amber-700', bar: 'bg-amber-400', border: 'border-l-amber-400' },
-  carried: { label: 'Carried forward', badge: 'bg-slate-200 text-slate-600', bar: 'bg-slate-400', border: 'border-l-slate-300' },
+const BUCKET: Record<LeadBucket, { label: string; badge: 'success' | 'danger' | 'warning' | 'default'; bar: string; border: string }> = {
+  won: { label: 'Won', badge: 'success', bar: 'bg-emerald-500', border: 'border-l-emerald-500' },
+  lost: { label: 'Lost', badge: 'danger', bar: 'bg-rose-500', border: 'border-l-rose-500' },
+  expected: { label: 'Expected', badge: 'warning', bar: 'bg-amber-400', border: 'border-l-amber-400' },
+  carried: { label: 'Carried forward', badge: 'default', bar: 'bg-slate-400', border: 'border-l-slate-300' },
 };
 
 /** One month's expected-order leads (merged if several reports exist), with a won/lost/expected progress bar. */
@@ -233,7 +236,7 @@ const ExpectedOrderBlock: React.FC<{ year: number; month: number; reports: Expec
                     </div>
                     <div className="text-xs text-slate-500 truncate">{l.company || '—'}{l.lead_status_label ? ` · ${l.lead_status_label}` : ''}</div>
                   </div>
-                  <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm ${BUCKET[b].badge}`}>{BUCKET[b].label}</span>
+                  <Badge variant={BUCKET[b].badge}>{BUCKET[b].label}</Badge>
                   <button type="button" className="text-slate-400 hover:text-blue-600" onClick={() => onOpenLead(l.lead_id)} aria-label="Open lead"><ExternalLink size={14} /></button>
                 </div>
               );
@@ -262,7 +265,7 @@ const LeadList: React.FC<{ title: string; description: string; items: MISLeadIte
               </div>
               <div className="text-xs text-slate-500 truncate">{l.company || '—'}{l.at ? ` · ${new Date(l.at).toLocaleDateString()}` : ''}</div>
             </div>
-            {l.planned != null && <span className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm ${l.planned ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'}`}>{l.planned ? 'Planned' : 'Not planned'}</span>}
+            {l.planned != null && <Badge variant={l.planned ? 'info' : 'default'}>{l.planned ? 'Planned' : 'Not planned'}</Badge>}
             {l.value != null && <div className="text-sm font-semibold text-slate-700">{formatINRShort(l.value)}</div>}
           </button>
         ))}
@@ -366,19 +369,19 @@ const lastActiveText = (iso: string | null) => {
 };
 
 const Tick: React.FC<{ on: boolean }> = ({ on }) => (
-  <span className={`inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm ${on ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-50 text-rose-500'}`}>{on ? 'Filed' : 'No'}</span>
+  <Badge variant={on ? 'success' : 'danger'}>{on ? 'Filed' : 'No'}</Badge>
 );
 
-const PLAN_STATUS: Record<MISPlanStatus, { label: string; cls: string }> = {
-  on_time: { label: 'On time', cls: 'bg-emerald-100 text-emerald-700' },
-  late: { label: 'Late', cls: 'bg-amber-100 text-amber-700' },
-  not_filed: { label: 'Not filed', cls: 'bg-rose-100 text-rose-600' },
-  pending: { label: 'Not due yet', cls: 'bg-slate-100 text-slate-500' },
+const PLAN_STATUS: Record<MISPlanStatus, { label: string; tone: 'success' | 'warning' | 'danger' | 'default' }> = {
+  on_time: { label: 'On time', tone: 'success' },
+  late: { label: 'Late', tone: 'warning' },
+  not_filed: { label: 'Not filed', tone: 'danger' },
+  pending: { label: 'Not due yet', tone: 'default' },
 };
 const PlanChip: React.FC<{ status?: MISPlanStatus }> = ({ status }) => {
   if (!status || status === 'pending') return <span className="inline-block text-xs text-slate-400 whitespace-nowrap">Not due yet</span>;
   const st = PLAN_STATUS[status] ?? PLAN_STATUS.pending;
-  return <span className={`inline-block text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm whitespace-nowrap ${st.cls}`}>{st.label}</span>;
+  return <Badge variant={st.tone}>{st.label}</Badge>;
 };
 
 const TargetBar: React.FC<{ row: MISTeamRow }> = ({ row }) => {
@@ -458,18 +461,14 @@ const TeamOverview: React.FC<{
       </div>
 
       <div className="flex flex-wrap items-center gap-3 mb-3">
-        <div className="relative">
-          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find employee"
-            className="pl-8 pr-3 py-1.5 text-sm border border-slate-200 rounded-lg w-56 focus:outline-hidden focus:border-blue-400" />
-        </div>
+        <SearchInput value={search} onChange={(e) => setSearch(e.target.value)} onClear={() => setSearch('')} placeholder="Find employee" containerClassName="w-56" />
         {regionOptions.length > 1 && (
           <div className="w-52">
-            <MultiCombobox aria-label="Region" placeholder="All regions" hideChips className="h-9 min-h-9 py-0 text-sm" options={regionOptions} values={regionFilter} onChange={setRegionFilter} />
+            <MultiCombobox aria-label="Region" placeholder="All regions" maxBadges={1} className="h-9 min-h-9 py-0 text-sm" options={regionOptions} value={regionFilter} onValueChange={setRegionFilter} />
           </div>
         )}
         <label className="flex items-center gap-2 text-sm text-slate-600 cursor-pointer select-none">
-          <input type="checkbox" checked={onlyAttention} onChange={(e) => setOnlyAttention(e.target.checked)} />
+          <Checkbox checked={onlyAttention} onCheckedChange={setOnlyAttention} />
           Needs attention only
         </label>
         <div className="flex-1" />
@@ -544,8 +543,8 @@ const TeamOverview: React.FC<{
                       </TableCell>
                       <TableCell className={cell}>
                         <div className="flex flex-wrap gap-1 max-w-[260px]">
-                          {flags.slice(0, 2).map((f) => <span key={f} className="text-[10px] font-semibold px-1.5 py-0.5 rounded-sm bg-amber-100 text-amber-700 whitespace-nowrap">{f}</span>)}
-                          {flags.length > 2 && <span title={flags.join('\n')} className="text-[10px] font-semibold px-1.5 py-0.5 rounded-sm bg-amber-50 text-amber-600 border border-amber-200 whitespace-nowrap">+{flags.length - 2} more</span>}
+                          {flags.slice(0, 2).map((f) => <Badge key={f} variant="warning">{f}</Badge>)}
+                          {flags.length > 2 && <Badge title={flags.join('\n')} variant="outline">+{flags.length - 2} more</Badge>}
                           {flags.length === 0 && <span className="text-slate-300">—</span>}
                         </div>
                       </TableCell>
@@ -637,13 +636,8 @@ const EmployeeDetail: React.FC<DetailProps> = ({ mis, year, month, span, odPlan,
 
   return (
     <>
-      <div className="flex gap-1 border-b border-slate-200 mb-5">
-        {tabs.map((t) => (
-          <button key={t.id} type="button" onClick={() => setTab(t.id)}
-            className={`px-4 py-2 text-sm font-semibold -mb-px border-b-2 transition-colors ${tab === t.id ? 'border-blue-600 text-blue-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}>
-            {t.label}
-          </button>
-        ))}
+      <div className="mb-5">
+        <Segmented<DetailTab> value={tab} onValueChange={setTab} options={tabs.map((t) => ({ value: t.id, label: t.label }))} />
       </div>
 
       <div key={tab} className="animate-mis-fade">
@@ -895,7 +889,7 @@ export const ReportsPage: React.FC = () => {
             <Button size="sm" variant="outline" onClick={() => navigate('/reports/leads-by-region')}>Leads by Region</Button>
             {hasTeam && <Button size="sm" variant="outline" onClick={() => openPerson(undefined)}>My MIS</Button>}
             <div className="flex-1" />
-            <SegmentToggle<1 | 3> layoutId="mis-span" value={span} onChange={changeSpan} className="min-w-0" options={[{ label: 'Month', value: 1 }, { label: 'Quarter', value: 3 }]} />
+            <Segmented value={String(span)} onValueChange={(v) => changeSpan(Number(v) as 1 | 3)} options={[{ label: 'Month', value: '1' }, { label: 'Quarter', value: '3' }]} />
             <div className="flex items-center gap-1">
               <Button size="sm" variant="outline" onClick={() => shiftMonth(-1)} aria-label={span > 1 ? 'Previous quarter' : 'Previous month'}><ChevronLeft size={14} /></Button>
               <div className={`${span > 1 ? 'min-w-[250px]' : 'min-w-[150px]'} text-center`}>

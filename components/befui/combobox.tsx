@@ -112,12 +112,13 @@ export function MultiCombobox({
   id,
   maxBadges = 2,
   onCreate,
-}: CommonProps & { value: string[]; onValueChange: (value: string[]) => void; maxBadges?: number; /** Show a "Create ..." row for text that matches no option. Add the new option to `options` and select it here. */ onCreate?: (label: string) => void }) {
+  'aria-label': ariaLabel,
+}: CommonProps & { 'aria-label'?: string; value: string[]; onValueChange: (value: string[]) => void; maxBadges?: number; /** Show a "Create ..." row for text that matches no option. Add the new option to `options` and select it here. */ onCreate?: (label: string) => void }) {
   const picked = options.filter((o) => value.includes(o.value));
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button id={id} type="button" role="combobox" disabled={disabled} aria-invalid={invalid || undefined} className={cn(trigger, className)}>
+        <button id={id} type="button" role="combobox" aria-label={ariaLabel} disabled={disabled} aria-invalid={invalid || undefined} className={cn(trigger, className)}>
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
             {picked.length === 0 && <span className="text-bf-muted-foreground">{placeholder}</span>}
             {picked.slice(0, maxBadges).map((o) => (
