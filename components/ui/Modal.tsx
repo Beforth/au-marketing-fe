@@ -1,8 +1,8 @@
 
 import React, { useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
 
 interface ModalProps {
   isOpen: boolean;
@@ -24,9 +24,11 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
     };
   }, [isOpen]);
 
-  return createPortal(
-    <AnimatePresence>
-      {isOpen && (
+  return (
+    <DialogPrimitive.Root open={isOpen} modal={false}>
+      <DialogPrimitive.Portal forceMount>
+        <AnimatePresence>
+          {isOpen && (
           <motion.div
             key="modal"
             className="fixed inset-0 z-[120] flex items-center justify-center p-4 isolate"
@@ -43,6 +45,14 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
               exit={{ opacity: 0 }}
               transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
             />
+            {/* Not modal and never dismissed from outside: this app's own dropdowns and date pickers are drawn outside the box. */}
+            <DialogPrimitive.Content
+              asChild
+              forceMount
+              aria-describedby={undefined}
+              onInteractOutside={(e) => e.preventDefault()}
+              onEscapeKeyDown={(e) => e.preventDefault()}
+            >
             <motion.div
               className={`relative w-full bg-card rounded-xl shadow-xl border border-border overflow-visible ${contentClassName ?? 'max-w-lg'}`}
               initial={{ opacity: 0, y: 12 }}
@@ -51,7 +61,9 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
               transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
             >
             <div className="px-6 pt-5 flex items-center justify-between gap-3">
-              <h3 className="text-base font-semibold tracking-tight text-foreground">{title}</h3>
+              <DialogPrimitive.Title asChild>
+                <h3 className="text-base font-semibold tracking-tight text-foreground">{title}</h3>
+              </DialogPrimitive.Title>
               <button type="button" onClick={onClose} aria-label="Close" className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
                 <X size={16} />
               </button>
@@ -65,9 +77,11 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
               </div>
             )}
           </motion.div>
+            </DialogPrimitive.Content>
         </motion.div>
-      )}
-    </AnimatePresence>,
-    document.body
+          )}
+        </AnimatePresence>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 };

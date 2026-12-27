@@ -23,7 +23,7 @@ export type { SelectOption } from '../ui/Select';
 
 // Look given to the old controls that are kept as fallbacks, so they sit in line with the befui fields.
 const OLD_TRIGGER =
-  'h-10 rounded-[8px] border-bf-input px-3 text-sm font-normal text-bf-foreground bg-bf-background shadow-[0_1px_1px_rgb(0_0_0/0.02)] ' +
+  'h-9 rounded-[8px] border-bf-input px-3 text-sm font-normal text-bf-foreground bg-bf-background shadow-[0_1px_1px_rgb(0_0_0/0.02)] ' +
   'hover:border-bf-muted-foreground/40 hover:bg-bf-background focus:ring-3 focus:ring-bf-ring/15 focus:border-bf-ring ' +
   '[&>span.text-slate-400]:text-bf-muted-foreground';
 const OLD_LABEL =

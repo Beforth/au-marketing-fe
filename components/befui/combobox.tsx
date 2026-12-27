@@ -15,7 +15,7 @@ export interface ComboboxOption {
 }
 
 const trigger =
-  'flex min-h-10 w-full items-center justify-between gap-2 rounded-bf-md border border-bf-input bg-bf-background px-3 py-1 text-left text-sm outline-none transition-[border,box-shadow] hover:border-bf-muted-foreground/40 focus-visible:border-bf-ring focus-visible:ring-3 focus-visible:ring-bf-ring/15 disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-bf-destructive aria-[invalid=true]:ring-bf-destructive/15 data-[state=open]:border-bf-ring data-[state=open]:ring-3 data-[state=open]:ring-bf-ring/15';
+  'flex min-h-9 w-full items-center justify-between gap-2 rounded-bf-md border border-bf-input bg-bf-background px-3 py-1 text-left text-sm outline-none transition-[border,box-shadow] hover:border-bf-muted-foreground/40 focus-visible:border-bf-ring focus-visible:ring-3 focus-visible:ring-bf-ring/15 disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-bf-destructive aria-[invalid=true]:ring-bf-destructive/15 data-[state=open]:border-bf-ring data-[state=open]:ring-3 data-[state=open]:ring-bf-ring/15';
 
 interface CommonProps {
   options: ComboboxOption[];
@@ -34,7 +34,7 @@ function List({ options, isSelected, toggle, searchPlaceholder, emptyText, onCre
   const [query, setQuery] = React.useState('');
   return (
     <Command>
-      <CommandInput value={query} onValueChange={setQuery} placeholder={searchPlaceholder ?? 'Search...'} className="h-10" />
+      <CommandInput value={query} onValueChange={setQuery} placeholder={searchPlaceholder ?? 'Search...'} className="h-9" />
       <CommandList>
         <CommandEmpty>{emptyText ?? 'No results.'}</CommandEmpty>
         <CommandGroup>

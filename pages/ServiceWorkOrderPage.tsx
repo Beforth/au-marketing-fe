@@ -1039,7 +1039,7 @@ export const ServiceWorkOrderPage: React.FC = () => {
                       <DatePicker value={m.required_by_date || ''} disabled={readOnly}
                         onChange={(v) => setMaterials((p) => p.map((x, i) => (i === idx ? { ...x, required_by_date: v || '' } : x)))} />
                     </div>
-                    <div className="flex items-center justify-end h-10">
+                    <div className="flex items-center justify-end h-9">
                       {!readOnly && (
                         <button type="button" className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Remove this part"
                           onClick={() => setMaterials((p) => p.filter((_, i) => i !== idx))}>

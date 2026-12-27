@@ -794,7 +794,7 @@ export const ServiceContractFormPage: React.FC = () => {
                             disabled={!!linkedContact}
                             onChange={(e) => setContactName('contact_first_name', e.target.value)}
                             placeholder="First name"
-                            className="h-10"
+                            className="h-9"
                           />
                         </div>
                         <div className="col-span-12 md:col-span-6 lg:col-span-5 relative">
@@ -804,7 +804,7 @@ export const ServiceContractFormPage: React.FC = () => {
                             disabled={!!linkedContact}
                             onChange={(e) => setContactName('contact_last_name', e.target.value)}
                             placeholder="Last name"
-                            className="h-10"
+                            className="h-9"
                           />
                           {!linkedContact && (
                             <SearchSuggestion
@@ -850,7 +850,7 @@ export const ServiceContractFormPage: React.FC = () => {
                             disabled={!!linkedContact}
                             onChange={(e) => setNewCustomer((p) => ({ ...p, contact_phone: e.target.value }))}
                             placeholder="Number"
-                            className="h-10"
+                            className="h-9"
                           />
                         </div>
 
@@ -862,7 +862,7 @@ export const ServiceContractFormPage: React.FC = () => {
                             disabled={!!linkedContact}
                             onChange={(e) => setNewCustomer((p) => ({ ...p, contact_email: e.target.value }))}
                             placeholder="email@example.com"
-                            className="h-10"
+                            className="h-9"
                           />
                         </div>
                         <div className="col-span-12 md:col-span-6">
@@ -872,7 +872,7 @@ export const ServiceContractFormPage: React.FC = () => {
                             disabled={!!linkedContact}
                             onChange={(e) => setNewCustomer((p) => ({ ...p, contact_job_title: e.target.value }))}
                             placeholder="e.g. Director"
-                            className="h-10"
+                            className="h-9"
                           />
                         </div>
                       </div>
@@ -1250,7 +1250,7 @@ export const ServiceContractFormPage: React.FC = () => {
               {isEdit && contractNumber ? (
                 <div>
                   <p className="text-xs font-semibold text-slate-700 ml-0.5 mb-1.5">Contract number</p>
-                  <div className="h-10 rounded-lg border border-slate-200 bg-slate-50 px-3 flex items-center text-sm font-semibold text-slate-800">{contractNumber}</div>
+                  <div className="h-9 rounded-lg border border-slate-200 bg-slate-50 px-3 flex items-center text-sm font-semibold text-slate-800">{contractNumber}</div>
                   <p className="text-[11px] text-slate-400 font-medium mt-1 ml-0.5">Already numbered — a number can't be changed.</p>
                 </div>
               ) : (

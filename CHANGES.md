@@ -143,6 +143,7 @@ Files: `pages/SettingsPage.tsx`
 - Lead, order, quotation, organization, customer and contact screens use the same dropdowns, text boxes, date boxes and popups as the rest of the app.
 - The Leads page popups and settings boxes use the same fields and checkboxes as the rest of the app. The kanban board is unchanged.
 - The last few small boxes in quotations, DSR forms, report templates, numbering series and settings match the other fields.
+- Controls are 36px high, text and borders use the HRMS warm colours, and popups are built on the same dialog base as HRMS (v1.6.2).
 - The set-goal popup shows the amount in Lakh/Crore, the per-quarter and per-month split, and "Use team sum" / "Clear goal" buttons.
 - Create/Edit Domain and Region pages are split into titled sections with on/off switches and a save bar that stays in view; delete and other confirm popups redesigned, and domain/region delete now names what is being deleted.
   Files also: `pages/DomainFormPage.tsx`, `pages/RegionFormPage.tsx`, `components/domains/FormParts.tsx`, `components/ui/ConfirmModal.tsx`

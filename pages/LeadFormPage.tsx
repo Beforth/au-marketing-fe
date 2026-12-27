@@ -2477,7 +2477,7 @@ export const LeadFormPage: React.FC = () => {
                           onPrimaryContactSearchChange([v, inlineContactForm.last_name].filter(Boolean).join(' '));
                         }}
                         placeholder="First name"
-                        className="h-10"
+                        className="h-9"
                       />
                     </div>
                     <div className="col-span-12 md:col-span-6 lg:col-span-5 relative">
@@ -2490,7 +2490,7 @@ export const LeadFormPage: React.FC = () => {
                           onPrimaryContactSearchChange([inlineContactForm.first_name, v].filter(Boolean).join(' '));
                         }}
                         placeholder="Last name"
-                        className="h-10"
+                        className="h-9"
                       />
                       <SearchSuggestion
                         items={contactSuggestions}
@@ -2528,7 +2528,7 @@ export const LeadFormPage: React.FC = () => {
                         value={inlineContactForm.contact_phone}
                         onChange={(e) => setInlineContactForm(prev => ({ ...prev, contact_phone: e.target.value }))}
                         placeholder="Number"
-                        className="h-10"
+                        className="h-9"
                       />
                     </div>
 
@@ -2540,7 +2540,7 @@ export const LeadFormPage: React.FC = () => {
                         value={inlineContactForm.contact_email}
                         onChange={(e) => setInlineContactForm(prev => ({ ...prev, contact_email: e.target.value }))}
                         placeholder="email@example.com"
-                        className="h-10"
+                        className="h-9"
                       />
                     </div>
                     <div className="col-span-12 md:col-span-6">
@@ -2549,7 +2549,7 @@ export const LeadFormPage: React.FC = () => {
                         value={inlineContactForm.contact_job_title}
                         onChange={(e) => setInlineContactForm(prev => ({ ...prev, contact_job_title: e.target.value }))}
                         placeholder="e.g. Director"
-                        className="h-10"
+                        className="h-9"
                       />
                     </div>
                   </div>

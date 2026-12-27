@@ -67,7 +67,7 @@ export function PhoneInput({
   };
 
   return (
-    <div className={cn('flex h-10 items-stretch rounded-bf-md border border-bf-input bg-bf-background text-sm transition-[border,box-shadow] focus-within:border-bf-ring focus-within:ring-3 focus-within:ring-bf-ring/15 has-[:disabled]:opacity-50', invalid && 'border-bf-destructive', className)} dir="ltr">
+    <div className={cn('flex h-9 items-stretch rounded-bf-md border border-bf-input bg-bf-background text-sm transition-[border,box-shadow] focus-within:border-bf-ring focus-within:ring-3 focus-within:ring-bf-ring/15 has-[:disabled]:opacity-50', invalid && 'border-bf-destructive', className)} dir="ltr">
       <label className="relative flex items-center gap-1.5 border-e px-2.5 hover:bg-bf-secondary/60">
         <span aria-hidden className="text-base leading-none">{c.flag}</span>
         <span className="tabular-nums text-bf-muted-foreground">+{c.dial}</span>

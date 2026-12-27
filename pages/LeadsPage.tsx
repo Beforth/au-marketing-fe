@@ -1853,7 +1853,7 @@ export const LeadsPage: React.FC = () => {
 
         <label className="mb-1.5 block text-[13px] font-medium leading-none text-bf-foreground">Competitor name (lost to whom)*</label>
         <div className="flex gap-2 mb-3">
-          <Input containerClassName="flex-1" className="h-10 px-3 text-sm"
+          <Input containerClassName="flex-1" className="px-3 text-sm"
             type="text"
             placeholder="e.g. ABC Corp or click Not sure"
             value={markLostCompetitor}
@@ -1864,7 +1864,7 @@ export const LeadsPage: React.FC = () => {
 
         <label className="mb-1.5 block text-[13px] font-medium leading-none text-bf-foreground">Lost at (at which price)*</label>
         <div className="flex gap-2 mb-4">
-          <Input containerClassName="flex-1" className="h-10 px-3 text-sm"
+          <Input containerClassName="flex-1" className="px-3 text-sm"
             type="text"
             placeholder="e.g. ₹50,000 or click Not sure"
             value={markLostPrice}
