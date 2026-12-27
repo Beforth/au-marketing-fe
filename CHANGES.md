@@ -127,7 +127,7 @@ Files: `pages/SettingsPage.tsx`
 - Organizations: Database tabs as a segmented switch (all four Database pages), initials, industry and status badges, boxed row buttons.
 - Customer, Contact and Organization forms follow the lead form: numbered sections with dividers, switch for Active, segmented tabs on Organization.
 - Organization form: no step number; plants show as a clear list, plant fields in two columns with full-width address lines.
-- My Team: segmented period switch, shared filter pills, headline cards with icons, Team Breakdown uses the app table with progress bars; headline numbers in one strip, table scrolls with the highest achievers first, summary shown as bars.
+- My Team: segmented period switch, shared filter pills, headline cards with icons, Team Breakdown uses the app table with progress bars; headline numbers in one strip, table scrolls inside its card, summary shown as bars.
 - The set-goal popup shows the amount in Lakh/Crore, the per-quarter and per-month split, and "Use team sum" / "Clear goal" buttons.
 - Create/Edit Domain and Region pages are split into titled sections with on/off switches and a save bar that stays in view; delete and other confirm popups redesigned, and domain/region delete now names what is being deleted.
   Files also: `pages/DomainFormPage.tsx`, `pages/RegionFormPage.tsx`, `components/domains/FormParts.tsx`, `components/ui/ConfirmModal.tsx`

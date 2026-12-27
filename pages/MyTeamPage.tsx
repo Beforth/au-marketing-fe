@@ -980,7 +980,7 @@ export const MyTeamPage: React.FC = () => {
               {filteredEmployees.length > 0 && (
                 <Card noPadding className="mb-4 overflow-hidden" title="Team Breakdown" description="Per-employee performance for the selected filter.">
                   <DataTable<(typeof filteredEmployees)[number]>
-                    data={[...filteredEmployees].sort((a, b) => (employeeStats.get(b.id)?.achieved_this_month ?? 0) - (employeeStats.get(a.id)?.achieved_this_month ?? 0))}
+                    data={filteredEmployees}
                     columns={teamColumns}
                     rowKey={(emp) => emp.id}
                     isLoading={loadingEmployeeStats}
