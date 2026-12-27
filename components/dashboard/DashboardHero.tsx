@@ -23,6 +23,29 @@ interface DashboardHeroProps {
 
 const timeOfDay = (h: number) => (h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening');
 
+// The banner is a sky that follows the clock; the sun (or moon) sits in halo rings ("aureole") and travels across it.
+const SKY = {
+  Morning: 'from-[#27336b] via-[#8a4a7a] to-[#c96a17]',
+  Afternoon: 'from-[#0b3f7d] via-[#11619f] to-[#0c7a82]',
+  Evening: 'from-[#14112e] via-[#2e1f5e] to-[#6d2f6b]',
+};
+const Aureole: React.FC<{ hour: number }> = ({ hour }) => {
+  const night = hour >= 18 || hour < 6;
+  const t = ((hour - (night ? 18 : 6) + 24) % 24) / 12; // 0 = rising, 1 = setting
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute transition-[left,top] duration-1000"
+      style={{ left: `${55 + t * 38}%`, top: `${74 - Math.sin(t * Math.PI) * 32}%` }}
+    >
+      {[260, 180, 112].map((d) => (
+        <span key={d} className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/15 bg-white/[0.04]" style={{ width: d, height: d }} />
+      ))}
+      <span className={`absolute h-14 w-14 -translate-x-1/2 -translate-y-1/2 rounded-full ${night ? 'bg-slate-100 shadow-[0_0_40px_12px_rgba(226,232,240,0.35)]' : 'bg-amber-200 shadow-[0_0_48px_18px_rgba(253,224,71,0.45)]'}`} />
+    </div>
+  );
+};
+
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -55,15 +78,15 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ dashboardName, sub
 
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
+  const hour = new Date().getHours();
+
   return (
-    <div className="relative overflow-hidden h-full min-h-64 flex flex-col justify-center rounded-2xl bg-linear-to-br from-blue-600 via-blue-700 to-indigo-800 text-white px-6 py-6 sm:px-8 shadow-xs">
-      {/* decorative circles */}
-      <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10" />
-      <div className="pointer-events-none absolute right-24 -bottom-20 h-40 w-40 rounded-full bg-white/5" />
+    <div className={`relative overflow-hidden h-full min-h-64 flex flex-col justify-center rounded-2xl bg-linear-to-br ${SKY[timeOfDay(hour)]} text-white px-6 py-6 sm:px-8 shadow-md`}>
+      <Aureole hour={hour} />
 
       <div className="relative">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue-200">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">
             {dashboardName} · {today}
           </p>
           {chrome && (
@@ -94,11 +117,11 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ dashboardName, sub
             </div>
           )}
         </div>
-        <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight min-h-[2.25rem]" aria-label={greeting}>
+        <h1 className="mt-3 font-hand text-4xl sm:text-5xl font-bold leading-none min-h-[3rem]" aria-label={greeting}>
           <span aria-hidden>{typed}</span>
           <span aria-hidden className="dash-caret ml-0.5 inline-block w-[2px] h-[0.9em] translate-y-[0.1em] bg-white/80" />
         </h1>
-        <p className="mt-1 text-sm text-blue-100">{subtitle}</p>
+        <p className="mt-2 text-sm text-white/85">{subtitle}</p>
         {chrome?.preview?.notice && (
           <p className="mt-2 inline-block rounded-full bg-amber-300/20 border border-amber-200/40 px-2.5 py-1 text-[11px] text-amber-100">
             {chrome.preview.notice}
@@ -114,8 +137,8 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ dashboardName, sub
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors',
                   (a.primary ?? i === 0)
-                    ? 'bg-white text-blue-700 hover:bg-blue-50 shadow-xs'
-                    : 'bg-white/15 border border-white/20 text-white hover:bg-white/25'
+                    ? 'bg-white text-slate-900 hover:bg-white/90 shadow-md'
+                    : 'bg-black/15 border border-white/25 text-white backdrop-blur-sm hover:bg-white/20'
                 )}
               >
                 {a.icon}
