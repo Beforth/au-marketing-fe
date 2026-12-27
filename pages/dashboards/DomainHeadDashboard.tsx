@@ -37,13 +37,12 @@ export const DomainHeadDashboard: React.FC<DomainHeadDashboardProps> = ({ data, 
   return (
     <BentoGrid>
       {/* Row 1: hero (9) · star performer (3) */}
-      <Tile span="hero" height="auto" index={0}>
+      <Tile span="full" height="auto" index={0}>
         <DashboardHero
           data={data}
           actions={quickActions(true)}
         />
       </Tile>
-      <StarPerformerSlot />
 
       {/* Row 2: Monthly Target with Month / Quarter / Year filters */}
       <Tile span="full" height="auto" index={3}>
@@ -71,6 +70,7 @@ export const DomainHeadDashboard: React.FC<DomainHeadDashboardProps> = ({ data, 
       {/* Row 4+: secondary pairs — 320px */}
       <HalfPair index={10} left={<MyTodoCard size="medium" />} />
       <HalfPair index={12} left={<PipelineStagesCard data={data.by_status} title="Domain Leads by Stage" />} right={<RevenuePipelineChart pipeline={data.revenue_pipeline} />} />
+      <StarPerformerSlot />
     </BentoGrid>
   );
 };

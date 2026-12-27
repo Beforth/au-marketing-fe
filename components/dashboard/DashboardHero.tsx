@@ -31,7 +31,7 @@ const Stage: React.FC<{ stage: DashboardStatusCount; color: string; first: boole
       <Link
         to="/leads"
         title={`${stage.status}: ${stage.count} lead${stage.count === 1 ? '' : 's'}`}
-        className="group block h-full py-2.5 transition-[filter] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring"
+        className="group block h-full py-3.5 transition-[filter] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring"
         style={{
           background: `color-mix(in srgb, ${color} 16%, white)`,
           paddingLeft: first ? 14 : tip + 8,
@@ -39,7 +39,7 @@ const Stage: React.FC<{ stage: DashboardStatusCount; color: string; first: boole
           clipPath: `polygon(0 0, ${last ? '100% 0, 100% 100%' : `calc(100% - ${tip}px) 0, 100% 50%, calc(100% - ${tip}px) 100%`}, 0 100%${first ? '' : `, ${tip}px 50%`})`,
         }}
       >
-        <span className="flex items-center gap-1 text-2xl font-extrabold leading-none tabular-nums text-foreground">
+        <span className="flex items-center gap-1 text-3xl font-extrabold leading-none tabular-nums text-foreground">
           {won && <Trophy size={16} style={{ color }} />}
           {stage.count}
         </span>
@@ -141,14 +141,14 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ actions, data }) =
   const rank = (x: DashboardStatusCount) => (x.is_final ? 1e9 : 0) + (order[x.status_id ?? -1] ?? 1e8);
   const stages = (data?.by_status ?? []).filter((x) => !x.is_lost && x.count > 0).sort((a, b) => rank(a) - rank(b));
   return (
-    <div className="@container relative h-full min-h-64 flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-border bg-card px-5 py-4 text-foreground shadow-sm">
+    <div className="@container relative h-full min-h-80 flex flex-col justify-between gap-6 overflow-hidden rounded-2xl border border-border bg-card px-6 py-6 sm:px-8 sm:py-8 text-foreground shadow-sm">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight min-h-[2.25rem]" aria-label={greeting}>
+          <h1 className="text-4xl sm:text-5xl font-bold tracking-tight min-h-[3rem]" aria-label={greeting}>
             <span aria-hidden>{typed}</span>
             <span aria-hidden className="dash-caret ml-0.5 inline-block w-[2px] h-[0.85em] translate-y-[0.1em] bg-primary" />
           </h1>
-          <p className="mt-1 text-sm font-medium text-foreground/80">{coach(data)}</p>
+          <p className="mt-2 text-base font-medium text-foreground/80">{coach(data)}</p>
           <Quote />
         </div>
         {actions.length > 0 && (
@@ -158,7 +158,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ actions, data }) =
                 key={a.href + a.label}
                 to={a.href}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md px-3 h-8 text-xs font-semibold transition-colors',
+                  'inline-flex items-center gap-1.5 rounded-md px-4 h-10 text-sm font-semibold transition-colors',
                   (a.primary ?? i === 0) ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'border border-input bg-card hover:bg-secondary'
                 )}
               >

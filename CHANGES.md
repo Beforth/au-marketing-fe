@@ -104,6 +104,12 @@ Files: `pages/SettingsPage.tsx`
 
 ## Dashboard Star Performer
 
+### Rev 11 — 2026-12-27 (v1.6.1) — [Revision]
+- Star performer is now a "deal bell" strip at the bottom of every role dashboard (swinging bell, confetti; still no numbers).
+- It appears at once: outline while loading, and this month's winner is remembered in the browser.
+- Greeting banner is full width and larger, with a live pipeline by stage, a "what the month needs" line and rotating motivation lines. The hot/open lead counts, date line, role preview and Refresh were removed from it.
+- Files: `components/dashboard/StarPerformerCard.tsx`, `StarPerformerSlot.tsx`, `DashboardHero.tsx`, `pages/dashboards/*`, `index.css`
+
 ### Rev 10 — 2026-10-23 (v1.5.0) — [Issue]
 - A domain head could still win Star Performer. A person has two numbers (HRMS employee id, Django user id) and leads hold either: a filed-on-behalf lead holds the user id, and a lead with no explicit owner defaults `assigned_to_employee_id` to the creator's user id (`leads.py` create). The exclusion now blocks both numbers of every Domain head, the user id is taken only from that head's own `MarketingEmployee` row (looking the other way round also blocked unrelated people whose user id equals a head's employee id and could empty the card). Known limit: a different person whose employee id equals a head's user id is still skipped (the two id counters can overlap and owner numbers can't be told apart).
 - Files: `au-marketing-api/app/routers/dashboard.py`, `au-marketing-api/tests/test_star_performer.py`
