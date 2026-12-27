@@ -14,6 +14,7 @@ import { Segmented, YES_NO } from '../components/befui/segmented';
 import { Button } from '../components/befui/button';
 import { Badge } from '../components/befui/badge';
 import { Alert } from '../components/befui/alert';
+import { Label } from '../components/befui/label';
 import { Modal } from '../components/ui/Modal';
 import { marketingAPI, leadDisplayCompany, type JobRevision, type Order, type OrderSetup, type WoFormatField, type WorkOrderFormat } from '../lib/marketing-api';
 import { ODD_SIZE, allFields, cleanSpec, formatsFor, hasAnyDetails, hasWoSection, isVisible, jobSections, lockedKeys, missingFields, printModel, progress, setLine, setSize, withFormatDefaults, withWoOptions, type JobSpec } from '../lib/job-spec';
@@ -27,17 +28,17 @@ const approvedBy = (w: { approval_status?: string | null; approval_history?: { a
 const COPY_SKIP = ['equipment_no', 'delivery_date', 'filled']; // job-specific, never copied from another job
 
 export const Block: React.FC<{ title: string; hint?: string; children: React.ReactNode }> = ({ title, hint, children }) => (
-  <fieldset className="border-t border-slate-200 py-6 first:border-t-0 first:pt-0">
+  <fieldset className="border-t border-bf-border py-6 first:border-t-0 first:pt-0">
     <legend className="sr-only">{title}</legend>
-    <div className="mb-4"><h3 className="text-lg font-semibold text-bf-foreground">{title}</h3>{hint && <p className="text-sm text-slate-600">{hint}</p>}</div>
+    <div className="mb-4"><h3 className="text-base font-semibold text-bf-foreground">{title}</h3>{hint && <p className="mt-0.5 text-[13px] text-bf-muted-foreground">{hint}</p>}</div>
     <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">{children}</div>
   </fieldset>
 );
 
 const YesNo: React.FC<{ label: string; value: unknown; disabled?: boolean; onChange: (v: boolean) => void }> = ({ label, value, disabled, onChange }) => (
-  <div className="flex items-center justify-between gap-3 rounded-bf-md border border-bf-border px-3 py-2">
-    <span className="text-sm font-medium text-slate-800">{label}</span>
-    <Segmented value={value ? 'yes' : 'no'} onValueChange={(v) => !disabled && onChange(v === 'yes')} options={YES_NO} />
+  <div className="grid content-start justify-items-start gap-1.5">
+    <Label>{label}</Label>
+    <Segmented value={value ? 'yes' : 'no'} onValueChange={(v) => !disabled && onChange(v === 'yes')} options={YES_NO} className={disabled ? 'opacity-60' : undefined} />
   </div>
 );
 
@@ -270,7 +271,7 @@ export const OrderJobPage: React.FC = () => {
             ) : 'It is the last step, after every job of this work order is saved. Printing opens after it.'}
           </Alert>
         )}
-        <div className="mb-6 grid max-w-3xl gap-4 md:grid-cols-2">
+        <div className="mb-5 grid gap-x-6 gap-y-4 md:grid-cols-2">
           <Select
             label="Work order format" value={format ? String(format.id) : ''} disabled={ro || formatOptions.length === 0}
             onChange={(v) => v && chooseFormat(Number(v))} options={formatOptions} placeholder={formatOptions.length ? 'Pick the format' : 'No formats yet'} clearable={false}
@@ -288,26 +289,28 @@ export const OrderJobPage: React.FC = () => {
         </div>
 
         {def && prog && (
-          <div className="mb-6 max-w-3xl">
-            <div className="mb-1 flex items-center justify-between text-sm"><span className="font-medium text-slate-800">{prog.percent}% filled</span><span className="text-slate-500">{prog.total === 0 ? 'No required lines' : `${prog.done} of ${prog.total} required lines`}</span></div>
-            <div className="h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-bf-primary transition-all" style={{ width: `${prog.percent}%` }} /></div>
+          <div className="mb-6">
+            <div className="mb-1.5 flex items-center justify-between text-[13px]"><span className="font-medium text-bf-foreground">{prog.percent}% filled</span><span className="text-bf-muted-foreground">{prog.total === 0 ? 'No required lines' : `${prog.done} of ${prog.total} required lines`}</span></div>
+            <div className="h-1 overflow-hidden rounded-full bg-bf-secondary"><div className="h-full rounded-full bg-bf-primary transition-all duration-500" style={{ width: `${prog.percent}%` }} /></div>
           </div>
         )}
 
         {!def ? (
-          <div className="rounded-bf-md border border-amber-200 bg-amber-50 px-4 py-6 text-sm text-amber-900">
+          <Alert variant="warning">
             {formatOptions.length === 0
               ? 'No work order formats exist yet. An admin can add them in Settings, under Work order formats.'
               : fitting.length === 0
                 ? `There is no format for ${job.equipment}. Pick the closest one above, or ask an admin to add one in Settings.`
                 : `${fitting.length} formats fit ${job.equipment}. Pick the one for this job above.`}
-          </div>
+          </Alert>
         ) : (
           <>
             <Block title="1. Job">
-              <Input label="Job number (equipment no.)" value={String(spec.equipment_no || job.job_number)} disabled />
-              <Input label="Delivery date (from the work order)" value={fmtDate(wo.delivery_date)} disabled />
-              <Input label="FAT (from the work order)" value={wo.fat || 'Not set'} disabled />
+              <dl className="grid gap-4 sm:grid-cols-3 md:col-span-2">
+                {[['Job number (equipment no.)', String(spec.equipment_no || job.job_number)], ['Delivery date (from the work order)', fmtDate(wo.delivery_date)], ['FAT (from the work order)', wo.fat || 'Not set']].map(([k, v]) => (
+                  <div key={k} className="min-w-0"><dt className="text-[13px] text-bf-muted-foreground">{k}</dt><dd className="mt-1 text-sm font-semibold text-bf-foreground">{v}</dd></div>
+                ))}
+              </dl>
             </Block>
 
             {jobSections(def).map((sec, i) => {
