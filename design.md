@@ -195,6 +195,8 @@ component, copy it into `components/befui/` and check its imports.
 </PopoverContent>
 ```
 
+**Trees** use `components/befui/hierarchy.tsx` (`Hierarchy`): joined lines, square toggles, every branch open, reorder among siblings only. **Quarter progress** uses `components/domains/QuarterTrack.tsx`.
+
 ## 7. Dashboard (`pages/dashboards/*`, `components/dashboard/*`)
 
 Grid: `BentoGrid` (12 columns) with `Tile span="full|wide|small" height="auto|medium|big"`.

@@ -108,6 +108,8 @@ Files: `pages/SettingsPage.tsx`
 - Star performer is now a slim dark-blue strip under the greeting banner of every role dashboard (photo with crown, "#1 this month" and a trophy; still no numbers). On hover the card lifts, a shine sweeps across, and the crown and trophy move.
 - App background and greys changed from cream to cool neutrals
 - Top-bar search is now the befui command palette (⌘K); solid gold animated trophy; Lead Breakdown redrawn with an Open/Won/Lost bar and clickable stage and source rows.
+- Domains tab: the domain → region → people tree now uses the befui hierarchy (joined lines, animated open/close, drag or Alt+arrows to reorder regions); the target and quotation bars are four animated quarter bars, now including Q4.
+  Files: `pages/DomainsPage.tsx`, `components/befui/hierarchy.tsx`, `components/domains/QuarterTrack.tsx`
 - Sign-in page rebuilt to match HRMS; sidebar footer is an account menu (Settings, Support, Logout); page dot pattern removed; `design.md` rewritten from the current code.
 - Top-bar quick-add and notification menus now use the befui popover and buttons; Settings and Support are full rows at the foot of the sidebar..
 - It appears at once: outline while loading, and this month's winner is remembered in the browser.

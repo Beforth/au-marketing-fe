@@ -4,6 +4,8 @@
  * List view: table of domains/regions. Review view: hierarchy of domain heads → region heads → region employees with edit actions.
  */
 import { getBarGradient } from '../lib/bar-gradient';
+import { Hierarchy, type HierarchyNode } from '../components/befui/hierarchy';
+import { QuarterTrack } from '../components/domains/QuarterTrack';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
@@ -15,7 +17,7 @@ import { Select } from '../components/ui/Select';
 import { AsyncSelect } from '../components/ui/AsyncSelect';
 import { FilterPopover } from '../components/ui/FilterPopover';
 import { Modal } from '../components/ui/Modal';
-import { Search, Plus, Edit, Trash2, Globe, CheckCircle, XCircle, MapPin, ChevronDown, ChevronRight, Filter, X, Users, UserPlus, User, GripVertical } from 'lucide-react';
+import { Search, Plus, Edit, Trash2, Globe, CheckCircle, XCircle, MapPin, Filter, X, Users, UserPlus, User } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
@@ -390,6 +392,19 @@ const getPresetStyle = (color: string, isActive: boolean, isModified: boolean) =
   return inactiveMap[color] || inactiveMap.blue;
 };
 
+/** Placeholder row for a branch with nothing in it yet. */
+const emptyNode = (id: string, icon: React.ReactNode, text: string): HierarchyNode => ({
+  id,
+  label: text,
+  content: <span className="flex items-center gap-2 text-sm text-slate-400">{icon}{text}</span>,
+});
+
+/** Buttons and dropdowns inside a tree row: their clicks must not open/close or drag the row. */
+const keepInRow = {
+  onClick: (e: React.SyntheticEvent) => e.stopPropagation(),
+  onPointerDown: (e: React.SyntheticEvent) => e.stopPropagation(),
+};
+
 export const DomainsPage: React.FC = () => {
   const navigate = useNavigate();
   const { showToast } = useApp();
@@ -556,20 +571,9 @@ export const DomainsPage: React.FC = () => {
 
   const showActionButtons = activeScope.is_super || activeScope.scope_type === 'domain_head' || activeScope.scope_type === 'region_head';
 
-  const [dragRegionId, setDragRegionId] = useState<number | null>(null);
-  const [dragOverRegionId, setDragOverRegionId] = useState<number | null>(null);
   const [reorderingRegion, setReorderingRegion] = useState(false);
   const canReorderRegions = showActionButtons && canEditRegion && !reorderingRegion;
 
-  const [collapsedDomainIds, setCollapsedDomainIds] = useState<Set<number>>(new Set());
-  const toggleDomainCollapse = (id: number) => {
-    setCollapsedDomainIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
 
   const handleRegionReorder = async (domainId: number, regionId: number, targetRegionId: number) => {
     if (regionId === targetRegionId) return;
@@ -1268,7 +1272,7 @@ export const DomainsPage: React.FC = () => {
                   : `${roleLabel} Target (FY ${targetYear}-${targetYear + 1})`;
 
               return (
-                <Card className="p-3 border border-slate-150 bg-linear-to-br from-white to-slate-50/40 shadow-xs transition-all duration-300 hover:shadow-md mb-4">
+                <Card className="p-4 border border-slate-150 bg-linear-to-br from-white to-slate-50/40 shadow-xs transition-all duration-300 hover:shadow-md mb-4">
                   <div>
                     <div className="flex flex-row items-center justify-between gap-2 mb-2">
                       <div className="flex items-center gap-2">
@@ -1279,130 +1283,24 @@ export const DomainsPage: React.FC = () => {
                       <div className="flex items-baseline gap-1.5">
                         <span className="text-lg font-bold text-slate-900">{formatTargetAmount(effectiveAchievedVal)}</span>
                         <span className="text-sm font-bold text-slate-600">/ {formatTargetAmount(targetVal)}</span>
+                        <span className="self-center rounded-full bg-blue-50 text-blue-700 px-2 py-0.5 text-[11px] font-bold tabular-nums">{pct.toFixed(1)}%</span>
                       </div>
                     </div>
 
-                    {/* Progress Bar Container */}
-                    <div className="relative w-full h-4 bg-slate-100 rounded-full overflow-hidden mb-1.5 border border-slate-200 shadow-inner flex">
-                      {/* Q1 Column */}
-                      <div className="relative w-1/4 h-full border-r border-slate-200/50 last:border-0 overflow-hidden">
-                        <div
-                          className={cn(
-                            "h-full bg-linear-to-r transition-all duration-300 ease-out shadow-md",
-                            getSegmentGradient(effectiveQ1Achieved, q1Target, pct)
-                          )}
-                          style={{ width: `${Math.min(100, q1Target > 0 ? (effectiveQ1Achieved / q1Target) * 100 : 0)}%` }}
-                        />
-                      </div>
+                    <QuarterTrack
+                      showLabels={viewMode === 'yearly'}
+                      quarters={[
+                        { name: 'Q1', active: q1State === 'active', fill: Math.min(100, q1Target > 0 ? (effectiveQ1Achieved / q1Target) * 100 : 0), gradient: getSegmentGradient(effectiveQ1Achieved, q1Target, pct), dotClass: q1Info.dotClass, badgeClass: q1Info.badgeClass,
+                          text: `Q1: ${formatTargetAmount(q1Target)} (${q1Info.label})` },
+                        { name: 'Q2', active: q2State === 'active', fill: Math.min(100, q2Target > 0 ? (effectiveQ2Achieved / q2Target) * 100 : 0), gradient: getSegmentGradient(effectiveQ2Achieved, q2Target, pct), dotClass: q2Info.dotClass, badgeClass: q2Info.badgeClass,
+                          text: `Q2: ${formatTargetAmount(q2Target)} (${q2Info.label})` },
+                        { name: 'Q3', active: q3State === 'active', fill: Math.min(100, q3Target > 0 ? (effectiveQ3Achieved / q3Target) * 100 : 0), gradient: getSegmentGradient(effectiveQ3Achieved, q3Target, pct), dotClass: q3Info.dotClass, badgeClass: q3Info.badgeClass,
+                          text: `Q3: ${formatTargetAmount(q3Target)} (${q3Info.label})` },
+                        { name: 'Q4', active: q4State === 'active', fill: Math.min(100, q4Target > 0 ? (effectiveQ4Achieved / q4Target) * 100 : 0), gradient: getSegmentGradient(effectiveQ4Achieved, q4Target, pct), dotClass: q4Info.dotClass, badgeClass: q4Info.badgeClass,
+                          text: `Q4: ${formatTargetAmount(q4Target)} (${q4Info.label})` },
+                      ]}
+                    />
 
-                      {/* Q2 Column */}
-                      <div className="relative w-1/4 h-full border-r border-slate-200/50 last:border-0 overflow-hidden">
-                        <div
-                          className={cn(
-                            "h-full bg-linear-to-r transition-all duration-300 ease-out shadow-md",
-                            getSegmentGradient(effectiveQ2Achieved, q2Target, pct)
-                          )}
-                          style={{ width: `${Math.min(100, q2Target > 0 ? (effectiveQ2Achieved / q2Target) * 100 : 0)}%` }}
-                        />
-                      </div>
-
-                      {/* Q3 Column */}
-                      <div className="relative w-1/4 h-full border-r border-slate-200/50 last:border-0 overflow-hidden">
-                        <div
-                          className={cn(
-                            "h-full bg-linear-to-r transition-all duration-300 ease-out shadow-md",
-                            getSegmentGradient(effectiveQ3Achieved, q3Target, pct)
-                          )}
-                          style={{ width: `${Math.min(100, q3Target > 0 ? (effectiveQ3Achieved / q3Target) * 100 : 0)}%` }}
-                        />
-                      </div>
-
-                      {/* Q4 Column */}
-                      <div className="relative w-1/4 h-full overflow-hidden">
-                        <div
-                          className={cn(
-                            "h-full bg-linear-to-r transition-all duration-300 ease-out shadow-md",
-                            getSegmentGradient(effectiveQ4Achieved, q4Target, pct)
-                          )}
-                          style={{ width: `${Math.min(100, q4Target > 0 ? (effectiveQ4Achieved / q4Target) * 100 : 0)}%` }}
-                        />
-                      </div>
-
-                      {/* 3D Glass Reflection Highlight overlaying the entire container */}
-                      <div className="absolute inset-0 bg-linear-to-b from-white/20 via-white/5 to-transparent pointer-events-none rounded-full h-[40%] z-20" />
-                      
-                      {/* Inner Dividers for quarters (only for Yearly view) */}
-                      {viewMode === 'yearly' && (
-                        <>
-                          <div className={cn(
-                            "absolute top-0 bottom-0 left-[25%] w-[1.5px] transition-all duration-300 z-10",
-                            q1Achieved >= q1Target && q1Target > 0 ? "bg-white/50 shadow-[0_0_2px_rgba(255,255,255,0.8)]" : "bg-slate-300/40"
-                          )} />
-                          <div className={cn(
-                            "absolute top-0 bottom-0 left-[50%] w-[1.5px] transition-all duration-300 z-10",
-                            q2Achieved >= q2Target && q2Target > 0 ? "bg-white/50 shadow-[0_0_2px_rgba(255,255,255,0.8)]" : "bg-slate-300/40"
-                          )} />
-                          <div className={cn(
-                            "absolute top-0 bottom-0 left-[75%] w-[1.5px] transition-all duration-300 z-10",
-                            q3Achieved >= q3Target && q3Target > 0 ? "bg-white/50 shadow-[0_0_2px_rgba(255,255,255,0.8)]" : "bg-slate-300/40"
-                          )} />
-                        </>
-                      )}
-
-                      <span className="absolute inset-0 flex items-center justify-end pr-2 text-[9px] font-semibold text-white mix-blend-difference z-20">
-                        {pct.toFixed(1)}%
-                      </span>
-                    </div>
-
-                    {/* Quarter Dividers and Labels for Yearly View */}
-                    {viewMode === 'yearly' && (
-                      <div className="mt-2.5 mb-1 px-0.5 relative h-8">
-                        {/* The labels container */}
-                        <div className="absolute inset-0 text-[9px] font-bold text-slate-400">
-                          {/* Q1 Marker (25%) */}
-                          <div key={`q1-${q1Info.label}`} className="absolute left-[25%] -translate-x-1/2 flex flex-col items-center group cursor-help transition-all duration-300">
-                            <div className={cn(
-                              "w-1.5 h-1.5 rounded-full mb-1 transition-all duration-300",
-                              q1Info.dotClass
-                            )} />
-                            <span className={cn(
-                              "px-1.5 py-0.5 rounded-sm transition-all duration-300 border whitespace-nowrap",
-                              q1Info.badgeClass
-                            )}>
-                              Q1: {formatTargetAmount(q1Target)} ({q1Info.label})
-                            </span>
-                          </div>
-
-                          {/* Q2 Marker (50%) */}
-                          <div key={`q2-${q2Info.label}`} className="absolute left-[50%] -translate-x-1/2 flex flex-col items-center group cursor-help transition-all duration-300">
-                            <div className={cn(
-                              "w-1.5 h-1.5 rounded-full mb-1 transition-all duration-300",
-                              q2Info.dotClass
-                            )} />
-                            <span className={cn(
-                              "px-1.5 py-0.5 rounded-sm transition-all duration-300 border whitespace-nowrap",
-                              q2Info.badgeClass
-                            )}>
-                              Q2: {formatTargetAmount(q2Target)} ({q2Info.label})
-                            </span>
-                          </div>
-
-                          {/* Q3 Marker (75%) */}
-                          <div key={`q3-${q3Info.label}`} className="absolute left-[75%] -translate-x-1/2 flex flex-col items-center group cursor-help transition-all duration-300">
-                            <div className={cn(
-                              "w-1.5 h-1.5 rounded-full mb-1 transition-all duration-300",
-                              q3Info.dotClass
-                            )} />
-                            <span className={cn(
-                              "px-1.5 py-0.5 rounded-sm transition-all duration-300 border whitespace-nowrap",
-                              q3Info.badgeClass
-                            )}>
-                              Q3: {formatTargetAmount(q3Target)} ({q3Info.label})
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
                   </div>
 
                   {/* Message caption */}
@@ -1484,7 +1382,7 @@ export const DomainsPage: React.FC = () => {
                   : `${qRoleLabel} Quotation Target (FY ${targetYear}-${targetYear + 1})`;
 
               return (
-                <Card className="p-3 border border-sky-150 bg-linear-to-br from-sky-50/40 to-white shadow-xs transition-all duration-300 hover:shadow-md mb-4">
+                <Card className="p-4 border border-sky-150 bg-linear-to-br from-sky-50/40 to-white shadow-xs transition-all duration-300 hover:shadow-md mb-4">
                   <div>
                     <div className="flex flex-row items-center justify-between gap-2 mb-2">
                       <div className="flex items-center gap-2">
@@ -1495,106 +1393,23 @@ export const DomainsPage: React.FC = () => {
                       <div className="flex items-baseline gap-1.5">
                         <span className="text-lg font-bold text-slate-900">{formatTargetAmount(effectiveTotalQuoteVal)}</span>
                         <span className="text-sm font-bold text-slate-600">/ {formatTargetAmount(quoteTarget)}</span>
+                        <span className="self-center rounded-full bg-sky-50 text-sky-700 px-2 py-0.5 text-[11px] font-bold tabular-nums">{quotePct.toFixed(1)}%</span>
                       </div>
                     </div>
 
-                    {/* Progress Bar Container */}
-                    <div className="relative w-full h-4 bg-slate-100 rounded-full overflow-hidden mb-1.5 border border-slate-200 shadow-inner flex">
-                      {/* Q1 Column */}
-                      <div className="relative w-1/4 h-full border-r border-slate-200/50 last:border-0 overflow-hidden">
-                        <div
-                          className={cn(
-                            "h-full bg-linear-to-r transition-all duration-300 ease-out shadow-md",
-                            getSegmentGradient(effectiveQ1QuoteVal, qQ1Target * 4, quotePct)
-                          )}
-                          style={{ width: `${Math.min(100, qQ1Target > 0 ? (effectiveQ1QuoteVal / (qQ1Target * 4)) * 100 : 0)}%` }}
-                        />
-                      </div>
-
-                      {/* Q2 Column */}
-                      <div className="relative w-1/4 h-full border-r border-slate-200/50 last:border-0 overflow-hidden">
-                        <div
-                          className={cn(
-                            "h-full bg-linear-to-r transition-all duration-300 ease-out shadow-md",
-                            getSegmentGradient(effectiveQ2QuoteVal, qQ2Target * 4, quotePct)
-                          )}
-                          style={{ width: `${Math.min(100, qQ2Target > 0 ? (effectiveQ2QuoteVal / (qQ2Target * 4)) * 100 : 0)}%` }}
-                        />
-                      </div>
-
-                      {/* Q3 Column */}
-                      <div className="relative w-1/4 h-full border-r border-slate-200/50 last:border-0 overflow-hidden">
-                        <div
-                          className={cn(
-                            "h-full bg-linear-to-r transition-all duration-300 ease-out shadow-md",
-                            getSegmentGradient(effectiveQ3QuoteVal, qQ3Target * 4, quotePct)
-                          )}
-                          style={{ width: `${Math.min(100, qQ3Target > 0 ? (effectiveQ3QuoteVal / (qQ3Target * 4)) * 100 : 0)}%` }}
-                        />
-                      </div>
-
-                      {/* Q4 Column */}
-                      <div className="relative w-1/4 h-full overflow-hidden">
-                        <div
-                          className={cn(
-                            "h-full bg-linear-to-r transition-all duration-300 ease-out shadow-md",
-                            getSegmentGradient(effectiveQ4QuoteVal, qQ4Target * 4, quotePct)
-                          )}
-                          style={{ width: `${Math.min(100, qQ4Target > 0 ? (effectiveQ4QuoteVal / (qQ4Target * 4)) * 100 : 0)}%` }}
-                        />
-                      </div>
-
-                      {/* Glass reflection */}
-                      <div className="absolute inset-0 bg-linear-to-b from-white/20 via-white/5 to-transparent pointer-events-none rounded-full h-[40%] z-20" />
-
-                      {/* Inner Dividers */}
-                      {viewMode === 'yearly' && (
-                        <>
-                          <div className={cn(
-                            "absolute top-0 bottom-0 left-[25%] w-[1.5px] transition-all duration-300 z-10",
-                            "bg-sky-300/40"
-                          )} />
-                          <div className={cn(
-                            "absolute top-0 bottom-0 left-[50%] w-[1.5px] transition-all duration-300 z-10",
-                            "bg-sky-300/40"
-                          )} />
-                          <div className={cn(
-                            "absolute top-0 bottom-0 left-[75%] w-[1.5px] transition-all duration-300 z-10",
-                            "bg-sky-300/40"
-                          )} />
-                        </>
-                      )}
-
-                      <span className="absolute inset-0 flex items-center justify-end pr-2 text-[9px] font-semibold text-white mix-blend-difference z-20">
-                        {quotePct.toFixed(1)}%
-                      </span>
-                    </div>
-
-                    {/* Quarter Labels */}
-                    {viewMode === 'yearly' && (
-                      <div className="mt-2.5 mb-1 px-0.5 relative h-8">
-                        <div className="absolute inset-0 text-[9px] font-bold text-sky-400">
-                          <div key={`qq1-${qq1Info.label}`} className="absolute left-[25%] -translate-x-1/2 flex flex-col items-center group cursor-help transition-all duration-300">
-                            <div className={cn("w-1.5 h-1.5 rounded-full mb-1 transition-all duration-300", qq1Info.dotClass)} />
-                            <span className={cn("px-1.5 py-0.5 rounded-sm transition-all duration-300 border whitespace-nowrap", qq1Info.badgeClass)}>
-                              Q1: {formatTargetAmount(effectiveQ1QuoteVal)} / {formatTargetAmount(qQ1Target * 4)} ({qq1Info.label})
-                            </span>
-                          </div>
-                          <div key={`qq2-${qq2Info.label}`} className="absolute left-[50%] -translate-x-1/2 flex flex-col items-center group cursor-help transition-all duration-300">
-                            <div className={cn("w-1.5 h-1.5 rounded-full mb-1 transition-all duration-300", qq2Info.dotClass)} />
-                            <span className={cn("px-1.5 py-0.5 rounded-sm transition-all duration-300 border whitespace-nowrap", qq2Info.badgeClass)}>
-                              Q2: {formatTargetAmount(effectiveQ2QuoteVal)} / {formatTargetAmount(qQ2Target * 4)} ({qq2Info.label})
-                            </span>
-                          </div>
-                          <div key={`qq3-${qq3Info.label}`} className="absolute left-[75%] -translate-x-1/2 flex flex-col items-center group cursor-help transition-all duration-300">
-                            <div className={cn("w-1.5 h-1.5 rounded-full mb-1 transition-all duration-300", qq3Info.dotClass)} />
-                            <span className={cn("px-1.5 py-0.5 rounded-sm transition-all duration-300 border whitespace-nowrap", qq3Info.badgeClass)}>
-                              Q3: {formatTargetAmount(effectiveQ3QuoteVal)} / {formatTargetAmount(qQ3Target * 4)} ({qq3Info.label})
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    )}
+                    <QuarterTrack
+                      showLabels={viewMode === 'yearly'}
+                      quarters={[
+                        { name: 'Q1', active: qq1State === 'active', fill: Math.min(100, qQ1Target > 0 ? (effectiveQ1QuoteVal / (qQ1Target * 4)) * 100 : 0), gradient: getSegmentGradient(effectiveQ1QuoteVal, qQ1Target * 4, quotePct), dotClass: qq1Info.dotClass, badgeClass: qq1Info.badgeClass,
+                          text: `Q1: ${formatTargetAmount(effectiveQ1QuoteVal)} / ${formatTargetAmount(qQ1Target * 4)} (${qq1Info.label})` },
+                        { name: 'Q2', active: qq2State === 'active', fill: Math.min(100, qQ2Target > 0 ? (effectiveQ2QuoteVal / (qQ2Target * 4)) * 100 : 0), gradient: getSegmentGradient(effectiveQ2QuoteVal, qQ2Target * 4, quotePct), dotClass: qq2Info.dotClass, badgeClass: qq2Info.badgeClass,
+                          text: `Q2: ${formatTargetAmount(effectiveQ2QuoteVal)} / ${formatTargetAmount(qQ2Target * 4)} (${qq2Info.label})` },
+                        { name: 'Q3', active: qq3State === 'active', fill: Math.min(100, qQ3Target > 0 ? (effectiveQ3QuoteVal / (qQ3Target * 4)) * 100 : 0), gradient: getSegmentGradient(effectiveQ3QuoteVal, qQ3Target * 4, quotePct), dotClass: qq3Info.dotClass, badgeClass: qq3Info.badgeClass,
+                          text: `Q3: ${formatTargetAmount(effectiveQ3QuoteVal)} / ${formatTargetAmount(qQ3Target * 4)} (${qq3Info.label})` },
+                        { name: 'Q4', active: qq4State === 'active', fill: Math.min(100, qQ4Target > 0 ? (effectiveQ4QuoteVal / (qQ4Target * 4)) * 100 : 0), gradient: getSegmentGradient(effectiveQ4QuoteVal, qQ4Target * 4, quotePct), dotClass: qq4Info.dotClass, badgeClass: qq4Info.badgeClass,
+                          text: `Q4: ${formatTargetAmount(effectiveQ4QuoteVal)} / ${formatTargetAmount(qQ4Target * 4)} (${qq4Info.label})` },
+                      ]}
+                    />
 
                     {/* Status message */}
                     <div className={cn("flex items-center gap-1.5 text-[10px] font-bold", quotePct > 0 ? "text-sky-700" : "text-slate-700")}>
@@ -1625,374 +1440,325 @@ export const DomainsPage: React.FC = () => {
                     const domainTargetInfo = getDomainTargetInfo(domain.id);
                     const isCoordinatorVisible = true;
 
+                    const regionNodes: HierarchyNode[] = domainRegions.map((region) => {
+                      const regionAssignments = getFilteredAssignmentsForRegion(region);
+                      const regionTargetInfo = getRegionTargetInfo(region.id);
+                      const isRegionCoordinatorVisible = activeScope.is_super || activeScope.scope_type === 'domain_head' || activeScope.scope_type === 'region_head' || activeScope.scope_type === 'supervisor';
+
+                      const people: HierarchyNode[] = regionAssignments.map((a) => {
+                        const empTarget = getEmployeeTarget(region.id, a.employee_id);
+                        return {
+                          id: `a${a.id}`,
+                          label: a.employee_name || a.employee_email || `Employee #${a.employee_id}`,
+                          content: (
+                            <>
+                              <div className="flex flex-1 items-center gap-2 min-w-0">
+                                <User size={14} className="text-slate-500 shrink-0" />
+                                <span className="text-sm text-slate-800 truncate">
+                                  {a.employee_name || a.employee_email || `Employee #${a.employee_id}`}
+                                </span>
+                                {a.role === 'head' && (
+                                  <Badge variant="outline" className="text-xs shrink-0">Head</Badge>
+                                )}
+                                {a.role === 'coordinator' && (
+                                  <Badge variant="outline" className="text-xs shrink-0 border-sky-200 text-sky-800 bg-sky-50">Coordinator</Badge>
+                                )}
+                                {a.role === 'supervisor' && (
+                                  <Badge variant="outline" className="text-xs shrink-0 border-amber-200 text-amber-800 bg-amber-50">Supervisor</Badge>
+                                )}
+                                {empTarget != null && isEmployeeTargetVisible(a) && (
+                                  <>
+                                    <span className="text-slate-400 mx-0.5">·</span>
+                                    <span className="text-sm font-medium text-slate-700">{formatTargetAmount(empTarget)}</span>
+                                  </>
+                                )}
+                              </div>
+                              {showActionButtons && canManageRegionEmployees && (
+                                <div {...keepInRow} className="flex items-center gap-1 shrink-0 opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100">
+                                  <Tooltip content="Set target">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="text-blue-600"
+                                      onClick={() => {
+                                        const mult = getYearlyMultiplier();
+                                        setTargetHierarchyModal({
+                                          kind: 'employee',
+                                          employee_id: a.employee_id,
+                                          employee_name: a.employee_name || a.employee_email || `Employee #${a.employee_id}`,
+                                          region_id: region.id,
+                                          current_amount: empTarget ?? 0,
+                                        });
+                                        setSetTargetAmount(String(Math.round((empTarget ?? 0) * mult)));
+                                      }}
+                                    >
+                                      <Target size={12} />
+                                    </Button>
+                                  </Tooltip>
+                                  <Select
+                                    options={[
+                                      { value: 'employee', label: 'Employee' },
+                                      { value: 'supervisor', label: 'Supervisor' },
+                                      { value: 'coordinator', label: 'Coordinator' },
+                                      { value: 'head', label: 'Head' },
+                                    ]}
+                                    value={a.role}
+                                    onChange={(val) => handleChangeAssignmentRole(a.id, (val as 'head' | 'employee' | 'supervisor' | 'coordinator') || 'employee')}
+                                    searchable={false}
+                                    className="min-w-[100px]"
+                                  />
+                                  <Tooltip content="Remove from region">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      className="text-red-600 hover:text-red-700"
+                                      onClick={() => setRemoveAssignmentId(a.id)}
+                                    >
+                                      <Trash2 size={12} />
+                                    </Button>
+                                  </Tooltip>
+                                </div>
+                              )}
+                            </>
+                          ),
+                        };
+                      });
+
+                      return {
+                        id: `r${region.id}`,
+                        label: region.name,
+                        children: people.length ? people : [emptyNode(`r${region.id}-empty`, <UserPlus size={14} />, 'No employees yet')],
+                        content: (
+                          <>
+                            <div className="flex min-w-0 flex-wrap items-center gap-2">
+                              <MapPin size={16} className="text-emerald-600 shrink-0" />
+                              <span className="font-medium text-slate-800">{region.name}</span>
+                              {region.code && <Badge variant="outline" className="text-xs">{region.code}</Badge>}
+                              <span className="text-slate-400 mx-1">·</span>
+                              <span className="text-sm text-slate-600">Head:</span>
+                              <span className="text-sm font-medium text-slate-800">{getRegionHeadDisplayName(region)}</span>
+                              {isRegionCoordinatorVisible && (
+                                <>
+                                  <span className="text-slate-400 mx-1">·</span>
+                                  <span className="text-sm text-slate-600">Coordinator:</span>
+                                  <span className="text-sm font-medium text-slate-800">{region.coordinator_username || '—'}</span>
+                                </>
+                              )}
+                              {isRegionTargetVisible(region) && regionTargetInfo != null && (
+                                <>
+                                  <span className="text-slate-400 mx-1">·</span>
+                                  <span className="text-sm text-slate-600">
+                                    {regionTargetInfo.assigned != null && regionTargetInfo.assigned > 0 ? (
+                                      <>
+                                        <span className="font-medium text-slate-700">Goal: </span>
+                                        <span className="font-semibold text-emerald-700">{formatTargetAmount(regionTargetInfo.assigned)}</span>
+                                        {Math.abs(regionTargetInfo.assigned - regionTargetInfo.rolledUp) > 1 && (
+                                          <span className="text-slate-500 font-normal"> (team {formatTargetAmount(regionTargetInfo.rolledUp)})</span>
+                                        )}
+                                      </>
+                                    ) : (
+                                      <>
+                                        <span className="font-medium text-slate-700">Team target: </span>
+                                        <span className="font-semibold text-emerald-700">{formatTargetAmount(regionTargetInfo.rolledUp)}</span>
+                                      </>
+                                    )}
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                            <div {...keepInRow} className="ml-auto flex items-center gap-1 shrink-0 translate-x-1 transition-transform group-hover/row:translate-x-0">
+                                                                  {showActionButtons && canEditRegion && regionTargetInfo != null && (
+                                                                    <Tooltip content="Set region goal">
+                                                                      <Button
+                                                                        variant="ghost"
+                                                                        size="sm"
+                                                                        className="text-emerald-700 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 transition-opacity"
+                                                                        onClick={() => {
+                                                                          const mult = getYearlyMultiplier();
+                                                                          setTargetHierarchyModal({
+                                                                            kind: 'region',
+                                                                            region_id: region.id,
+                                                                            region_name: region.name,
+                                                                            rolled_up: regionTargetInfo.rolledUp,
+                                                                            assigned: regionTargetInfo.assigned,
+                                                                          });
+                                                                          setSetTargetAmount(
+                                                                            String(
+                                                                              Math.round(
+                                                                                (regionTargetInfo.assigned != null && regionTargetInfo.assigned > 0
+                                                                                  ? regionTargetInfo.assigned
+                                                                                  : regionTargetInfo.rolledUp) * mult
+                                                                              )
+                                                                            )
+                                                                          );
+                                                                        }}
+                                                                      >
+                                                                        <Target size={14} />
+                                                                      </Button>
+                                                                    </Tooltip>
+                                                                  )}
+                                                                  {showActionButtons && canEditRegion && (
+                                                                    <Tooltip content="Edit Region">
+                                                                      <Button
+                                                                        variant="ghost"
+                                                                        size="sm"
+                                                                        className="text-slate-600 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 transition-opacity"
+                                                                        onClick={() => navigate(`/domains/${domain.id}/regions/${region.id}/edit`)}
+                                                                      >
+                                                                        <Edit size={14} />
+                                                                      </Button>
+                                                                    </Tooltip>
+                                                                  )}
+                                                                  {showActionButtons && canDeleteRegion && (
+                                                                    <Tooltip content="Delete Region">
+                                                                      <Button
+                                                                        variant="ghost"
+                                                                        size="sm"
+                                                                        className="text-red-600 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 transition-opacity"
+                                                                        onClick={() => openDeleteRegionConfirm(region.id)}
+                                                                      >
+                                                                        <Trash2 size={14} />
+                                                                      </Button>
+                                                                    </Tooltip>
+                                                                  )}
+
+                                                                </div>
+                          </>
+                        ),
+                      };
+                    });
+
+                    const tree: HierarchyNode = {
+                      id: `d${domain.id}`,
+                      label: domain.name,
+                      children: regionNodes.length ? regionNodes : [emptyNode(`d${domain.id}-empty`, <MapPin size={14} />, 'No regions yet')],
+                      content: (
+                        <>
+                          <div className="flex min-w-0 flex-wrap items-center gap-2">
+                            <Globe size={18} className="text-blue-600 shrink-0" />
+                            <span className="text-lg font-bold text-slate-900 tracking-tight">{domain.name}</span>
+                            {domain.code && <Badge variant="outline" className="text-xs">{domain.code}</Badge>}
+                            <span className="text-slate-400 mx-1">·</span>
+                            <span className="text-sm text-slate-600">Head:</span>
+                            <span className="text-sm font-medium text-slate-800">{getDomainHeadDisplayName(domain)}</span>
+                            {isCoordinatorVisible && (
+                              <>
+                                <span className="text-slate-400 mx-1">·</span>
+                                <span className="text-sm text-slate-600">Coordinator:</span>
+                                <span className="text-sm font-medium text-slate-800">{domain.coordinator_username || '—'}</span>
+                              </>
+                            )}
+                            {isDomainTargetVisible(domain.id) && domainTargetInfo != null && (
+                              <>
+                                <span className="text-slate-400 mx-1">·</span>
+                                <span className="text-sm text-slate-600">
+                                  {domainTargetInfo.assigned != null && domainTargetInfo.assigned > 0 ? (
+                                    <>
+                                      <span className="font-medium text-slate-700">Goal: </span>
+                                      <span className="font-semibold text-blue-700">{formatTargetAmount(domainTargetInfo.assigned)}</span>
+                                      {Math.abs(domainTargetInfo.assigned - domainTargetInfo.rolledUp) > 1 && (
+                                        <span className="text-slate-500 font-normal"> (team {formatTargetAmount(domainTargetInfo.rolledUp)})</span>
+                                      )}
+                                    </>
+                                  ) : (
+                                    <>
+                                      <span className="font-medium text-slate-700">Team target: </span>
+                                      <span className="font-semibold text-blue-700">{formatTargetAmount(domainTargetInfo.rolledUp)}</span>
+                                    </>
+                                  )}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                          <div {...keepInRow} className="ml-auto flex items-center gap-1 shrink-0 translate-x-1 transition-transform group-hover/row:translate-x-0">
+                                                      {showActionButtons && canEdit && domainTargetInfo != null && (
+                                                        <Tooltip content="Set domain goal">
+                                                          <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            className="text-blue-600 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 transition-opacity"
+                                                            onClick={() => {
+                                                              const mult = getYearlyMultiplier();
+                                                              setTargetHierarchyModal({
+                                                                kind: 'domain',
+                                                                domain_id: domain.id,
+                                                                domain_name: domain.name,
+                                                                rolled_up: domainTargetInfo.rolledUp,
+                                                                assigned: domainTargetInfo.assigned,
+                                                              });
+                                                              setSetTargetAmount(
+                                                                String(
+                                                                  Math.round(
+                                                                    (domainTargetInfo.assigned != null && domainTargetInfo.assigned > 0
+                                                                      ? domainTargetInfo.assigned
+                                                                      : domainTargetInfo.rolledUp) * mult
+                                                                  )
+                                                                )
+                                                              );
+                                                            }}
+                                                          >
+                                                            <Target size={14} />
+                                                          </Button>
+                                                        </Tooltip>
+                                                      )}
+                                                      {showActionButtons && canCreateRegion && (
+                                                        <Tooltip content="Add Region">
+                                                          <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            className="text-slate-600 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 transition-opacity"
+                                                            onClick={() => navigate(`/domains/${domain.id}/regions/new`)}
+                                                          >
+                                                            <MapPin size={14} />
+                                                          </Button>
+                                                        </Tooltip>
+                                                      )}
+                                                      {showActionButtons && canEdit && (
+                                                        <Tooltip content="Edit Domain">
+                                                          <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            className="text-slate-600 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 transition-opacity"
+                                                            onClick={() => navigate(`/domains/${domain.id}/edit`)}
+                                                          >
+                                                            <Edit size={14} />
+                                                          </Button>
+                                                        </Tooltip>
+                                                      )}
+                                                      {showActionButtons && canDelete && (
+                                                        <Tooltip content="Delete Domain">
+                                                          <Button
+                                                            variant="ghost"
+                                                            size="sm"
+                                                            className="text-red-600 opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 transition-opacity"
+                                                            onClick={() => openDeleteDomainConfirm(domain.id)}
+                                                          >
+                                                            <Trash2 size={14} />
+                                                          </Button>
+                                                        </Tooltip>
+                                                      )}
+
+                                                    </div>
+                        </>
+                      ),
+                    };
+
                     return (
                       <div
                         key={domain.id}
-                        className={`bg-white border border-slate-200 rounded-xl shadow-xs px-4 py-3 ${domainIdx < filteredDomains.length - 1 ? 'mb-4' : ''}`}
+                        className={`bg-white border border-slate-200 rounded-xl shadow-xs px-3 py-2 transition-shadow duration-300 hover:shadow-md ${domainIdx < filteredDomains.length - 1 ? 'mb-4' : ''}`}
                       >
-                        {/* Level 0: Domain (root) */}
-                        <div className="tree-node flex items-center gap-2 py-2 pr-2 rounded-md hover:bg-slate-50/80 group">
-                          <button
-                            type="button"
-                            onClick={() => toggleDomainCollapse(domain.id)}
-                            className="shrink-0 p-1 -ml-1 rounded-md text-slate-500 hover:bg-slate-200/70 hover:text-slate-700 transition-colors"
-                            title={collapsedDomainIds.has(domain.id) ? 'Expand domain' : 'Collapse domain'}
-                            aria-expanded={!collapsedDomainIds.has(domain.id)}
-                          >
-                            {collapsedDomainIds.has(domain.id) ? <ChevronRight size={16} /> : <ChevronDown size={16} />}
-                          </button>
-                          <span className="tree-branch w-4 shrink-0 border-b-2 border-slate-300" aria-hidden />
-                          <Globe size={18} className="text-blue-600 shrink-0" />
-                          <span className="text-lg font-bold text-slate-900 tracking-tight">{domain.name}</span>
-                          {domain.code && <Badge variant="outline" className="text-xs">{domain.code}</Badge>}
-                          <span className="text-slate-400 mx-1">·</span>
-                          <span className="text-sm text-slate-600">Head:</span>
-                          <span className="text-sm font-medium text-slate-800">{getDomainHeadDisplayName(domain)}</span>
-                          {isCoordinatorVisible && (
-                            <>
-                              <span className="text-slate-400 mx-1">·</span>
-                              <span className="text-sm text-slate-600">Coordinator:</span>
-                              <span className="text-sm font-medium text-slate-800">{domain.coordinator_username || '—'}</span>
-                            </>
-                          )}
-                          {isDomainTargetVisible(domain.id) && domainTargetInfo != null && (
-                            <>
-                              <span className="text-slate-400 mx-1">·</span>
-                              <span className="text-sm text-slate-600">
-                                {domainTargetInfo.assigned != null && domainTargetInfo.assigned > 0 ? (
-                                  <>
-                                    <span className="font-medium text-slate-700">Goal: </span>
-                                    <span className="font-semibold text-blue-700">{formatTargetAmount(domainTargetInfo.assigned)}</span>
-                                    {Math.abs(domainTargetInfo.assigned - domainTargetInfo.rolledUp) > 1 && (
-                                      <span className="text-slate-500 font-normal"> (team {formatTargetAmount(domainTargetInfo.rolledUp)})</span>
-                                    )}
-                                  </>
-                                ) : (
-                                  <>
-                                    <span className="font-medium text-slate-700">Team target: </span>
-                                    <span className="font-semibold text-blue-700">{formatTargetAmount(domainTargetInfo.rolledUp)}</span>
-                                  </>
-                                )}
-                              </span>
-                            </>
-                          )}
-                          <div className="ml-auto flex items-center gap-1 shrink-0">
-                            {showActionButtons && canEdit && domainTargetInfo != null && (
-                              <Tooltip content="Set domain goal">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity"
-                                  onClick={() => {
-                                    const mult = getYearlyMultiplier();
-                                    setTargetHierarchyModal({
-                                      kind: 'domain',
-                                      domain_id: domain.id,
-                                      domain_name: domain.name,
-                                      rolled_up: domainTargetInfo.rolledUp,
-                                      assigned: domainTargetInfo.assigned,
-                                    });
-                                    setSetTargetAmount(
-                                      String(
-                                        Math.round(
-                                          (domainTargetInfo.assigned != null && domainTargetInfo.assigned > 0
-                                            ? domainTargetInfo.assigned
-                                            : domainTargetInfo.rolledUp) * mult
-                                        )
-                                      )
-                                    );
-                                  }}
-                                >
-                                  <Target size={14} />
-                                </Button>
-                              </Tooltip>
-                            )}
-                            {showActionButtons && canCreateRegion && (
-                              <Tooltip content="Add Region">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="text-slate-600 opacity-0 group-hover:opacity-100 transition-opacity"
-                                  onClick={() => navigate(`/domains/${domain.id}/regions/new`)}
-                                >
-                                  <MapPin size={14} />
-                                </Button>
-                              </Tooltip>
-                            )}
-                            {showActionButtons && canEdit && (
-                              <Tooltip content="Edit Domain">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="text-slate-600 opacity-0 group-hover:opacity-100 transition-opacity"
-                                  onClick={() => navigate(`/domains/${domain.id}/edit`)}
-                                >
-                                  <Edit size={14} />
-                                </Button>
-                              </Tooltip>
-                            )}
-                            {showActionButtons && canDelete && (
-                              <Tooltip content="Delete Domain">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
-                                  onClick={() => openDeleteDomainConfirm(domain.id)}
-                                >
-                                  <Trash2 size={14} />
-                                </Button>
-                              </Tooltip>
-                            )}
-
-                          </div>
-                        </div>
-                        {/* Level 1: Regions (children of domain) */}
-                        <AnimatePresence initial={false}>
-                          {!collapsedDomainIds.has(domain.id) && (
-                            <motion.div
-                              key="regions"
-                              initial={{ height: 0, opacity: 0 }}
-                              animate={{ height: 'auto', opacity: 1 }}
-                              exit={{ height: 0, opacity: 0 }}
-                              transition={{ duration: 0.25, ease: 'easeInOut' }}
-                              className="overflow-hidden"
-                            >
-                              <div className="tree-children border-l-2 border-slate-200 ml-2 pl-3">
-                          {domainRegions.length === 0 ? (
-                            <div className="flex items-center gap-2 border border-dashed border-slate-200 rounded-lg px-3 py-3 text-sm text-slate-400">
-                              <MapPin size={14} />
-                              No regions yet
-                            </div>
-                          ) : (
-                            domainRegions.map((region, rIdx) => {
-                              const regionAssignments = getFilteredAssignmentsForRegion(region);
-                              const isLastRegion = rIdx === domainRegions.length - 1;
-                              const regionTargetInfo = getRegionTargetInfo(region.id);
-                              const isRegionCoordinatorVisible = activeScope.is_super || activeScope.scope_type === 'domain_head' || activeScope.scope_type === 'region_head' || activeScope.scope_type === 'supervisor';
-
-                              return (
-                                <div
-                                  key={region.id}
-                                  className={`${isLastRegion ? '' : 'mb-1'} ${canReorderRegions ? 'cursor-grab active:cursor-grabbing' : ''}`}
-                                  draggable={canReorderRegions}
-                                  onDragStart={(e) => {
-                                    e.dataTransfer.setData('text/plain', String(region.id));
-                                    e.dataTransfer.effectAllowed = 'move';
-                                    setDragRegionId(region.id);
-                                  }}
-                                  onDragOver={(e) => {
-                                    if (dragRegionId && dragRegionId !== region.id) {
-                                      e.preventDefault();
-                                      setDragOverRegionId(region.id);
-                                    }
-                                  }}
-                                  onDrop={(e) => {
-                                    e.preventDefault();
-                                    if (dragRegionId && dragRegionId !== region.id) {
-                                      handleRegionReorder(domain.id, dragRegionId, region.id);
-                                    }
-                                    setDragRegionId(null);
-                                    setDragOverRegionId(null);
-                                  }}
-                                  onDragEnd={() => {
-                                    setDragRegionId(null);
-                                    setDragOverRegionId(null);
-                                  }}
-                                >
-                                  {/* Region row */}
-                                  <div className={`tree-node flex items-center gap-2 py-2 pr-2 rounded-md hover:bg-slate-50/80 group ${dragRegionId === region.id ? 'opacity-50' : ''} ${dragOverRegionId === region.id ? 'ring-2 ring-blue-400 ring-offset-1 bg-blue-50/50' : ''}`}>
-                                    {canReorderRegions && (
-                                      <GripVertical size={14} className="text-slate-300 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
-                                    )}
-                                    <span className="tree-branch w-4 shrink-0 border-b-2 border-slate-300" aria-hidden />
-                                    <MapPin size={16} className="text-emerald-600 shrink-0" />
-                                    <span className="font-medium text-slate-800">{region.name}</span>
-                                    {region.code && <Badge variant="outline" className="text-xs">{region.code}</Badge>}
-                                    <span className="text-slate-400 mx-1">·</span>
-                                    <span className="text-sm text-slate-600">Head:</span>
-                                    <span className="text-sm font-medium text-slate-800">{getRegionHeadDisplayName(region)}</span>
-                                    {isRegionCoordinatorVisible && (
-                                      <>
-                                        <span className="text-slate-400 mx-1">·</span>
-                                        <span className="text-sm text-slate-600">Coordinator:</span>
-                                        <span className="text-sm font-medium text-slate-800">{region.coordinator_username || '—'}</span>
-                                      </>
-                                    )}
-                                    {isRegionTargetVisible(region) && regionTargetInfo != null && (
-                                      <>
-                                        <span className="text-slate-400 mx-1">·</span>
-                                        <span className="text-sm text-slate-600">
-                                          {regionTargetInfo.assigned != null && regionTargetInfo.assigned > 0 ? (
-                                            <>
-                                              <span className="font-medium text-slate-700">Goal: </span>
-                                              <span className="font-semibold text-emerald-700">{formatTargetAmount(regionTargetInfo.assigned)}</span>
-                                              {Math.abs(regionTargetInfo.assigned - regionTargetInfo.rolledUp) > 1 && (
-                                                <span className="text-slate-500 font-normal"> (team {formatTargetAmount(regionTargetInfo.rolledUp)})</span>
-                                              )}
-                                            </>
-                                          ) : (
-                                            <>
-                                              <span className="font-medium text-slate-700">Team target: </span>
-                                              <span className="font-semibold text-emerald-700">{formatTargetAmount(regionTargetInfo.rolledUp)}</span>
-                                            </>
-                                          )}
-                                        </span>
-                                      </>
-                                    )}
-                                    <div className="ml-auto flex items-center gap-1 shrink-0">
-                                      {showActionButtons && canEditRegion && regionTargetInfo != null && (
-                                        <Tooltip content="Set region goal">
-                                          <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            className="text-emerald-700 opacity-0 group-hover:opacity-100 transition-opacity"
-                                            onClick={() => {
-                                              const mult = getYearlyMultiplier();
-                                              setTargetHierarchyModal({
-                                                kind: 'region',
-                                                region_id: region.id,
-                                                region_name: region.name,
-                                                rolled_up: regionTargetInfo.rolledUp,
-                                                assigned: regionTargetInfo.assigned,
-                                              });
-                                              setSetTargetAmount(
-                                                String(
-                                                  Math.round(
-                                                    (regionTargetInfo.assigned != null && regionTargetInfo.assigned > 0
-                                                      ? regionTargetInfo.assigned
-                                                      : regionTargetInfo.rolledUp) * mult
-                                                  )
-                                                )
-                                              );
-                                            }}
-                                          >
-                                            <Target size={14} />
-                                          </Button>
-                                        </Tooltip>
-                                      )}
-                                      {showActionButtons && canEditRegion && (
-                                        <Tooltip content="Edit Region">
-                                          <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            className="text-slate-600 opacity-0 group-hover:opacity-100 transition-opacity"
-                                            onClick={() => navigate(`/domains/${domain.id}/regions/${region.id}/edit`)}
-                                          >
-                                            <Edit size={14} />
-                                          </Button>
-                                        </Tooltip>
-                                      )}
-                                      {showActionButtons && canDeleteRegion && (
-                                        <Tooltip content="Delete Region">
-                                          <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            className="text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
-                                            onClick={() => openDeleteRegionConfirm(region.id)}
-                                          >
-                                            <Trash2 size={14} />
-                                          </Button>
-                                        </Tooltip>
-                                      )}
-
-                                    </div>
-                                  </div>
-                                  {/* Level 2: Employees (children of region) */}
-                                  <div className="tree-children border-l-2 border-slate-200 ml-2 pl-3">
-                                    {regionAssignments.length === 0 ? (
-                                      <div className="flex items-center gap-2 border border-dashed border-slate-200 rounded-lg px-3 py-2.5 text-sm text-slate-400">
-                                        <UserPlus size={14} />
-                                        No employees yet
-                                      </div>
-                                    ) : (
-                                      regionAssignments.map((a, eIdx) => {
-                                        const empTarget = getEmployeeTarget(region.id, a.employee_id);
-                                        return (
-                                          <div
-                                            key={a.id}
-                                            className="tree-node flex items-center justify-between gap-2 py-1.5 pr-2 rounded-md hover:bg-slate-50/80 group"
-                                          >
-                                            <div className="flex items-center gap-2 min-w-0">
-                                              <span className="tree-branch w-4 shrink-0 border-b-2 border-slate-200" aria-hidden />
-                                              <User size={14} className="text-slate-500 shrink-0" />
-                                              <span className="text-sm text-slate-800 truncate">
-                                                {a.employee_name || a.employee_email || `Employee #${a.employee_id}`}
-                                              </span>
-                                              {a.role === 'head' && (
-                                                <Badge variant="outline" className="text-xs shrink-0">Head</Badge>
-                                              )}
-                                              {a.role === 'coordinator' && (
-                                                <Badge variant="outline" className="text-xs shrink-0 border-sky-200 text-sky-800 bg-sky-50">Coordinator</Badge>
-                                              )}
-                                              {a.role === 'supervisor' && (
-                                                <Badge variant="outline" className="text-xs shrink-0 border-amber-200 text-amber-800 bg-amber-50">Supervisor</Badge>
-                                              )}
-                                              {empTarget != null && isEmployeeTargetVisible(a) && (
-                                                <>
-                                                  <span className="text-slate-400 mx-0.5">·</span>
-                                                  <span className="text-sm font-medium text-slate-700">{formatTargetAmount(empTarget)}</span>
-                                                </>
-                                              )}
-                                            </div>
-                                            {showActionButtons && canManageRegionEmployees && (
-                                              <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                <Tooltip content="Set target">
-                                                  <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    className="text-blue-600"
-                                                    onClick={() => {
-                                                      const mult = getYearlyMultiplier();
-                                                      setTargetHierarchyModal({
-                                                        kind: 'employee',
-                                                        employee_id: a.employee_id,
-                                                        employee_name: a.employee_name || a.employee_email || `Employee #${a.employee_id}`,
-                                                        region_id: region.id,
-                                                        current_amount: empTarget ?? 0,
-                                                      });
-                                                      setSetTargetAmount(String(Math.round((empTarget ?? 0) * mult)));
-                                                    }}
-                                                  >
-                                                    <Target size={12} />
-                                                  </Button>
-                                                </Tooltip>
-                                                <Select
-                                                  options={[
-                                                    { value: 'employee', label: 'Employee' },
-                                                    { value: 'supervisor', label: 'Supervisor' },
-                                                    { value: 'coordinator', label: 'Coordinator' },
-                                                    { value: 'head', label: 'Head' },
-                                                  ]}
-                                                  value={a.role}
-                                                  onChange={(val) => handleChangeAssignmentRole(a.id, (val as 'head' | 'employee' | 'supervisor' | 'coordinator') || 'employee')}
-                                                  searchable={false}
-                                                  className="min-w-[100px]"
-                                                />
-                                                <Tooltip content="Remove from region">
-                                                  <Button
-                                                    variant="ghost"
-                                                    size="sm"
-                                                    className="text-red-600 hover:text-red-700"
-                                                    onClick={() => setRemoveAssignmentId(a.id)}
-                                                  >
-                                                    <Trash2 size={12} />
-                                                  </Button>
-                                                </Tooltip>
-                                              </div>
-                                            )}
-                                          </div>
-                                        );
-                                      })
-                                    )}
-                                  </div>
-                                </div>
-                              );
-                            })
-                          )}
-                              </div>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
+                        <Hierarchy
+                          aria-label={domain.name}
+                          nodes={[tree]}
+                          movable={(n) => canReorderRegions && /^r\d+$/.test(n.id)}
+                          onMove={({ id, index }) => {
+                            // "before the sibling at index" → the region whose place it takes
+                            const from = domainRegions.findIndex((r) => `r${r.id}` === id);
+                            const target = domainRegions[from < index ? index - 1 : index];
+                            if (target) handleRegionReorder(domain.id, domainRegions[from].id, target.id);
+                          }}
+                        />
                       </div>
                     );
                   })}
