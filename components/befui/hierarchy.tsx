@@ -100,72 +100,85 @@ export function Hierarchy({ nodes, movable, onMove, 'aria-label': label, classNa
 
   const line = 'border-slate-200 transition-colors group-hover/tree:border-slate-300';
 
+  const renderList = (list: HierarchyNode[]) => list.map((node) => {
+    const i = rows.findIndex((q) => q.node.id === node.id);
+    const r = rows[i];
+    const branch = !!node.children?.length;
+    const open = branch && !closed.has(node.id);
+    const canMove = !!movable?.(node);
+    const slot = drag?.slot && drag.slot.over === node.id ? drag.slot : null;
+    return (
+      <li key={node.id} role="none">
+        <div
+          data-node={node.id}
+          role="treeitem"
+          aria-label={node.label}
+          aria-level={r.level + 1}
+          aria-expanded={branch ? open : undefined}
+          tabIndex={node.id === (focus ?? rows[0]?.node.id) ? 0 : -1}
+          onFocus={(e) => e.target === e.currentTarget && setFocus(node.id)}
+          onKeyDown={(e) => onKey(e, i)}
+          onClick={() => branch && toggle(node.id)}
+          className={cn('group/row flex items-stretch outline-none transition-opacity', drag?.id === node.id && 'opacity-40')}
+        >
+          {r.guides.map((on, level) => (
+            <span key={level} aria-hidden className="relative w-6 shrink-0">
+              {on && <span className={cn('absolute inset-y-0 start-3 border-s', line)} />}
+            </span>
+          ))}
+          {r.level > 0 && (
+            <span aria-hidden className="relative w-6 shrink-0">
+              <span className={cn('absolute start-3 top-0 h-1/2 w-3 rounded-es-lg border-b border-s', line)} />
+              {r.index < r.siblings - 1 && <span className={cn('absolute bottom-0 start-3 top-[calc(50%-8px)] border-s', line)} />}
+            </span>
+          )}
+          <span aria-hidden className="relative grid w-6 shrink-0 place-items-center">
+            {branch && <span className={cn('absolute bottom-0 start-3 top-1/2 origin-top border-s transition-transform duration-300', !open && 'scale-y-0', line)} />}
+            {branch ? (
+              <span
+                title={open ? 'Collapse' : 'Expand'}
+                onClick={(e) => { e.stopPropagation(); toggle(node.id); }}
+                className="relative grid size-[18px] cursor-pointer place-items-center rounded-[5px] border border-slate-300 bg-white text-slate-500 transition-all after:absolute after:-inset-2 hover:scale-115 hover:border-blue-600 hover:text-blue-600"
+              >
+                <ChevronRightIcon className={cn('size-3 transition-transform duration-300', open && 'rotate-90')} />
+              </span>
+            ) : (
+              <span className="relative size-1.5 rounded-full bg-slate-300 transition-all group-hover/row:scale-150 group-hover/row:bg-blue-600" />
+            )}
+          </span>
+          <div
+            onPointerDown={canMove ? (e) => { held.current = node.id; start(node.id)(e); } : undefined}
+            className={cn(
+              'relative my-px flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 transition-colors group-hover/row:bg-secondary group-focus-visible/row:ring-2 group-focus-visible/row:ring-inset group-focus-visible/row:ring-ring/50',
+              canMove && 'cursor-grab active:cursor-grabbing',
+              'data-drag-ghost:bg-white',
+            )}
+          >
+            {slot && <span aria-hidden className={cn('absolute inset-x-0 h-0.5 rounded-full bg-blue-600', slot.after ? '-bottom-0.5' : '-top-0.5')} />}
+            {node.content}
+          </div>
+        </div>
+        {/* the whole branch folds as one block, so its lines never come apart */}
+        <AnimatePresence initial={false}>
+          {open && (
+            <motion.ul
+              role="group"
+              initial={{ height: 0, opacity: 0, overflow: 'hidden' }}
+              animate={{ height: 'auto', opacity: 1, transitionEnd: { overflow: 'visible' } }}
+              exit={{ height: 0, opacity: 0, overflow: 'hidden' }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {renderList(node.children!)}
+            </motion.ul>
+          )}
+        </AnimatePresence>
+      </li>
+    );
+  });
+
   return (
     <ul ref={root} role="tree" aria-label={label} className={cn('group/tree', className)}>
-      <AnimatePresence>
-        {rows.map((r, i) => {
-          const { node } = r;
-          const branch = !!node.children?.length;
-          const open = branch && !closed.has(node.id);
-          const canMove = !!movable?.(node);
-          const slot = drag?.slot && drag.slot.over === node.id ? drag.slot : null;
-          return (
-            <motion.li
-              key={node.id}
-              data-node={node.id}
-              role="treeitem"
-              aria-label={node.label}
-              aria-level={r.level + 1}
-              aria-expanded={branch ? open : undefined}
-              tabIndex={node.id === (focus ?? rows[0]?.node.id) ? 0 : -1}
-              onFocus={(e) => e.target === e.currentTarget && setFocus(node.id)}
-              onKeyDown={(e) => onKey(e, i)}
-              onClick={() => branch && toggle(node.id)}
-              initial={{ height: 0, opacity: 0, x: -12, overflow: 'hidden' }}
-              animate={{ height: 'auto', opacity: drag?.id === node.id ? 0.4 : 1, x: 0, transition: { duration: 0.25, delay: Math.min(i * 0.02, 0.3) }, transitionEnd: { overflow: 'visible' } }}
-              exit={{ height: 0, opacity: 0, x: -12, overflow: 'hidden', transition: { duration: 0.18 } }}
-              className="group/row flex items-stretch outline-none"
-            >
-              {r.guides.map((on, level) => (
-                <span key={level} aria-hidden className="relative w-6 shrink-0">
-                  {on && <span className={cn('absolute inset-y-0 start-3 border-s', line)} />}
-                </span>
-              ))}
-              {r.level > 0 && (
-                <span aria-hidden className="relative w-6 shrink-0">
-                  <span className={cn('absolute start-3 top-0 h-1/2 w-3 rounded-es-lg border-b border-s', line)} />
-                  {r.index < r.siblings - 1 && <span className={cn('absolute bottom-0 start-3 top-[calc(50%-8px)] border-s', line)} />}
-                </span>
-              )}
-              <span aria-hidden className="relative grid w-6 shrink-0 place-items-center">
-                {open && <span className={cn('absolute bottom-0 start-3 top-1/2 border-s', line)} />}
-                {branch ? (
-                  <span
-                    title={open ? 'Collapse' : 'Expand'}
-                    onClick={(e) => { e.stopPropagation(); toggle(node.id); }}
-                    className="relative grid size-[18px] cursor-pointer place-items-center rounded-[5px] border border-slate-300 bg-white text-slate-500 transition-all after:absolute after:-inset-2 hover:scale-115 hover:border-blue-600 hover:text-blue-600"
-                  >
-                    <ChevronRightIcon className={cn('size-3 transition-transform duration-200', open && 'rotate-90')} />
-                  </span>
-                ) : (
-                  <span className="relative size-1.5 rounded-full bg-slate-300 transition-all group-hover/row:scale-150 group-hover/row:bg-blue-600" />
-                )}
-              </span>
-              <div
-                onPointerDown={canMove ? (e) => { held.current = node.id; start(node.id)(e); } : undefined}
-                className={cn(
-                  'relative my-px flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 transition-colors group-hover/row:bg-secondary group-focus-visible/row:ring-2 group-focus-visible/row:ring-inset group-focus-visible/row:ring-ring/50',
-                  canMove && 'cursor-grab active:cursor-grabbing',
-                  'data-drag-ghost:bg-white',
-                )}
-              >
-                {slot && <span aria-hidden className={cn('absolute inset-x-0 h-0.5 rounded-full bg-blue-600', slot.after ? '-bottom-0.5' : '-top-0.5')} />}
-                {node.content}
-              </div>
-            </motion.li>
-          );
-        })}
-      </AnimatePresence>
+      {renderList(nodes)}
     </ul>
   );
 }
