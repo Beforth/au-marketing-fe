@@ -3709,33 +3709,50 @@ export const LeadFormPage: React.FC = () => {
                     Enter a number here only for an older, backdated lead. Otherwise leave it empty and use Generate quote number.
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className={cn(
-                    "flex h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-medium shrink-0 min-w-[130px] justify-center",
-                    systemQuoteDraft.file ? "border-blue-400 bg-blue-50 text-blue-700" : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                  )}>
-                    <Upload size={14} className={systemQuoteDraft.file ? "text-blue-600" : "text-slate-400"} />
-                    <span className="truncate max-w-[110px]">{systemQuoteDraft.file ? systemQuoteDraft.file.name : 'Choose file'}</span>
-                    <input
-                      type="file"
-                      accept=".pdf,.doc,.docx,.xls,.xlsx,image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) updateSystemQuoteDraft({ file });
-                        e.target.value = '';
-                      }}
-                    />
-                  </label>
-                  <CurrencyInput
-                    placeholder="Quote Value (₹)"
-                    value={systemQuoteDraft.quoteValue}
-                    onChange={(val) => updateSystemQuoteDraft({ quoteValue: val })}
-                    containerClassName="min-w-[160px] flex-1 !space-y-0"
-                  />
+                <div className="flex flex-wrap items-end gap-3">
+                  <div className="min-w-[220px] flex-1">
+                    <span className="mb-1.5 block text-xs font-semibold text-slate-700">Quotation file</span>
+                    <label className={cn(
+                      "group/file flex h-12 cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed px-3 transition-colors focus-within:ring-3 focus-within:ring-blue-500/20",
+                      systemQuoteDraft.file ? "border-solid border-emerald-300 bg-emerald-50" : "border-slate-300 bg-white hover:border-blue-400 hover:bg-blue-50/50"
+                    )}>
+                      <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg transition-transform group-hover/file:-translate-y-0.5", systemQuoteDraft.file ? "bg-emerald-100 text-emerald-700" : "bg-blue-50 text-blue-600")}>
+                        {systemQuoteDraft.file ? <FileText size={16} /> : <Upload size={16} />}
+                      </span>
+                      <span className="min-w-0 flex-1 leading-tight">
+                        <span className="block truncate text-sm font-semibold text-slate-800">{systemQuoteDraft.file ? systemQuoteDraft.file.name : 'Choose file'}</span>
+                        <span className="block truncate text-[11px] text-slate-500">{systemQuoteDraft.file ? 'Click to replace' : 'PDF, Word, Excel or image'}</span>
+                      </span>
+                      <input
+                        type="file"
+                        accept=".pdf,.doc,.docx,.xls,.xlsx,image/*"
+                        className="sr-only"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) updateSystemQuoteDraft({ file });
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                  </div>
+                  <div className="min-w-[200px] flex-1">
+                    <span className="mb-1.5 block text-xs font-semibold text-slate-700">Quote value</span>
+                    <div className="relative">
+                      <span aria-hidden className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-base font-bold text-blue-600">₹</span>
+                      <CurrencyInput
+                        aria-label="Quote Value (₹)"
+                        placeholder="0.00"
+                        value={systemQuoteDraft.quoteValue}
+                        onChange={(val) => updateSystemQuoteDraft({ quoteValue: val })}
+                        className="h-12 pl-9 text-base font-semibold tabular-nums"
+                        containerClassName="!space-y-0"
+                      />
+                    </div>
+                  </div>
                   <Button
                     type="button"
                     size="sm"
+                    className="h-12"
                     disabled={!systemQuoteDraft.file || !systemQuoteDraft.number.trim()}
                     onClick={handleAddSystemQuoteToList}
                   >
