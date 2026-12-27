@@ -5,8 +5,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
-import { Badge } from '../components/ui/Badge';
-import { Select } from '../components/ui/Select';
+import { Badge } from '../components/befui/badge';
+import { Select } from '../components/befui/adapters';
+import { Spinner } from '../components/befui/spinner';
 import { PageLayout } from '../components/layout/PageLayout';
 import { SearchInput } from '../components/ui/SearchInput';
 import { DataTable } from '../components/ui/DataTable';
@@ -106,45 +107,53 @@ export const ServiceWorkOrdersPage: React.FC = () => {
 
   return (
     <PageLayout title="Work Orders" description="Prepared → Checked → Approved." breadcrumbs={breadcrumbs}>
-      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs px-5 py-3 mb-4 flex flex-wrap items-center gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
         <SearchInput
           placeholder="Filter by WO number, customer, contract, visit..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onClear={() => setSearch('')}
-          containerClassName="max-w-sm shadow-none"
+          containerClassName="max-w-sm"
         />
         <div className="w-48">
           <Select
+            triggerClassName="h-9"
             options={[{ value: '', label: 'All departments' }, ...departmentNames.map((n) => ({ value: n, label: n }))]}
             value={deptFilter}
             onChange={(v) => setDeptFilter((v as string) || '')}
             searchable={false}
           />
         </div>
-        <button
+        <Button
           type="button"
           onClick={() => setWaitingForMe((v) => !v)}
-          className={`h-9 px-3 rounded-lg border text-sm font-medium transition-colors inline-flex items-center gap-2 ${waitingForMe ? 'bg-blue-50 border-blue-300 text-blue-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+          variant="outline"
+          size="sm"
+          aria-pressed={waitingForMe}
+          className={waitingForMe ? 'border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-50' : undefined}
           title="Work orders where it is your turn to approve"
         >
           Waiting for me
           {waitingCount > 0 && (
-            <span className="inline-flex min-w-[1.25rem] justify-center rounded-full bg-blue-600 px-1.5 text-[11px] font-bold text-white">{waitingCount}</span>
+            <Badge variant="primary">{waitingCount}</Badge>
           )}
-        </button>
+        </Button>
         {myDepartment && (
-          <button
+          <Button
             type="button"
             onClick={() => setOnlyMine((v) => !v)}
-            className={`h-9 px-3 rounded-lg border text-sm font-medium transition-colors ${onlyMine ? 'bg-blue-50 border-blue-300 text-blue-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`}
+            variant="outline"
+          size="sm"
+          aria-pressed={onlyMine}
+          className={onlyMine ? 'border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-50' : undefined}
             title={`Only work orders sent to ${myDepartment}`}
           >
             My department
-          </button>
+          </Button>
         )}
         <div className="w-44">
           <Select
+            triggerClassName="h-9"
             options={[
               { value: '', label: 'All statuses' },
               { value: 'prepared', label: 'Prepared' },
@@ -160,10 +169,10 @@ export const ServiceWorkOrdersPage: React.FC = () => {
 
       <Card noPadding contentClassName="py-0" className="overflow-hidden">
         {isLoading ? (
-          <div className="py-24 text-center"><div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" /></div>
+          <div className="py-24 text-center"><Spinner className="size-8 text-blue-600" /></div>
         ) : filtered.length === 0 ? (
-          <div className="py-24 text-center">
-            <ClipboardList className="w-12 h-12 text-slate-400 mx-auto mb-4" />
+          <div className="m-4 rounded-lg border border-dashed border-slate-200 py-16 text-center">
+            <span className="mx-auto mb-3 grid size-10 place-items-center rounded-full bg-slate-100 text-slate-500"><ClipboardList className="size-5" /></span>
             <p className="text-slate-900 font-semibold">No work orders</p>
             <p className="text-slate-500 text-sm mt-2">Create one from a visit on its contract's Service Plan.</p>
           </div>
@@ -181,7 +190,7 @@ export const ServiceWorkOrdersPage: React.FC = () => {
                 label: 'Work order',
                 render: (w) => (
                   <div>
-                    <div className="font-medium text-slate-900">{w.wo_number || `WO #${w.id}`}</div>
+                    <div className="font-semibold text-slate-900">{w.wo_number || `WO #${w.id}`}</div>
                     <div className="text-xs text-slate-500">{w.visit_id ? `${w.visit_title || `Visit #${w.visit_id}`}${w.visit_date ? ` · ${w.visit_date}` : ''}` : 'Whole contract — all visits'}</div>
                   </div>
                 ),
@@ -241,7 +250,7 @@ export const ServiceWorkOrdersPage: React.FC = () => {
                         <Button
                           variant="ghost"
                           size="xs"
-                          className="w-8 h-8 p-0 text-slate-500 hover:text-blue-700 hover:bg-transparent"
+                          className="w-8 h-8 p-0 border border-slate-200 bg-white text-slate-500 hover:text-blue-700 hover:bg-slate-50"
                           onClick={(e) => {
                             e.stopPropagation();
                             navigate('/service/store');
@@ -255,7 +264,7 @@ export const ServiceWorkOrdersPage: React.FC = () => {
                       <Button
                         variant="ghost"
                         size="xs"
-                        className="w-8 h-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-transparent"
+                        className="w-8 h-8 p-0 border border-slate-200 bg-white text-blue-600 hover:text-blue-700 hover:bg-slate-50"
                         onClick={(e) => {
                           e.stopPropagation();
                           navigate(workOrderPath(w));
