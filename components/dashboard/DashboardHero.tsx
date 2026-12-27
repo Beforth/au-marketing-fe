@@ -57,7 +57,7 @@ const QUOTES = [
   'Small follow-ups, big order book.',
   'A clear next date turns a maybe into a plan.',
   'Listen for the problem first. The product sells itself after that.',
-  'Today\u2019s visit is next month\u2019s purchase order.',
+  'Today’s visit is next month’s purchase order.',
   'The pipeline you fill now is the month you enjoy later.',
 ];
 const Quote: React.FC = () => {
@@ -77,7 +77,7 @@ const Quote: React.FC = () => {
       title="Next line"
       className="mt-1 block text-left"
     >
-      <span key={i} className="block font-hand text-2xl leading-tight text-primary animate-bf-pop">\u201c{QUOTES[i]}\u201d</span>
+      <span key={i} className="block font-hand text-2xl leading-tight text-primary animate-bf-pop">“{QUOTES[i]}”</span>
     </button>
   );
 };
