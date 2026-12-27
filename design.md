@@ -65,7 +65,7 @@ Shadow: cards `shadow-xs`/`shadow-sm`; popovers `shadow-bf-lg`. No glows.
 
 - **Outfit** (`font-sans`): default, all UI text.
 - **Caveat** (`font-hand`): greetings, quotes, empty states, sticky notes. Never labels, buttons or data.
-- **JetBrains Mono** (`font-mono`): code, IDs (lead, quote, domain codes) and keyboard keys.
+- **JetBrains Mono** (`font-mono`): code, domain/region codes and keyboard keys. Lead, quote and order numbers stay in Outfit.
 - Page title `text-xl font-semibold`; card title `text-sm font-semibold`; body 14px; dense UI 13px;
   meta `text-xs`; tiny labels `text-[10px]`–`text-[11px] font-semibold uppercase tracking-wider`.
 - Numbers in tables and stats: add `tabular-nums`.

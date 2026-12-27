@@ -116,7 +116,7 @@ Files: `pages/SettingsPage.tsx`
 - Small buttons are now the same height as input fields across the app; quotation lines in the enquiry log are tidy rows with proper buttons.
 - Leads: wider search box; the employee filter is now a befui popover with search, ticks and a selected count.
 - Quotations page: filters on one row, compact table with clearer quotation number, file, lead and inquiry, and boxed row buttons.
-- Fonts: Caveat for the greeting and empty messages; JetBrains Mono for IDs, codes and keyboard keys.
+- Fonts: Caveat for the greeting and empty messages; JetBrains Mono for codes and keyboard keys (lead and quote numbers stay in the normal font).
 - The set-goal popup shows the amount in Lakh/Crore, the per-quarter and per-month split, and "Use team sum" / "Clear goal" buttons.
 - Create/Edit Domain and Region pages are split into titled sections with on/off switches and a save bar that stays in view; delete and other confirm popups redesigned, and domain/region delete now names what is being deleted.
   Files also: `pages/DomainFormPage.tsx`, `pages/RegionFormPage.tsx`, `components/domains/FormParts.tsx`, `components/ui/ConfirmModal.tsx`

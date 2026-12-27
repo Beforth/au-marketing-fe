@@ -1773,7 +1773,7 @@ export const LeadsPage: React.FC = () => {
                                         </div>
                                         <div className="flex items-center gap-1.5 mt-1.5" onClick={(e) => e.stopPropagation()}>
                                           {lead.quote_number ? (
-                                            <span className="text-[11px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-sm px-1 py-0.5 truncate max-w-full">
+                                            <span className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-sm px-1 py-0.5 truncate max-w-full">
                                               {lead.quote_number}
                                             </span>
                                           ) : lead.quotation_count != null && lead.quotation_count > 0 ? (
@@ -2025,7 +2025,7 @@ export const LeadsPage: React.FC = () => {
                   </div>
                   {statusChangePreviewNumber && (
                     <p className="text-xs text-slate-700">
-                      Next lead number: <strong className="font-mono">{statusChangePreviewNumber}</strong>{' '}
+                      Next lead number: <strong>{statusChangePreviewNumber}</strong>{' '}
                       <span className="text-slate-500">(preview only — taken when you confirm)</span>
                     </p>
                   )}

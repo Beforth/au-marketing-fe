@@ -396,7 +396,7 @@ export const DSRPage: React.FC = () => {
                 >
                   <div className="col-span-4 min-w-0">
                     <p className="text-sm font-semibold text-slate-800 truncate">
-                      {lead.series && <span className="text-xs font-mono text-blue-600 mr-1">{lead.series}</span>}
+                      {lead.series && <span className="text-xs text-blue-600 mr-1">{lead.series}</span>}
                       {lead.contact?.contact_person_name || lead.contact?.first_name || `Lead #${lead.id}`}
                     </p>
                     {(lead.assigned_to_username || lead.lead_through_option) && (
@@ -470,7 +470,7 @@ export const DSRPage: React.FC = () => {
                 >
                   <div className="col-span-5 min-w-0">
                     <p className="text-sm font-semibold text-slate-800 truncate">
-                      {order.series && <span className="text-xs font-mono text-purple-600 mr-1">{order.series}</span>}
+                      {order.series && <span className="text-xs text-purple-600 mr-1">{order.series}</span>}
                       {order.lead?.contact?.contact_person_name || `Order #${order.id}`}
                     </p>
                     {(order.assigned_to_username || order.expected_delivery_at) && (

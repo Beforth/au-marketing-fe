@@ -2186,9 +2186,9 @@ export const LeadFormPage: React.FC = () => {
           <div className="p-3">
           <h3 className="sr-only">Lead details</h3>
           <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3">
-            <Fact label="Lead No."><span className="font-mono tabular-nums">{formData.series?.trim() || '—'}</span></Fact>
+            <Fact label="Lead No."><span className="tabular-nums">{formData.series?.trim() || '—'}</span></Fact>
             <Fact label="Quote No.">
-              <span className="font-mono tabular-nums">{currentLead?.quote_number?.trim() || '—'}</span>
+              <span className="tabular-nums">{currentLead?.quote_number?.trim() || '—'}</span>
               {!viewMode && canEdit && isValidId && (
                 <button
                   type="button"
@@ -2292,7 +2292,7 @@ export const LeadFormPage: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm text-slate-800">
                     <span className="font-medium text-slate-500">New quote number:</span>{' '}
-                    <span className="font-mono tabular-nums">{editGeneratedQuoteNumber}</span>
+                    <span className="tabular-nums">{editGeneratedQuoteNumber}</span>
                   </p>
                   <button
                     type="button"
@@ -3013,7 +3013,7 @@ export const LeadFormPage: React.FC = () => {
                             {generatedQuoteNumber && (
                               <div className="rounded-lg border border-blue-200 bg-blue-50/60 px-3 py-2">
                                 <p className="text-[10px] font-bold uppercase tracking-wide text-blue-700">Sample number (not final)</p>
-                                <p className="font-mono text-sm tabular-nums text-slate-900 break-all">{generatedQuoteNumber}</p>
+                                <p className="text-sm tabular-nums text-slate-900 break-all">{generatedQuoteNumber}</p>
                                 <p className="mt-0.5 text-xs text-slate-600">Not reserved yet. If someone else saves a quote first, you get the next number. The final number is shown after you click Create Lead.</p>
                               </div>
                             )}
@@ -3120,7 +3120,7 @@ export const LeadFormPage: React.FC = () => {
                               tooltip="Remove quotation"
                             />
                           </div>
-                          {q.number && <p className="mt-2 break-all rounded-bf-md bg-slate-50 px-2.5 py-1.5 font-mono text-xs text-bf-muted-foreground">{q.number}</p>}
+                          {q.number && <p className="mt-2 break-all rounded-bf-md bg-slate-50 px-2.5 py-1.5 text-xs text-bf-muted-foreground">{q.number}</p>}
                         </div>
                       ))}
                     </div>
@@ -3538,7 +3538,7 @@ export const LeadFormPage: React.FC = () => {
                                 <div className="flex flex-wrap items-center gap-2">
                                   <p className="text-sm text-slate-800">
                                     <span className="font-medium text-slate-500">Quote number:</span>{' '}
-                                    <span className="font-mono tabular-nums">{activityDraftGeneratedNumber}</span>
+                                    <span className="tabular-nums">{activityDraftGeneratedNumber}</span>
                                     {activityDraftGeneratedSeriesCode && (
                                       <span className="text-slate-500 text-xs ml-2">({activityDraftGeneratedSeriesCode})</span>
                                     )}
@@ -3629,7 +3629,7 @@ export const LeadFormPage: React.FC = () => {
                                 <FileText size={14} className="text-slate-400 shrink-0" />
                                 <span className="text-sm font-medium text-slate-700 truncate flex-1">{entry.file?.name || 'File'}</span>
                                 {entry.kind === 'quotation' && entry.quotationNumber && (
-                                  <span className="text-xs font-mono text-slate-500 shrink-0">{entry.quotationNumber}</span>
+                                  <span className="text-xs text-slate-500 shrink-0">{entry.quotationNumber}</span>
                                 )}
                                 {entry.kind === 'quotation' && entry.quoteValue && (
                                   <span className="text-sm font-semibold text-slate-900 shrink-0">₹{Number(entry.quoteValue).toLocaleString('en-IN')}</span>
@@ -3691,7 +3691,7 @@ export const LeadFormPage: React.FC = () => {
                 {systemQuoteDraft.seriesCode && systemQuoteDraft.number && (
                   <div className="flex flex-wrap items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 motion-safe:animate-bf-pop">
                     <span className="text-xs font-medium text-slate-500">New quote number:</span>
-                    <span className="font-mono text-sm font-bold tabular-nums text-blue-800">{systemQuoteDraft.number}</span>
+                    <span className="text-sm font-bold tabular-nums text-blue-800">{systemQuoteDraft.number}</span>
                     <button type="button" className="ml-auto text-xs font-semibold text-blue-600 hover:text-blue-800" onClick={() => updateSystemQuoteDraft({ number: '' })}>
                       Use manual number instead
                     </button>
@@ -3767,7 +3767,7 @@ export const LeadFormPage: React.FC = () => {
                     <div key={r.id} className="flex items-center gap-2 border border-slate-200 rounded-lg px-3 py-2 bg-white">
                       <FileText size={14} className="text-slate-400 shrink-0" />
                       <span className="text-sm font-medium text-slate-700 truncate flex-1">{r.file.name}</span>
-                      <span className="text-xs font-mono text-slate-500 shrink-0">{r.number}</span>
+                      <span className="text-xs text-slate-500 shrink-0">{r.number}</span>
                       {r.seriesCode && (
                         <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wide shrink-0" title="Only a preview — the real number is reserved when you click Save quotation">
                           Preview
@@ -3995,7 +3995,7 @@ export const LeadFormPage: React.FC = () => {
                                     {quotations.map((att) => (
                                       <li key={att.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs transition-shadow hover:shadow-sm [&_button]:inline-flex [&_button]:h-8 [&_button]:items-center [&_button]:gap-1.5 [&_button]:rounded-md [&_button]:border [&_button]:border-slate-200 [&_button]:bg-white [&_button]:px-2.5 [&_button]:font-semibold [&_button]:no-underline [&_button:hover]:bg-slate-50 [&_input]:h-8">
                                         {att.quotation_number && (
-                                          <span className="shrink-0 font-mono text-[13px] font-bold text-slate-800">{att.quotation_number}</span>
+                                          <span className="shrink-0 text-[13px] font-bold text-slate-800">{att.quotation_number}</span>
                                         )}
                                         {att.quotation_number && <span className="text-slate-400">·</span>}
                                         {att.media_exists === false ? (
@@ -4336,11 +4336,11 @@ export const LeadFormPage: React.FC = () => {
                                   const emptyRow = quotationRowsFor(reviseTargetQuotation).find((r) => !r.file_name);
                                   return emptyRow ? (
                                     <p className="text-[11px] text-amber-700 bg-amber-50 px-2 py-1 rounded-sm border border-amber-200">
-                                      <span className="font-mono font-semibold">{emptyRow.quotation_number}</span> has no file yet — use <span className="font-semibold">Attach file</span> on its row above instead.
+                                      <span className="font-semibold">{emptyRow.quotation_number}</span> has no file yet — use <span className="font-semibold">Attach file</span> on its row above instead.
                                     </p>
                                   ) : (
                                     <p className="text-[11px] text-slate-600 bg-slate-50 px-2 py-1 rounded-sm border border-slate-200">
-                                      Will be saved as: <span className="font-mono font-semibold">{nextQuotationNumber(reviseTargetQuotation)}</span>
+                                      Will be saved as: <span className="font-semibold">{nextQuotationNumber(reviseTargetQuotation)}</span>
                                     </p>
                                   );
                                 })()}

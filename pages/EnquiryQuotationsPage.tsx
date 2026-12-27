@@ -190,7 +190,7 @@ export const EnquiryQuotationsPage: React.FC = () => {
       label: 'Quotation No.',
       sortable: false,
       render: (q) => (
-        <span className="font-mono text-[13px] font-bold text-slate-900">{q.quotation_number || '—'}</span>
+        <span className="text-[13px] font-bold text-slate-900">{q.quotation_number || '—'}</span>
       ),
     },
     {
@@ -216,7 +216,7 @@ export const EnquiryQuotationsPage: React.FC = () => {
       render: (q) => (
         <div className="min-w-0 leading-tight">
           <p className="font-semibold text-slate-800">{q.lead_name || '—'}</p>
-          <p className="font-mono text-[11px] tabular-nums text-slate-500">{q.lead_series || '—'}</p>
+          <p className="text-[11px] tabular-nums text-slate-500">{q.lead_series || '—'}</p>
         </div>
       ),
     },
