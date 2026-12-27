@@ -267,12 +267,12 @@ export const DatePicker: React.FC<DatePickerProps> = ({
           onClick={handleToggle}
           disabled={disabled}
           className={cn(
-            'w-full border rounded-lg text-left transition-colors',
+            'w-full border rounded-md text-left transition-colors',
             'focus:outline-hidden focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500',
             isOpen ? 'border-blue-500 ring-2 ring-blue-500/25' : 'border-slate-200 hover:border-slate-300',
             'bg-white',
             inputSize === 'sm' && 'h-9 px-3 text-xs',
-            inputSize === 'md' && 'h-10 px-4 text-sm',
+            inputSize === 'md' && 'h-9 px-3 text-sm',
             inputSize === 'lg' && 'h-12 px-5 text-base',
             disabled && 'bg-slate-50 cursor-not-allowed opacity-50',
             'flex items-center justify-between gap-2 group'

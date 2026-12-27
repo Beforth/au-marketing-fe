@@ -47,7 +47,7 @@ export const Toast: React.FC<ToastProps> = ({ message, type, onClose, duration }
       role={type === 'error' ? 'alert' : 'status'}
       onMouseEnter={pause}
       onMouseLeave={start}
-      className="group fixed right-6 top-24 z-[100] w-[min(24rem,calc(100vw-3rem))] overflow-hidden rounded-bf-lg border border-bf-border bg-white shadow-bf-md [animation:toast-in_.22s_ease-out]"
+      className="group fixed right-6 bottom-6 z-[100] w-[min(20rem,calc(100vw-3rem))] overflow-hidden rounded-bf-lg border border-bf-border bg-white shadow-bf-md [animation:toast-in_.22s_ease-out]"
     >
       <div className="flex items-start gap-3 py-3 pl-3.5 pr-2.5">
         <span className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-full ${chip}`}>

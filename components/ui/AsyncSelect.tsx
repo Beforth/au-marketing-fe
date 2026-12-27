@@ -207,11 +207,11 @@ export const AsyncSelect: React.FC<AsyncSelectProps> = ({
           onClick={() => !disabled && setIsOpen(!isOpen)}
           disabled={disabled}
           className={cn(
-            'w-full border rounded-lg text-left transition-all',
+            'w-full border rounded-md text-left transition-all',
             'focus:outline-hidden focus:ring-2 focus:ring-blue-500 shadow-xs',
             'bg-white border-slate-300 hover:border-slate-400 hover:bg-slate-50/30',
             inputSize === 'sm' && 'h-9 px-3 text-xs',
-            inputSize === 'md' && 'h-10 px-4 text-sm font-medium',
+            inputSize === 'md' && 'h-9 px-3 text-sm font-medium',
             inputSize === 'lg' && 'h-12 px-5 text-base font-medium',
             disabled && 'bg-slate-50 cursor-not-allowed opacity-50',
             error && 'border-rose-300 bg-rose-50',

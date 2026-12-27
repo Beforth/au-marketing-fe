@@ -196,11 +196,11 @@ export const Select: React.FC<SelectProps> = ({
               aria-controls={isOpen ? 'select-listbox' : undefined}
               aria-activedescendant={isOpen && activeIndex >= 0 ? `select-option-${activeIndex}` : undefined}
               className={cn(
-                'w-full border rounded-lg text-left transition-colors',
+                'w-full border rounded-md text-left transition-colors',
                 'focus:outline-hidden focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500',
                 'bg-white border-slate-200 hover:border-slate-300',
                 inputSize === 'sm' && 'h-9 px-3 text-xs',
-                inputSize === 'md' && 'h-10 px-4 text-sm',
+                inputSize === 'md' && 'h-9 px-3 text-sm',
                 inputSize === 'lg' && 'h-12 px-5 text-base',
                 disabled && 'bg-slate-50 cursor-not-allowed opacity-50',
                 error && 'border-rose-300 bg-rose-50 placeholder:text-rose-400',
@@ -236,12 +236,12 @@ export const Select: React.FC<SelectProps> = ({
             aria-expanded={isOpen}
             aria-label={label || placeholder}
             className={cn(
-              'group/trigger w-full border rounded-lg text-left transition-colors',
+              'group/trigger w-full border rounded-md text-left transition-colors',
               'focus:outline-hidden focus:ring-2 focus:ring-blue-500/25 focus:border-blue-500',
               isOpen ? 'border-blue-500 ring-2 ring-blue-500/25' : 'border-slate-200 hover:border-slate-300',
               'bg-white text-slate-800',
               inputSize === 'sm' && 'h-9 px-3 text-xs',
-              inputSize === 'md' && 'h-10 px-4 text-sm',
+              inputSize === 'md' && 'h-9 px-3 text-sm',
               inputSize === 'lg' && 'h-12 px-5 text-base',
               disabled && 'bg-slate-50 cursor-not-allowed opacity-50',
               error && 'border-rose-300 bg-rose-50',
