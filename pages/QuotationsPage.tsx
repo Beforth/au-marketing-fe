@@ -100,8 +100,8 @@ export const QuotationsPage: React.FC = () => {
               </div>
               {items.map((item) => (
                 <div key={item.id} className="grid grid-cols-[1fr_80px_100px_40px] gap-4 items-center bg-white p-3 rounded-xl border border-slate-200 hover:border-blue-200 hover:shadow-xs transition-all">
-                  <input className="bg-transparent text-sm font-medium text-slate-800 outline-hidden px-2" placeholder="Item name..." value={item.description} onChange={(e) => updateItem(item.id, 'description', e.target.value)} />
-                  <input type="number" className="bg-transparent text-sm font-semibold text-slate-600 text-center outline-hidden" value={item.quantity} onChange={(e) => updateItem(item.id, 'quantity', parseInt(e.target.value) || 0)} />
+                  <Input containerClassName="w-full" placeholder="Item name..." value={item.description} onChange={(e) => updateItem(item.id, 'description', e.target.value)} />
+                  <Input containerClassName="w-full" className="text-center" type="number" value={item.quantity} onChange={(e) => updateItem(item.id, 'quantity', parseInt(e.target.value) || 0)} />
                   <div className="text-right">
                     <span className="text-sm font-semibold text-slate-900 tracking-tight">${(item.quantity * item.unitPrice).toLocaleString()}</span>
                   </div>

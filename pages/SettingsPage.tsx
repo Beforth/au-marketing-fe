@@ -1,3 +1,4 @@
+import { Checkbox } from '../components/befui/checkbox';
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useRestorableState } from '../hooks/useListMemory';
@@ -659,17 +660,11 @@ return (
                             alreadyAssigned ? "opacity-40 cursor-not-allowed" : "hover:bg-slate-50"
                           )}
                         >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            disabled={alreadyAssigned}
-                            onChange={() => {
+                          <Checkbox checked={checked} disabled={alreadyAssigned} onCheckedChange={() => {
                               setVisibilitySelectedUserIds((prev) =>
                                 prev.includes(u.id) ? prev.filter((id) => id !== u.id) : [...prev, u.id]
                               );
-                            }}
-                            className="size-4 rounded-sm border-slate-300 accent-[var(--color-bf-primary)]"
-                          />
+                            }} />
                           <div className="w-7 h-7 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] font-bold shrink-0 uppercase">
                             {u.first_name?.[0]}{u.last_name?.[0]}
                           </div>

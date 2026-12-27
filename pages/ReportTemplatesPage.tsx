@@ -574,30 +574,28 @@ export const ReportTemplatesPage: React.FC = () => {
                               <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-slate-100 bg-slate-50/30">
                                 <div className="flex items-center gap-1.5 min-w-[200px]">
                                   <Search size={14} className="text-slate-400 shrink-0" />
-                                  <input
+                                  <Input containerClassName="flex-1" className="h-9"
                                     type="text"
                                     placeholder="Search in section..."
                                     value={sectionSearch[sec.id] ?? ''}
                                     onChange={(e) => setSectionSearch((prev) => ({ ...prev, [sec.id]: e.target.value }))}
-                                    className="flex-1 rounded-sm border border-slate-200 px-2 py-1.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                                   />
                                 </div>
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <span className="text-xs text-slate-500">Filter by column:</span>
-                                  <select
-                                    value={filterCol}
-                                    onChange={(e) => setSectionFilter((prev) => ({
-                                      ...prev,
-                                      [sec.id]: { column: e.target.value, value: prev[sec.id]?.value ?? '' },
-                                    }))}
-                                    className="rounded-sm border border-slate-200 px-2 py-1.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                                  >
-                                    <option value="">— Column —</option>
-                                    {columns.map((c) => (
-                                      <option key={c} value={c}>{c}</option>
-                                    ))}
-                                  </select>
-                                  <input
+                                  <div className="w-44">
+                                    <Select
+                                      triggerClassName="h-9"
+                                      placeholder="— Column —"
+                                      value={filterCol}
+                                      onChange={(v) => setSectionFilter((prev) => ({
+                                        ...prev,
+                                        [sec.id]: { column: String(v || ''), value: prev[sec.id]?.value ?? '' },
+                                      }))}
+                                      options={[{ value: '', label: '— Column —' }, ...columns.map((c) => ({ value: c, label: c }))]}
+                                    />
+                                  </div>
+                                  <Input containerClassName="w-32" className="h-9"
                                     type="text"
                                     placeholder="Value..."
                                     value={filterVal}
@@ -605,7 +603,6 @@ export const ReportTemplatesPage: React.FC = () => {
                                       ...prev,
                                       [sec.id]: { column: prev[sec.id]?.column ?? '', value: e.target.value },
                                     }))}
-                                    className="w-32 rounded-sm border border-slate-200 px-2 py-1.5 text-sm focus:outline-hidden focus:ring-2 focus:ring-blue-500"
                                   />
                                 </div>
                                 <span className="text-xs text-slate-500">

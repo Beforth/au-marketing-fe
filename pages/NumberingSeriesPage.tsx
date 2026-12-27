@@ -1,6 +1,7 @@
 /**
  * Numbering Series – list and create/edit with pattern builder and preview
  */
+import { Checkbox } from '../components/befui/checkbox';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
@@ -419,13 +420,7 @@ export const NumberingSeriesPage: React.FC = () => {
                 />
               </div>
               <div className="flex items-center gap-2 pt-8">
-                <input
-                  type="checkbox"
-                  id="series_is_active"
-                  checked={formActive}
-                  onChange={(e) => setFormActive(e.target.checked)}
-                  className="w-4 h-4 text-blue-600 border-slate-300 rounded-sm focus:ring-blue-500"
-                />
+                <Checkbox id="series_is_active" checked={formActive} onCheckedChange={(v) => setFormActive(v)} />
                 <label htmlFor="series_is_active" className="text-sm font-medium text-slate-700">
                   Active
                 </label>
