@@ -48,7 +48,7 @@ export const Card: React.FC<CardProps> = ({
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       className={cn(
-        'h-full bg-white border border-slate-200/70 transition-[box-shadow,border-color,background-color,transform] duration-200 relative group/card flex flex-col min-h-[140px] shadow-[0_1px_2px_rgba(15,23,42,0.04)]',
+        'h-full bg-card border border-border transition-[box-shadow,border-color,background-color,transform] duration-200 relative group/card flex flex-col min-h-[140px] shadow-[0_1px_2px_rgba(15,23,42,0.04)]',
         onClick && 'cursor-pointer hover:shadow-[0_8px_24px_-8px_rgba(15,23,42,0.12)] hover:border-blue-200/70 hover:-translate-y-0.5',
         isDraggable && 'cursor-move active:scale-[0.98] active:rotate-[0.5deg]',
         className
@@ -59,9 +59,9 @@ export const Card: React.FC<CardProps> = ({
       {/* Removed absolute-positioned handles div to prevent overlap */}
 
       {(title || description || headerAction || showHandle) && (
-        <div className="px-5 py-3.5 flex justify-between items-center border-b border-slate-50 min-h-[56px]">
+        <div className="px-5 py-3.5 flex justify-between items-center border-b border-border min-h-[56px]">
           <div className="min-w-0 pr-6">
-            {title && <h3 className="text-[15px] font-semibold text-slate-900 leading-tight">{title}</h3>}
+            {title && <h3 className="text-sm font-semibold text-foreground leading-tight">{title}</h3>}
             {description && <p className="text-[11px] text-slate-400 font-medium mt-0.5">{description}</p>}
           </div>
           <div className="flex items-center gap-1.5 shrink-0 opacity-0 group-hover/card:opacity-100 transition-opacity">
@@ -89,7 +89,7 @@ export const Card: React.FC<CardProps> = ({
       <div
         className={cn(
           'flex-1 group/content relative',
-          !noPadding && 'p-6',
+          !noPadding && 'p-5',
           maxHeight !== 'none' && 'overflow-y-auto scrollbar-hide',
           contentClassName
         )}

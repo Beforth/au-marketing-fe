@@ -9,7 +9,7 @@ import { getDSRPermissions, DSR_PENDING_CHANGED_EVENT } from '../../lib/dsr-help
 import { VersionsModal } from '../VersionsModal';
 import { AppSwitcher } from './AppSwitcher';
 import { Avatar } from './Avatar';
-import { ChevronDown, Clock, ShieldCheck, Hash, Users, Wrench, Briefcase, ClipboardCheck, FileSpreadsheet, ListTodo, CalendarDays, BookOpen, List } from 'lucide-react';
+import { ChevronRight, Clock, ShieldCheck, Hash, Users, Wrench, Briefcase, ClipboardCheck, FileSpreadsheet, ListTodo, CalendarDays, BookOpen, List } from 'lucide-react';
 import { API_CONFIG } from '../../lib/api';
 import { resolveHrmsMediaUrl, hrmsRBACClient } from '../../lib/hrms-rbac';
 
@@ -18,7 +18,9 @@ import { resolveHrmsMediaUrl, hrmsRBACClient } from '../../lib/hrms-rbac';
 const ROW = 'w-full group flex items-center rounded-xl text-[13.5px] font-medium h-9 px-3 shrink-0 transition-colors duration-200';
 const topRow = (active: boolean) => `${ROW} justify-between ${active ? 'bg-primary text-primary-foreground font-semibold' : 'text-foreground/80 hover:bg-secondary hover:text-foreground'}`;
 const subRow = (active: boolean) => `flex items-center gap-2.5 w-full h-8 px-2.5 rounded-lg text-[13px] font-medium transition-colors duration-200 ${active ? 'bg-primary-soft text-primary font-semibold' : 'text-muted-foreground hover:bg-secondary hover:text-foreground'}`;
-const rowIcon = (active: boolean) => (active ? 'shrink-0' : 'shrink-0 text-muted-foreground group-hover:text-foreground');
+// Each section has its own icon colour, as in HRMS.
+const rowIcon = (active: boolean, tone = 'text-primary') => `shrink-0 ${active ? '' : tone}`;
+const TONES: Record<string, string> = { '/events': 'text-violet-600', '/reports': 'text-cyan-600', '/my-team': 'text-violet-600', '/settings': 'text-pink-600', '/support': 'text-pink-600' };
 const SUB_LIST = 'mt-0.5 ml-[22px] pl-2 border-l border-border space-y-0.5';
 
 export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mobileOpen?: boolean }> = ({ collapsed = false, onExpand, mobileOpen = false }) => {
@@ -186,24 +188,15 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
   return (
     <aside className={`fixed left-3 top-3 bottom-3 z-50 lg:z-30 flex flex-col overflow-hidden rounded-2xl border border-border bg-card/85 backdrop-blur-xl shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.12)] transition-[width,transform] duration-[250ms] ${collapsed ? 'w-[3.75rem]' : 'w-64'} ${mobileOpen ? '' : 'max-lg:-translate-x-[calc(100%+1rem)] max-lg:invisible'}`}>
       <div className={`flex flex-col h-full ${collapsed ? 'p-2' : 'p-3'}`}>
-        <div className={`flex items-center gap-2.5 mb-7 ${collapsed ? 'justify-center' : 'px-2'}`}>
+        <div className={`flex h-16 shrink-0 items-center gap-2.5 border-b border-border mb-2 ${collapsed ? 'justify-center -mx-2 -mt-2' : 'px-4 -mx-3 -mt-3'}`}>
           <Link to="/" className="shrink-0 hover:opacity-80 transition-colors" aria-label="S&M Hub home">
-            <img
-              src="/aureole-logo.png"
-              alt="Aureole"
-              className="w-10 h-10 rounded-sm object-contain"
-            />
+            <img src="/aureole-logo.png" alt="Aureole" className="h-10 w-auto max-w-10 object-contain" />
           </Link>
           <div className={collapsed ? 'hidden' : 'contents'}><AppSwitcher currentName="S&M Hub" /></div>
-        </div>
-        <div className={`px-2 -mt-5 mb-4 flex items-center justify-between gap-2 ${collapsed ? 'hidden' : ''}`}>
-          <p className="text-[11px] font-medium text-slate-500">
-            Powered by <span className="font-semibold text-slate-700">BeForth</span>
-          </p>
           <button
             type="button"
             onClick={() => setShowChangelog(true)}
-            className="text-[11px] font-semibold text-primary bg-primary-soft rounded-full px-2 py-0.5 hover:bg-primary-ring transition-colors"
+            className={`ml-auto rounded-md border border-primary/20 bg-primary-soft px-1.5 py-0.5 text-[11px] font-bold text-primary hover:bg-primary-ring transition-colors ${collapsed ? 'hidden' : ''}`}
             title="View changelog"
           >
             {appVersion}
@@ -223,10 +216,10 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
                 className={topRow(onEventsRoute)}
               >
                 <div className="flex items-center gap-3">
-                  <CalendarDays size={18} strokeWidth={onEventsRoute ? 2.2 : 1.8} className={rowIcon(onEventsRoute)} />
+                  <CalendarDays size={18} strokeWidth={onEventsRoute ? 2.2 : 1.8} className={rowIcon(onEventsRoute, 'text-violet-600')} />
                   <span className={label}>Events</span>
                 </div>
-                <ChevronDown size={14} className={`transition-transform duration-200 ${collapsed ? 'hidden' : ''} ${eventsOpen ? 'rotate-180' : ''}`} />
+                <ChevronRight size={14} className={`transition-transform duration-200 ${collapsed ? 'hidden' : ''} ${eventsOpen ? 'rotate-90' : ''}`} />
               </button>
               {eventsOpen && !collapsed && (
                 <div className={SUB_LIST}>
@@ -262,11 +255,11 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
                   <Wrench
                     size={18}
                     strokeWidth={serviceOpen && onServiceRoute ? 2.2 : 1.8}
-                    className={rowIcon(serviceOpen && onServiceRoute)}
+                    className={rowIcon(serviceOpen && onServiceRoute, 'text-success')}
                   />
                   <span className={label}>Service</span>
                 </div>
-                <ChevronDown size={14} className={`transition-transform duration-200 ${collapsed ? 'hidden' : ''} ${serviceOpen ? 'rotate-180' : ''}`} />
+                <ChevronRight size={14} className={`transition-transform duration-200 ${collapsed ? 'hidden' : ''} ${serviceOpen ? 'rotate-90' : ''}`} />
               </button>
               {serviceOpen && !collapsed && (
                 <div className={SUB_LIST}>
@@ -301,12 +294,12 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
                   <Briefcase
                     size={18}
                     strokeWidth={workOpen && onWorkRoute ? 2.2 : 1.8}
-                    className={rowIcon(workOpen && onWorkRoute)}
+                    className={rowIcon(workOpen && onWorkRoute, 'text-warning')}
                   />
                   <span className={label}>Work & Approvals</span>
                   {collapsed && pendingForMe > 0 && <span className="absolute left-8 top-1 size-2 rounded-full bg-destructive" />}
                 </div>
-                <ChevronDown size={14} className={`transition-transform duration-200 ${collapsed ? 'hidden' : ''} ${workOpen ? 'rotate-180' : ''}`} />
+                <ChevronRight size={14} className={`transition-transform duration-200 ${collapsed ? 'hidden' : ''} ${workOpen ? 'rotate-90' : ''}`} />
               </button>
               {workOpen && !collapsed && (
                 <div className={SUB_LIST}>
@@ -334,9 +327,7 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
               )}
             </div>
           )}
-        </nav>
-
-        <div className="mt-auto pt-2 space-y-1 shrink-0 border-t border-border">
+          <div role="separator" className="mx-3 my-1 h-px bg-border" />
           {/* ── Admin Section ── */}
           {hasAdmin && (
             <div className="mb-1">
@@ -351,11 +342,11 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
                   <ShieldCheck
                     size={18}
                     strokeWidth={adminOpen && onAdminRoute ? 2.2 : 1.8}
-                    className={rowIcon(adminOpen && onAdminRoute)}
+                    className={rowIcon(adminOpen && onAdminRoute, 'text-info')}
                   />
                   <span className={label}>Administration</span>
                 </div>
-                <ChevronDown size={14} className={`transition-transform duration-200 ${collapsed ? 'hidden' : ''} ${adminOpen ? 'rotate-180' : ''}`} />
+                <ChevronRight size={14} className={`transition-transform duration-200 ${collapsed ? 'hidden' : ''} ${adminOpen ? 'rotate-90' : ''}`} />
               </button>
 
               {/* Dropdown items */}
@@ -398,6 +389,9 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
             </div>
           )}
 
+        </nav>
+
+        <div className="mt-auto pt-2 space-y-1 shrink-0 border-t border-border">
           {/* Secondary links (Settings / Support) side by side */}
           <div className={`grid gap-1 mt-0.5 ${collapsed ? 'grid-cols-1' : 'grid-cols-2'}`}>
             {filteredSecondaryLinks.map((item) => (
@@ -409,7 +403,7 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
               >
                 {({ isActive }) => (
                   <>
-                    <item.icon size={16} strokeWidth={isActive ? 2.2 : 1.8} className={rowIcon(isActive)} />
+                    <item.icon size={16} strokeWidth={isActive ? 2.2 : 1.8} className={rowIcon(isActive, TONES[item.href])} />
                     <span className={label}>{item.title.split(' ')[0]}</span>
                   </>
                 )}
@@ -417,21 +411,27 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
             ))}
           </div>
 
-          <div className={`mt-1 flex items-center gap-2.5 py-1.5 rounded-2xl ${collapsed ? 'justify-center' : 'px-2 bg-muted'}`} title={`${userDisplayName} · ${clockLabel}`}>
+          <div className={`mt-1 flex items-center gap-2.5 rounded-2xl ${collapsed ? 'justify-center py-1' : 'p-2 border border-border bg-muted/40'}`} title={`${userDisplayName} · ${clockLabel}`}>
+            <span className="relative shrink-0">
             <Avatar
               src={resolveHrmsMediaUrl(employee?.profile_picture || user?.profile_picture)}
               name={userDisplayName}
               className="w-10 h-10 rounded-full bg-primary-soft text-primary text-[11px] shrink-0"
             />
+              <span aria-hidden className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-card bg-success" />
+            </span>
             <div className={collapsed ? 'sr-only' : 'flex-1 min-w-0'}>
               <p className="text-[13.5px] font-semibold text-foreground truncate leading-tight">{userDisplayName}</p>
               <p className="flex items-center gap-1.5 text-[11px] leading-tight text-slate-500 font-medium min-w-0">
-                <span className="truncate text-primary">{getUserRole()}</span>
+                <span className="truncate rounded-md bg-primary-soft px-1.5 py-0.5 text-[11px] font-semibold text-primary">{getUserRole()}</span>
                 <span className="text-slate-300">·</span>
                 <span className="shrink-0 text-slate-400">{clockLabel.split(' • ')[0]}</span>
               </p>
             </div>
           </div>
+          <p className={`text-center text-[11px] text-muted-foreground ${collapsed ? 'hidden' : ''}`}>
+            Powered by <span className="font-semibold text-foreground/70">BeForth</span>
+          </p>
         </div>
       </div>
 
@@ -457,7 +457,7 @@ const SidebarItem: React.FC<{ item: NavItem; collapsed: boolean }> = ({ item, co
             <item.icon
               size={18}
               strokeWidth={isActive ? 2.2 : 1.8}
-              className={rowIcon(isActive)}
+              className={rowIcon(isActive, TONES[item.href])}
             />
             <span className={collapsed ? 'sr-only' : 'truncate'}>{item.title}</span>
           </div>

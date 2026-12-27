@@ -100,13 +100,13 @@ export function DataTable<T>({
                     id={`th-${colKey}`}
                     className={cn(
                       // base: blue-tinted header
-                      'h-10 px-4 text-left select-none relative bg-blue-50/40 text-slate-500 uppercase text-[10px] tracking-wider font-bold',
+                      'h-9 px-4 text-left select-none relative bg-muted text-muted-foreground uppercase text-[11px] tracking-wider font-medium',
                       // divider below header
-                      'border-b border-blue-100/60',
+                      'border-b border-border',
                       // first/last col border styling (if table is bordered)
                       isFirst && 'pl-6',
                       // sortable
-                      isSortable && 'cursor-pointer hover:bg-blue-100/50 transition-colors duration-150 group',
+                      isSortable && 'cursor-pointer hover:bg-secondary transition-colors duration-150 group',
                       col.headerClassName
                     )}
                     style={{
@@ -194,10 +194,9 @@ export function DataTable<T>({
                     className={cn(
                       // row interaction, hover & zebra striping
                       'transition-colors duration-200',
-                      'odd:bg-blue-50/[0.15]',
                       onRowClick
-                        ? 'cursor-pointer hover:bg-blue-50/30 active:bg-blue-50/50'
-                        : 'hover:bg-blue-50/20',
+                        ? 'cursor-pointer hover:bg-muted active:bg-accent'
+                        : 'hover:bg-muted',
                       getRowClassName?.(item)
                     )}
                   >
@@ -205,12 +204,12 @@ export function DataTable<T>({
                       <td
                         key={String(col.key)}
                         className={cn(
-                          'px-4 align-middle text-xs font-normal text-slate-800 truncate transition-colors duration-100',
+                          'px-4 align-middle text-[13px] font-normal text-foreground truncate transition-colors duration-100',
                           cellPy,
                           idx === 0 && 'pl-6',
                           col.align === 'center' && 'text-center',
                           col.align === 'right' && 'text-right',
-                          !isLastRow && 'border-b border-blue-100/40',
+                          !isLastRow && 'border-b border-border',
                           col.cellClassName
                         )}
                       >
