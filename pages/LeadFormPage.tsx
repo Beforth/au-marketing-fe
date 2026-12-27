@@ -3667,7 +3667,7 @@ export const LeadFormPage: React.FC = () => {
                   <div className="min-w-[200px] flex-1">
                     <span className="mb-1.5 block text-xs font-semibold leading-4 text-slate-700">Series</span>
                     <Select
-                      triggerClassName="!h-10 !min-h-0"
+                      triggerClassName="!h-9 !min-h-0"
                       containerClassName="!space-y-0"
                       value={systemQuoteDraft.seriesCode}
                       onChange={(val) => updateSystemQuoteDraft({ seriesCode: (val ?? '') as string, number: '' })}
@@ -3679,7 +3679,7 @@ export const LeadFormPage: React.FC = () => {
                   <Button
                     type="button"
                     size="sm"
-                    className="!h-10"
+                    className="!h-9"
                     leftIcon={<Sparkles size={14} />}
                     disabled={systemQuoteDraft.generating || !systemQuoteDraft.seriesCode.trim() || !!systemQuoteDraft.number.trim()}
                     onClick={handleGenerateSystemQuoteDraftNumber}
@@ -3706,7 +3706,7 @@ export const LeadFormPage: React.FC = () => {
                     onChange={(e) => updateSystemQuoteDraft({ number: e.target.value, seriesCode: '' })}
                     placeholder="e.g. AP/QUOTE-N/001"
                     disabled={!!(systemQuoteDraft.seriesCode && systemQuoteDraft.number)}
-                    className="!h-10 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-60"
+                    className="!h-9 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-60"
                   />
                   <p className="mt-1 flex items-center gap-1 text-[11px] text-amber-700">
                     <AlertTriangle size={12} className="shrink-0" />
@@ -3717,7 +3717,7 @@ export const LeadFormPage: React.FC = () => {
                   <div className="min-w-[220px] flex-1">
                     <span className="mb-1.5 block text-xs font-semibold leading-4 text-slate-700">Quotation file</span>
                     <label className={cn(
-                      "group/file flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-dashed px-3 transition-colors focus-within:ring-3 focus-within:ring-blue-500/20",
+                      "group/file flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-dashed px-3 transition-colors focus-within:ring-3 focus-within:ring-blue-500/20",
                       systemQuoteDraft.file ? "border-solid border-emerald-300 bg-emerald-50" : "border-slate-300 bg-white hover:border-blue-400 hover:bg-blue-50/50"
                     )}>
                       {systemQuoteDraft.file ? <FileText size={14} className="shrink-0 text-emerald-700" /> : <Upload size={14} className="shrink-0 text-blue-600" />}
@@ -3744,7 +3744,7 @@ export const LeadFormPage: React.FC = () => {
                         placeholder="0.00"
                         value={systemQuoteDraft.quoteValue}
                         onChange={(val) => updateSystemQuoteDraft({ quoteValue: val })}
-                        className="!h-10 pl-7 text-sm font-semibold tabular-nums"
+                        className="!h-9 pl-7 text-sm font-semibold tabular-nums"
                         containerClassName="!space-y-0"
                       />
                     </div>
@@ -3752,7 +3752,7 @@ export const LeadFormPage: React.FC = () => {
                   <Button
                     type="button"
                     size="sm"
-                    className="!h-10"
+                    className="!h-9"
                     disabled={!systemQuoteDraft.file || !systemQuoteDraft.number.trim()}
                     onClick={handleAddSystemQuoteToList}
                   >
@@ -3785,7 +3785,7 @@ export const LeadFormPage: React.FC = () => {
               <div className="flex items-center justify-end gap-2 mt-2">
                 <Button
                   size="sm"
-                  className="!h-10"
+                  className="!h-9"
                   disabled={systemQuoteSubmitting || systemQuoteList.length === 0}
                   onClick={handleCreateSystemQuote}
                 >
@@ -3991,11 +3991,11 @@ export const LeadFormPage: React.FC = () => {
                                   <span className="text-xs font-medium text-slate-600 flex items-center gap-1">
                                     <FileText size={12} /> Quotations
                                   </span>
-                                  <ul className="mt-1 space-y-1">
+                                  <ul className="mt-1.5 space-y-1.5">
                                     {quotations.map((att) => (
-                                      <li key={att.id} className="flex items-center gap-2 text-xs">
+                                      <li key={att.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs transition-shadow hover:shadow-sm [&_button]:inline-flex [&_button]:h-8 [&_button]:items-center [&_button]:gap-1.5 [&_button]:rounded-md [&_button]:border [&_button]:border-slate-200 [&_button]:bg-white [&_button]:px-2.5 [&_button]:font-semibold [&_button]:no-underline [&_button:hover]:bg-slate-50 [&_input]:h-8">
                                         {att.quotation_number && (
-                                          <span className="font-medium text-slate-600 shrink-0">{att.quotation_number}</span>
+                                          <span className="shrink-0 font-mono text-[13px] font-bold text-slate-800">{att.quotation_number}</span>
                                         )}
                                         {att.quotation_number && <span className="text-slate-400">·</span>}
                                         {att.media_exists === false ? (
@@ -4089,7 +4089,7 @@ export const LeadFormPage: React.FC = () => {
                                             ) : (
                                               <>
                                                 {att.quote_value != null && (
-                                                  <span className="font-semibold text-slate-700 shrink-0">
+                                                  <span className="shrink-0 text-sm font-bold tabular-nums text-slate-900">
                                                     ₹{Number(att.quote_value).toLocaleString('en-IN')}
                                                   </span>
                                                 )}
@@ -4111,7 +4111,7 @@ export const LeadFormPage: React.FC = () => {
                                           <button
                                             type="button"
                                             onClick={() => setRemoveAttachmentTarget({ activityId: a.id, att })}
-                                            className="text-rose-600 hover:underline"
+                                            className="ml-auto text-rose-600 hover:!bg-rose-50"
                                           >
                                             Remove
                                           </button>
@@ -4128,7 +4128,7 @@ export const LeadFormPage: React.FC = () => {
                                   </span>
                                   <ul className="mt-1 space-y-1">
                                     {attachments.map((att) => (
-                                      <li key={att.id} className="flex items-center gap-2 text-xs">
+                                      <li key={att.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs transition-shadow hover:shadow-sm [&_button]:inline-flex [&_button]:h-8 [&_button]:items-center [&_button]:gap-1.5 [&_button]:rounded-md [&_button]:border [&_button]:border-slate-200 [&_button]:bg-white [&_button]:px-2.5 [&_button]:font-semibold [&_button]:no-underline [&_button:hover]:bg-slate-50 [&_input]:h-8">
                                         {att.title && <span className="font-medium text-slate-600 shrink-0">{att.title}</span>}
                                         {att.title && <span className="text-slate-400">·</span>}
                                         {att.media_exists === false ? (
@@ -4182,7 +4182,7 @@ export const LeadFormPage: React.FC = () => {
                                           <button
                                             type="button"
                                             onClick={() => setRemoveAttachmentTarget({ activityId: a.id, att })}
-                                            className="text-rose-600 hover:underline"
+                                            className="ml-auto text-rose-600 hover:!bg-rose-50"
                                           >
                                             Remove
                                           </button>
