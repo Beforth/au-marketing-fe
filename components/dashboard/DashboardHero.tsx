@@ -35,7 +35,7 @@ const Stage: React.FC<{ stage: DashboardStatusCount; color: string; first: boole
       <Link
         to="/leads"
         title={`${stage.status}: ${stage.count} lead${stage.count === 1 ? '' : 's'}`}
-        className={cn('group flex h-full flex-col justify-center py-3.5 transition-[filter] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring', first && 'rounded-l-xl', last && 'rounded-r-xl')}
+        className={cn('group flex h-full flex-col justify-center py-1.5 transition-[filter] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring', first && 'rounded-l-xl', last && 'rounded-r-xl')}
         style={{
           background: `color-mix(in srgb, ${color} 16%, white)`,
           paddingLeft: first ? 14 : tip + 8,
@@ -43,12 +43,12 @@ const Stage: React.FC<{ stage: DashboardStatusCount; color: string; first: boole
           clipPath: `polygon(0 0, ${last ? '100% 0, 100% 100%' : `calc(100% - ${tip}px) 0, 100% 50%, calc(100% - ${tip}px) 100%`}, 0 100%${first ? '' : `, ${tip}px 50%`})`,
         }}
       >
-        <span className="flex items-center gap-1 text-3xl font-extrabold leading-none tabular-nums text-foreground origin-left transition-transform duration-300 group-hover:scale-115 motion-reduce:transition-none">
-          {won && <Trophy size={16} style={{ color }} />}
+        <span className="flex items-center gap-1 text-lg font-extrabold leading-none tabular-nums text-foreground origin-left transition-transform duration-300 group-hover:scale-115 motion-reduce:transition-none">
+          {won && <Trophy size={13} style={{ color }} />}
           {stage.count}
         </span>
-        <span className="mt-1 block truncate text-[11px] font-semibold text-muted-foreground">{stage.status}</span>
-        <span aria-hidden className="mt-1.5 block h-1 w-8 rounded-full transition-[width] group-hover:w-full" style={{ background: color }} />
+        <span className="mt-0.5 block truncate text-[10px] font-semibold text-muted-foreground">{stage.status}</span>
+        <span aria-hidden className="mt-1 block h-0.5 w-5 rounded-full transition-[width] group-hover:w-full" style={{ background: color }} />
       </Link>
     </li>
   );
@@ -226,7 +226,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ actions, data }) =
   const rank = (x: DashboardStatusCount) => (x.is_final ? 1e9 : 0) + (order[x.status_id ?? -1] ?? 1e8);
   const stages = (data?.by_status ?? []).filter((x) => !x.is_lost && x.count > 0).sort((a, b) => rank(a) - rank(b));
   return (
-    <div className="@container relative h-full min-h-80 flex flex-col justify-between gap-6 overflow-hidden rounded-2xl border border-border bg-card px-6 py-6 sm:px-8 sm:py-8 text-foreground shadow-sm">
+    <div className="@container relative h-full flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-border bg-card px-6 py-5 text-foreground shadow-sm">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-4xl sm:text-5xl font-bold tracking-tight min-h-[3rem]" aria-label={greeting}>
