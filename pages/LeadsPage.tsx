@@ -78,6 +78,12 @@ function combineDateWithCurrentTime(dateStr: string): string {
 }
 
 
+/** On/off filter pill in the bar above the board: filled blue when on. */
+const filterChip = (on: boolean) =>
+  `inline-flex items-center gap-1.5 h-8 px-3 rounded-full text-xs font-semibold border transition-all hover:-translate-y-0.5 active:translate-y-0 ${
+    on ? 'bg-blue-600 text-white border-blue-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300 hover:text-blue-700'
+  }`;
+
 export const LeadsPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -1271,7 +1277,7 @@ export const LeadsPage: React.FC = () => {
       breadcrumbs={breadcrumbs}
     >
       {/* Command Bar */}
-      <div className="rounded-2xl px-5 min-h-14 py-2 mb-4 flex flex-wrap items-center gap-y-2 gap-0">
+      <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 mb-4 flex flex-wrap items-center gap-y-2 gap-0 shadow-xs">
         {/* Search */}
         <SearchInput
           placeholder="Search name, company, phone, QTN no., assignee…"
@@ -1288,11 +1294,8 @@ export const LeadsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setIncludeWonLost((v) => !v)}
-            className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-all border ${
-              includeWonLost
-                ? 'bg-blue-50 text-blue-700 border-blue-200 shadow-xs'
-                : 'bg-slate-50 text-slate-500 border-slate-200 hover:text-slate-700 hover:border-slate-300'
-            }`}
+            aria-pressed={includeWonLost}
+            className={filterChip(includeWonLost)}
           >
             <Trophy size={12} />
             Won &amp; Lost
@@ -1303,11 +1306,8 @@ export const LeadsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCreatedByMeOnly((v) => !v)}
-                className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-all border ${
-                  createdByMeOnly
-                    ? 'bg-blue-50 text-blue-700 border-blue-200 shadow-xs'
-                    : 'bg-slate-50 text-slate-500 border-slate-200 hover:text-slate-700 hover:border-slate-300'
-                }`}
+                aria-pressed={createdByMeOnly}
+            className={filterChip(createdByMeOnly)}
               >
                 <User size={12} />
                 Only mine
@@ -1316,11 +1316,8 @@ export const LeadsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setHideEmptyColumns((v) => !v)}
-                className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold transition-all border ${
-                  hideEmptyColumns
-                    ? 'bg-blue-50 text-blue-700 border-blue-200 shadow-xs'
-                    : 'bg-slate-50 text-slate-500 border-slate-200 hover:text-slate-700 hover:border-slate-300'
-                }`}
+                aria-pressed={hideEmptyColumns}
+            className={filterChip(hideEmptyColumns)}
               >
                 <LayoutGrid size={12} />
                 Hide Empty

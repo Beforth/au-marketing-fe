@@ -3299,7 +3299,7 @@ export const LeadFormPage: React.FC = () => {
           {!viewMode && (
             <>
               <form onSubmit={handleAddActivity} className="mb-4">
-                <div className="grid grid-cols-1 gap-3 max-w-2xl">
+                <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4 transition-shadow focus-within:shadow-md">
                   {/* Row 1: Type | Title | Add log */}
                   <div className="grid grid-cols-[auto_1fr_auto] gap-2 items-end">
                     <div className="w-32 [&_button]:!h-9 [&_button]:!min-h-0 [&_label]:!text-[10px] [&_label]:!font-semibold">
@@ -3309,6 +3309,7 @@ export const LeadFormPage: React.FC = () => {
                         onChange={(val) => setActivityForm((f) => ({ ...f, activity_type: val as string }))}
                         options={ACTIVITY_TYPE_OPTIONS}
                         searchable={false}
+                        clearable={false}
                         containerClassName="!space-y-1"
                       />
                     </div>
@@ -3651,9 +3652,9 @@ export const LeadFormPage: React.FC = () => {
               </form>
             </>
           )}
-          <h3 className="text-base font-bold text-slate-800 mb-2 border-t border-blue-100/60 pt-4 mt-2 tracking-tight border-l-2 border-l-blue-500/30 pl-3">Enquiry log</h3>
+          <h3 className="mb-3 mt-2 flex items-center gap-2 border-t border-slate-100 pt-4 text-base font-bold tracking-tight text-slate-800"><History size={16} className="text-blue-600" />Enquiry log</h3>
           {!viewMode && canEdit && isValidId && !activitiesLoading && !currentLead?.quote_number?.trim() && !hasExistingQuotation && !activities.some((a) => a.inquiry_number === 0) && (
-            <div className="border border-blue-200 rounded-lg p-3 bg-blue-50/30 mb-3">
+            <div className="mb-3 rounded-xl border border-blue-200 bg-blue-50/30 p-4 motion-safe:animate-bf-pop">
               <div className="flex items-center gap-2 text-xs text-slate-500 mb-2 flex-wrap">
                 <span className="font-semibold text-slate-600">Inquiry #0</span>
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-bold bg-slate-200 text-slate-600 uppercase tracking-wide">System</span>
@@ -3662,6 +3663,7 @@ export const LeadFormPage: React.FC = () => {
               </div>
               <p className="text-xs text-slate-500 mb-3">Generate or type this lead's first quotation number and attach the file, then add it to the list below — nothing is saved until you click "Save quotation".</p>
               <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+                <div className="grid gap-3 lg:grid-cols-2 lg:items-end">
                 <div className="flex flex-wrap items-end gap-2">
                   <div className="min-w-[200px] flex-1">
                     <Select
@@ -3689,6 +3691,7 @@ export const LeadFormPage: React.FC = () => {
                   onChange={(e) => updateSystemQuoteDraft({ number: e.target.value, seriesCode: '' })}
                   placeholder="e.g. AP/QUOTE-N/001"
                 />
+                </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <label className={cn(
                     "flex h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-medium shrink-0 min-w-[130px] justify-center",
@@ -3713,8 +3716,6 @@ export const LeadFormPage: React.FC = () => {
                     onChange={(val) => updateSystemQuoteDraft({ quoteValue: val })}
                     containerClassName="min-w-[160px] flex-1 !space-y-0"
                   />
-                </div>
-                <div className="flex justify-end">
                   <Button
                     type="button"
                     size="sm"
