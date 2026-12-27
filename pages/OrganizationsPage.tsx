@@ -1,6 +1,7 @@
 /**
  * Organizations list – same listing UI as Customers/Contacts (Card, DataTable, search, Pagination).
  */
+import { DatabaseTabs } from '../components/database/DatabaseTabs';
 import React, { useState, useEffect } from 'react';
 import { useRestorableState, useScrollMemory } from '../hooks/useListMemory';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -17,7 +18,6 @@ import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
 import { marketingAPI, Organization, Contact, Customer, Plant, customerPrimaryContactName, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '../lib/marketing-api';
 import { Badge } from '../components/ui/Badge';
-import { NavLink } from 'react-router-dom';
 import { Users, UserCircle, Search, Plus, Edit, Trash2, Building2, IdCard } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { Tooltip } from '../UI/Tooltip';
@@ -138,34 +138,11 @@ export const OrganizationsPage: React.FC = () => {
       actions={actions}
     >
       {/* Consolidated Command Bar */}
-      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs px-5 py-2 min-h-14 mb-4 flex flex-wrap items-center gap-y-2">
-        <div className="flex items-center justify-between gap-6 w-full h-full flex-wrap lg:flex-nowrap">
+      <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs px-3 py-2.5 mb-4 flex flex-wrap items-center gap-y-2">
+        <div className="flex items-center justify-between gap-3 w-full h-full flex-wrap lg:flex-nowrap">
           {/* Internal Navigation group */}
           <div className="flex items-center h-full">
-            <nav className="flex gap-6 h-full">
-              {[
-                { path: '/database/organizations', label: 'Organizations', icon: Building2, permission: 'marketing.view_organization' },
-                { path: '/database/customers', label: 'Customers', icon: Users, permission: 'marketing.view_customer' },
-                { path: '/database/contacts', label: 'Contacts', icon: UserCircle, permission: 'marketing.view_contact' },
-                { path: '/database/visiting-card-contacts', label: 'Visiting Cards', icon: IdCard, permission: 'marketing.view_visiting_card_contact' },
-              ].map((tab) => (
-                <NavLink
-                  key={tab.path}
-                  to={tab.path}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex items-center gap-2 h-full px-1 text-sm font-bold transition-all border-b-2 -mb-[1px] relative z-10',
-                      isActive
-                        ? 'border-blue-600 text-blue-600'
-                        : 'border-transparent text-slate-400 hover:text-slate-600'
-                    )
-                  }
-                >
-                  <tab.icon size={14} strokeWidth={2.5} />
-                  <span className="uppercase tracking-widest text-[11px] whitespace-nowrap">{tab.label}</span>
-                </NavLink>
-              ))}
-            </nav>
+            <DatabaseTabs />
           </div>
 
           {/* Centered Vertical Divider */}
@@ -215,9 +192,12 @@ export const OrganizationsPage: React.FC = () => {
                   key: 'name',
                   label: 'Organization',
                   render: (o) => (
-                    <div>
-                      <div className="font-medium text-slate-900">{o.name}</div>
-                      {o.code && <div className="text-xs text-slate-500 mt-0.5">{o.code}</div>}
+                    <div className="flex items-center gap-3">
+                      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-blue-50 text-sm font-semibold text-blue-700">{o.name.trim().slice(0, 1).toUpperCase()}</span>
+                      <div className="min-w-0">
+                        <div className="font-semibold text-slate-900">{o.name}</div>
+                        {o.code && <div className="mt-0.5 font-mono text-xs text-slate-500">{o.code}</div>}
+                      </div>
                     </div>
                   ),
                 },
@@ -233,17 +213,12 @@ export const OrganizationsPage: React.FC = () => {
                 {
                   key: 'industry',
                   label: 'Industry',
-                  render: (o) => <span className="text-sm text-slate-600">{o.industry || '—'}</span>,
+                  render: (o) => (o.industry ? <Badge variant="outline">{o.industry}</Badge> : <span className="text-slate-400">—</span>),
                 },
                 {
                   key: 'is_active',
                   label: 'Status',
-                  render: (o) =>
-                    o.is_active ? (
-                      <span className="text-xs font-medium text-emerald-600">Active</span>
-                    ) : (
-                      <span className="text-xs font-medium text-slate-400">Inactive</span>
-                    ),
+                  render: (o) => <Badge variant={o.is_active ? 'success' : 'default'}>{o.is_active ? 'Active' : 'Inactive'}</Badge>,
                 },
                 {
                   key: 'actions',
@@ -257,7 +232,7 @@ export const OrganizationsPage: React.FC = () => {
                           <Button
                             variant="ghost"
                             size="xs"
-                            className="w-8 h-8 p-0 text-blue-600 hover:text-blue-700 hover:bg-transparent transition-colors"
+                            className="w-8 h-8 p-0 border border-slate-200 bg-white text-blue-600 hover:text-blue-700 hover:bg-slate-50 transition-colors"
                             onClick={(e) => {
                               e.stopPropagation();
                               navigate(`/organizations/${o.id}/edit`);
@@ -272,7 +247,7 @@ export const OrganizationsPage: React.FC = () => {
                           <Button
                             variant="ghost"
                             size="xs"
-                            className="w-8 h-8 p-0 text-rose-500 hover:text-rose-600 hover:bg-transparent transition-colors"
+                            className="w-8 h-8 p-0 border border-slate-200 bg-white text-rose-500 hover:text-rose-600 hover:bg-slate-50 transition-colors"
                             onClick={(e) => {
                               e.stopPropagation();
                               setDeleteId(o.id);

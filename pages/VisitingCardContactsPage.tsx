@@ -5,8 +5,9 @@
  * permission can see. Staff can also add cards manually here, and promote a
  * card into a real, scoped Contact via "Convert to Contact".
  */
+import { DatabaseTabs } from '../components/database/DatabaseTabs';
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation, NavLink } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -285,28 +286,7 @@ const handleExport = async () => {
       <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs px-5 py-2 min-h-14 mb-4 flex flex-wrap items-center gap-y-2">
         <div className="flex items-center justify-between gap-6 w-full h-full flex-wrap lg:flex-nowrap">
           <div className="flex items-center h-full">
-            <nav className="flex gap-6 h-full">
-              {[
-                { path: '/database/organizations', label: 'Organizations', icon: Building2, permission: 'marketing.view_organization' },
-                { path: '/database/customers', label: 'Customers', icon: Users, permission: 'marketing.view_customer' },
-                { path: '/database/contacts', label: 'Contacts', icon: UserCircle, permission: 'marketing.view_contact' },
-                { path: '/database/visiting-card-contacts', label: 'Visiting Cards', icon: IdCard, permission: 'marketing.view_visiting_card_contact' },
-              ].map((tab) => (
-                <NavLink
-                  key={tab.path}
-                  to={tab.path}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex items-center gap-2 h-full px-1 text-sm font-bold transition-all border-b-2 -mb-[1px] relative z-10',
-                      isActive ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-400 hover:text-slate-600'
-                    )
-                  }
-                >
-                  <tab.icon size={14} strokeWidth={2.5} />
-                  <span className="uppercase tracking-widest text-[11px] whitespace-nowrap">{tab.label}</span>
-                </NavLink>
-              ))}
-            </nav>
+            <DatabaseTabs />
           </div>
 
           <div className="hidden lg:block w-[1px] h-5 bg-slate-200" />

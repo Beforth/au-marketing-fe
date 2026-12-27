@@ -124,6 +124,7 @@ Files: `pages/SettingsPage.tsx`
 - Work order block: date, FAT and job count shown as badges under the number; full-width equipment search.
 - Job details page follows the lead form: one card with numbered section headings.
 - Options and packaging: when jobs are unsaved, lists each job with its status and a link to fill it.
+- Organizations: Database tabs as a segmented switch (all four Database pages), initials, industry and status badges, boxed row buttons.
 - The set-goal popup shows the amount in Lakh/Crore, the per-quarter and per-month split, and "Use team sum" / "Clear goal" buttons.
 - Create/Edit Domain and Region pages are split into titled sections with on/off switches and a save bar that stays in view; delete and other confirm popups redesigned, and domain/region delete now names what is being deleted.
   Files also: `pages/DomainFormPage.tsx`, `pages/RegionFormPage.tsx`, `components/domains/FormParts.tsx`, `components/ui/ConfirmModal.tsx`

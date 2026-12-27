@@ -2,6 +2,7 @@
  * Contacts Management Page
  * Cold leads/data for cold DM/email
  */
+import { DatabaseTabs } from '../components/database/DatabaseTabs';
 import React, { useState, useEffect } from 'react';
 import { useRestorableState, useScrollMemory } from '../hooks/useListMemory';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -12,7 +13,6 @@ import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
 import { PageLayout } from '../components/layout/PageLayout';
-import { NavLink } from 'react-router-dom';
 import { Users, UserCircle, UserPlus, Edit, Trash2, Building2, Mail, IdCard } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { Tooltip } from '../UI/Tooltip';
@@ -156,30 +156,7 @@ export const ContactsPage: React.FC = () => {
         <div className="flex items-center justify-between gap-6 w-full h-full flex-wrap lg:flex-nowrap">
           {/* Internal Navigation group */}
           <div className="flex items-center h-full">
-            <nav className="flex gap-6 h-full">
-              {[
-                { path: '/database/organizations', label: 'Organizations', icon: Building2, permission: 'marketing.view_organization' },
-                { path: '/database/customers', label: 'Customers', icon: Users, permission: 'marketing.view_customer' },
-                { path: '/database/contacts', label: 'Contacts', icon: UserCircle, permission: 'marketing.view_contact' },
-                { path: '/database/visiting-card-contacts', label: 'Visiting Cards', icon: IdCard, permission: 'marketing.view_visiting_card_contact' },
-              ].map((tab) => (
-                <NavLink
-                  key={tab.path}
-                  to={tab.path}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex items-center gap-2 h-full px-1 text-sm font-bold transition-all border-b-2 -mb-[1px] relative z-10',
-                      isActive
-                        ? 'border-blue-600 text-blue-600'
-                        : 'border-transparent text-slate-400 hover:text-slate-600'
-                    )
-                  }
-                >
-                  <tab.icon size={14} strokeWidth={2.5} />
-                  <span className="uppercase tracking-widest text-[11px] whitespace-nowrap">{tab.label}</span>
-                </NavLink>
-              ))}
-            </nav>
+            <DatabaseTabs />
           </div>
 
           {/* Centered Vertical Divider */}
