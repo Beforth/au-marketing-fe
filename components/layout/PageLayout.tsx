@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { useLocation } from 'react-router-dom';
+import { ClipboardCheck, Hash, ListTodo, Users } from 'lucide-react';
 import { Breadcrumb, BreadcrumbItem } from '../ui/Breadcrumb';
 import { SIDEBAR_LINKS, SECONDARY_LINKS, SERVICE_LINKS } from '../../constants';
 
@@ -12,6 +13,8 @@ const TONES: [string, string][] = [
     ['/reports', 'bg-cyan-500/15 text-cyan-600'],
     ['/daily-service-reports', 'bg-warning/15 text-warning'],
     ['/my-todo', 'bg-warning/15 text-warning'],
+    ['/roles', 'bg-info/10 text-info'],
+    ['/numbering-series', 'bg-info/10 text-info'],
     ['/settings', 'bg-pink-500/15 text-pink-600'],
     ['/support', 'bg-pink-500/15 text-pink-600'],
 ];
@@ -25,6 +28,14 @@ interface PageLayoutProps {
     breadcrumbs?: BreadcrumbItem[];
 }
 
+// Pages listed inside a menu group (no entry of their own in constants).
+const GROUP_PAGES = [
+    { href: '/daily-service-reports', icon: ClipboardCheck },
+    { href: '/my-todo', icon: ListTodo },
+    { href: '/roles', icon: Users },
+    { href: '/numbering-series', icon: Hash },
+];
+
 export const PageLayout: React.FC<PageLayoutProps> = ({
     title,
     description,
@@ -35,7 +46,7 @@ export const PageLayout: React.FC<PageLayoutProps> = ({
 }) => {
     const { pathname } = useLocation();
     const under = (href: string) => href !== '/' && (pathname === href || pathname.startsWith(`${href}/`));
-    const Icon = [...SIDEBAR_LINKS, ...SERVICE_LINKS, ...SECONDARY_LINKS]
+    const Icon = [...SIDEBAR_LINKS, ...SERVICE_LINKS, ...SECONDARY_LINKS, ...GROUP_PAGES]
         .filter((l) => under(l.href))
         .sort((a, b) => b.href.length - a.href.length)[0]?.icon;
     const tone = TONES.find(([href]) => under(href))?.[1] ?? 'bg-primary-soft text-primary';
