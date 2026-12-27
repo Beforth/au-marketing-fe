@@ -5,6 +5,7 @@
  */
 import { getBarGradient } from '../lib/bar-gradient';
 import { Hierarchy, type HierarchyNode } from '../components/befui/hierarchy';
+import { Select as RoleSelect, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/befui/select';
 import { QuarterTrack } from '../components/domains/QuarterTrack';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -392,6 +393,9 @@ const getPresetStyle = (color: string, isActive: boolean, isModified: boolean) =
   return inactiveMap[color] || inactiveMap.blue;
 };
 
+type AssignmentRole = 'head' | 'employee' | 'supervisor' | 'coordinator';
+const ROLE_NAMES: Record<AssignmentRole, string> = { employee: 'Employee', supervisor: 'Supervisor', coordinator: 'Coordinator', head: 'Head' };
+
 /** Placeholder row for a branch with nothing in it yet. */
 const emptyNode = (id: string, icon: React.ReactNode, text: string): HierarchyNode => ({
   id,
@@ -613,7 +617,7 @@ export const DomainsPage: React.FC = () => {
   const [addEmployeeRole, setAddEmployeeRole] = useState<'head' | 'employee' | 'supervisor' | 'coordinator'>('employee');
   const [addEmployeeSubmitting, setAddEmployeeSubmitting] = useState(false);
   const addEmployeeCacheRef = useRef<Map<number, HRMSEmployee>>(new Map());
-  const [changeRoleAssignment, setChangeRoleAssignment] = useState<AssignmentWithEmployee | null>(null);
+  const [changeRoleAssignment, setChangeRoleAssignment] = useState<{ assignment: AssignmentWithEmployee; role: AssignmentRole } | null>(null);
   const [removeAssignmentId, setRemoveAssignmentId] = useState<number | null>(null);
   const [headSelectSubmitting, setHeadSelectSubmitting] = useState(false);
   const [domainHeadEmployeeId, setDomainHeadEmployeeId] = useState<number | ''>('');
@@ -981,11 +985,10 @@ export const DomainsPage: React.FC = () => {
   };
 
   // ——— Review: Change assignment role ———
-  const handleChangeAssignmentRole = async (assignmentId: number, newRole: 'head' | 'employee' | 'supervisor' | 'coordinator') => {
+  const handleChangeAssignmentRole = async (assignmentId: number, newRole: AssignmentRole) => {
     try {
       await marketingAPI.updateEmployeeAssignment(assignmentId, { role: newRole });
-      showToast('Role updated', 'success');
-      setChangeRoleAssignment(null);
+      showToast(`Role changed to ${ROLE_NAMES[newRole]}`, 'success');
       await loadReviewData();
     } catch (error: any) {
       showToast(error.message || 'Failed to update role', 'error');
@@ -1474,7 +1477,7 @@ export const DomainsPage: React.FC = () => {
                                 )}
                               </div>
                               {showActionButtons && canManageRegionEmployees && (
-                                <div {...keepInRow} className="flex items-center gap-1 shrink-0 opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100">
+                                <div {...keepInRow} className="flex items-center gap-1 shrink-0 opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100 has-[[data-state=open]]:opacity-100">
                                   <Tooltip content="Set target">
                                     <Button
                                       variant="ghost"
@@ -1495,18 +1498,12 @@ export const DomainsPage: React.FC = () => {
                                       <Target size={12} />
                                     </Button>
                                   </Tooltip>
-                                  <Select
-                                    options={[
-                                      { value: 'employee', label: 'Employee' },
-                                      { value: 'supervisor', label: 'Supervisor' },
-                                      { value: 'coordinator', label: 'Coordinator' },
-                                      { value: 'head', label: 'Head' },
-                                    ]}
-                                    value={a.role}
-                                    onChange={(val) => handleChangeAssignmentRole(a.id, (val as 'head' | 'employee' | 'supervisor' | 'coordinator') || 'employee')}
-                                    searchable={false}
-                                    className="min-w-[100px]"
-                                  />
+                                  <RoleSelect value={a.role} onValueChange={(role) => { if (role !== a.role) setChangeRoleAssignment({ assignment: a, role: role as AssignmentRole }); }}>
+                                    <SelectTrigger aria-label="Role" className="h-8 w-32 text-[13px]"><SelectValue /></SelectTrigger>
+                                    <SelectContent>
+                                      {Object.entries(ROLE_NAMES).map(([value, name]) => <SelectItem key={value} value={value}>{name}</SelectItem>)}
+                                    </SelectContent>
+                                  </RoleSelect>
                                   <Tooltip content="Remove from region">
                                     <Button
                                       variant="ghost"
@@ -2045,6 +2042,15 @@ export const DomainsPage: React.FC = () => {
         </div>
       </Modal>
 
+      <ConfirmModal
+        isOpen={changeRoleAssignment != null}
+        onClose={() => setChangeRoleAssignment(null)}
+        onConfirm={() => handleChangeAssignmentRole(changeRoleAssignment!.assignment.id, changeRoleAssignment!.role)}
+        title="Change role"
+        message={changeRoleAssignment ? `Change ${changeRoleAssignment.assignment.employee_name || changeRoleAssignment.assignment.employee_email || `Employee #${changeRoleAssignment.assignment.employee_id}`} from ${ROLE_NAMES[changeRoleAssignment.assignment.role as AssignmentRole] ?? changeRoleAssignment.assignment.role} to ${ROLE_NAMES[changeRoleAssignment.role]}?` : ''}
+        confirmLabel="Change role"
+        variant="primary"
+      />
       <ConfirmModal
         isOpen={removeAssignmentId != null}
         onClose={() => setRemoveAssignmentId(null)}

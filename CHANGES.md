@@ -109,6 +109,7 @@ Files: `pages/SettingsPage.tsx`
 - App background and greys changed from cream to cool neutrals
 - Top-bar search is now the befui command palette (⌘K); solid gold animated trophy; Lead Breakdown redrawn with an Open/Won/Lost bar and clickable stage and source rows.
 - Domains tab: the domain → region → people tree now uses the befui hierarchy (joined lines, animated open/close, drag or Alt+arrows to reorder regions); the target and quotation bars are four animated quarter bars, now including Q4.
+- Changing a person's role on Domains now uses a smaller befui dropdown and asks for confirmation before saving.
   Files: `pages/DomainsPage.tsx`, `components/befui/hierarchy.tsx`, `components/domains/QuarterTrack.tsx`
 - Sign-in page rebuilt to match HRMS; sidebar footer is an account menu (Settings, Support, Logout); page dot pattern removed; `design.md` rewritten from the current code.
 - Top-bar quick-add and notification menus now use the befui popover and buttons; Settings and Support are full rows at the foot of the sidebar..
