@@ -1249,14 +1249,57 @@ export const LeadsPage: React.FC = () => {
     }
   };
 
-  const actions = canCreate ? (
-    <Button
-      size="sm"
-      onClick={() => navigate('/leads/new')}
-      leftIcon={<UserPlus size={14} strokeWidth={3} />}
-    >
-      New Lead
-    </Button>
+  const actions = canEdit || canCreate ? (
+    <div className="flex items-center gap-2">
+      {/* Manage: statuses, types, number series */}
+      <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="sm" leftIcon={<Settings2 size={14} />}>
+          Manage
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" sideOffset={6} className="w-52 p-1.5">
+        <button
+          type="button"
+          onClick={openStatusModal}
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100 transition-colors text-left"
+        >
+          <LayoutGrid size={14} className="text-slate-400" />
+          Lead Statuses
+        </button>
+        <button
+          type="button"
+          onClick={openLeadTypeModal}
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100 transition-colors text-left"
+        >
+          <Filter size={14} className="text-slate-400" />
+          Lead Types
+        </button>
+        {canManageNumberSeries && (
+          <button
+            type="button"
+            onClick={() => {
+              setDefaultLeadSeriesCode((typeof window !== 'undefined' && (window.localStorage.getItem(DEFAULT_LEAD_SERIES_STORAGE_KEY) || '').trim()) || '');
+              setShowNumberSeriesModal(true);
+            }}
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100 transition-colors text-left"
+          >
+            <Hash size={14} className="text-slate-400" />
+            Number Series
+          </button>
+        )}
+      </PopoverContent>
+        </Popover>
+      {canCreate && (
+        <Button
+          size="sm"
+          onClick={() => navigate('/leads/new')}
+          leftIcon={<UserPlus size={14} strokeWidth={3} />}
+        >
+          New Lead
+        </Button>
+      )}
+    </div>
   ) : null;
 
   if (!canView) {
@@ -1455,55 +1498,6 @@ export const LeadsPage: React.FC = () => {
                 </button>
               )}
             </div>
-          </>
-        )}
-
-        {/* Manage dropdown + spacer */}
-        {(canEdit || canCreate) && (
-          <>
-            <div className="flex-1" />
-            <Popover>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold text-slate-500 border border-slate-200 bg-slate-50 hover:bg-slate-100 hover:text-slate-700 transition-all"
-                >
-                  <Settings2 size={13} />
-                  Manage
-                </button>
-              </PopoverTrigger>
-              <PopoverContent align="end" sideOffset={6} className="w-52 p-1.5">
-                <button
-                  type="button"
-                  onClick={openStatusModal}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100 transition-colors text-left"
-                >
-                  <LayoutGrid size={14} className="text-slate-400" />
-                  Lead Statuses
-                </button>
-                <button
-                  type="button"
-                  onClick={openLeadTypeModal}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100 transition-colors text-left"
-                >
-                  <Filter size={14} className="text-slate-400" />
-                  Lead Types
-                </button>
-                {canManageNumberSeries && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDefaultLeadSeriesCode((typeof window !== 'undefined' && (window.localStorage.getItem(DEFAULT_LEAD_SERIES_STORAGE_KEY) || '').trim()) || '');
-                      setShowNumberSeriesModal(true);
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-100 transition-colors text-left"
-                  >
-                    <Hash size={14} className="text-slate-400" />
-                    Number Series
-                  </button>
-                )}
-              </PopoverContent>
-            </Popover>
           </>
         )}
       </div>
