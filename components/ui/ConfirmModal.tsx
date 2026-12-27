@@ -2,9 +2,9 @@
  * Confirmation dialog modal – replaces window.confirm with a consistent UI.
  */
 import React, { useState } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { HelpCircle, Trash2 } from 'lucide-react';
 import { Modal } from './Modal';
-import { Button } from './Button';
+import { Button } from '../befui/button';
 
 export interface ConfirmModalProps {
   isOpen: boolean;
@@ -39,40 +39,35 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
     }
   };
 
-  const confirmClass =
-    variant === 'danger'
-      ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-rose-200'
-      : variant === 'primary'
-        ? 'bg-blue-600 hover:opacity-90 text-white'
-        : 'bg-slate-800 hover:bg-slate-900 text-white';
+  const danger = variant === 'danger';
+  const Icon = danger ? Trash2 : HelpCircle;
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
       title={title}
-      contentClassName="max-w-md"
+      contentClassName="max-w-sm"
       footer={
         <>
-          <Button variant="outline" onClick={onClose} disabled={loading}>
+          <Button variant="outline" size="sm" className="flex-1" onClick={onClose} disabled={loading}>
             {cancelLabel}
           </Button>
-          <Button className={confirmClass} onClick={handleConfirm} disabled={loading}>
+          <Button variant={danger ? 'destructive' : 'primary'} size="sm" className="flex-1" onClick={handleConfirm} loading={loading}>
             {loading ? 'Please wait…' : confirmLabel}
           </Button>
         </>
       }
     >
-      {variant === 'danger' ? (
-        <div className="flex gap-4 items-start">
-          <div className="shrink-0 w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center">
-            <AlertTriangle size={20} className="text-rose-600" />
-          </div>
-          <p className="text-sm text-slate-600 pt-1.5 whitespace-pre-line">{message}</p>
-        </div>
-      ) : (
-        <p className="text-slate-600 text-sm whitespace-pre-line">{message}</p>
-      )}
+      <div className="flex flex-col items-center gap-3 text-center">
+        <span className="relative grid size-12 place-items-center motion-safe:animate-bf-pop">
+          <span aria-hidden className={`absolute inset-0 rounded-full motion-safe:animate-ping [animation-iteration-count:2] ${danger ? 'bg-rose-200' : 'bg-blue-200'}`} />
+          <span className={`relative grid size-12 place-items-center rounded-full ${danger ? 'bg-rose-100 text-rose-600' : 'bg-blue-100 text-blue-600'}`}>
+            <Icon size={22} />
+          </span>
+        </span>
+        <p className="text-sm text-slate-600 whitespace-pre-line">{message}</p>
+      </div>
     </Modal>
   );
 };

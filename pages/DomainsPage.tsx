@@ -1821,7 +1821,7 @@ export const DomainsPage: React.FC = () => {
         onClose={() => setDeleteDomainId(null)}
         onConfirm={handleConfirmDeleteDomain}
         title="Delete domain"
-        message="Are you sure you want to delete this domain? This action cannot be undone."
+        message={`Are you sure you want to delete the domain “${reviewDomains.find((x) => x.id === deleteDomainId)?.name ?? ''}”? This action cannot be undone.`}
         confirmLabel="Delete"
         cancelLabel="Cancel"
         variant="danger"
@@ -1831,7 +1831,7 @@ export const DomainsPage: React.FC = () => {
         onClose={() => setDeleteRegionId(null)}
         onConfirm={handleConfirmDeleteRegion}
         title="Delete region"
-        message="Are you sure you want to delete this region? This action cannot be undone."
+        message={`Are you sure you want to delete the region “${reviewRegions.find((x) => x.id === deleteRegionId)?.name ?? ''}”? This action cannot be undone.`}
         confirmLabel="Delete"
         cancelLabel="Cancel"
         variant="danger"
