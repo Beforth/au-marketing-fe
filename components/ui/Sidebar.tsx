@@ -1,15 +1,16 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { NavLink, Link, useLocation } from 'react-router-dom';
+import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
+import { Popover, PopoverContent, PopoverTrigger } from '../befui/popover';
 import { SIDEBAR_LINKS, SECONDARY_LINKS, SERVICE_LINKS } from '../../constants';
 import { NavItem } from '../../types';
-import { useAppSelector } from '../../store/hooks';
-import { selectUserDisplayName, selectEmployee, selectUser, selectHasPermission, selectPermissions, selectToken } from '../../store/slices/authSlice';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { logout, selectUserDisplayName, selectEmployee, selectUser, selectHasPermission, selectPermissions, selectToken } from '../../store/slices/authSlice';
 import { getDSRPermissions, DSR_PENDING_CHANGED_EVENT } from '../../lib/dsr-helpers';
 import { VersionsModal } from '../VersionsModal';
 import { AppSwitcher } from './AppSwitcher';
 import { Avatar } from './Avatar';
-import { ChevronRight, Clock, ShieldCheck, Hash, Users, Wrench, Briefcase, ClipboardCheck, FileSpreadsheet, ListTodo, CalendarDays, BookOpen, List } from 'lucide-react';
+import { ChevronRight, Clock, ShieldCheck, Hash, Users, Wrench, Briefcase, ClipboardCheck, FileSpreadsheet, ListTodo, CalendarDays, BookOpen, List, ChevronsUpDown, Settings, LifeBuoy, LogOut } from 'lucide-react';
 import { API_CONFIG } from '../../lib/api';
 import { resolveHrmsMediaUrl, hrmsRBACClient } from '../../lib/hrms-rbac';
 
@@ -146,6 +147,11 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
   const filteredSecondaryLinks = SECONDARY_LINKS;
   
   // Get designation or role for subtitle
+  const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  const [accountOpen, setAccountOpen] = useState(false);
+  const menuRow = 'flex w-full items-center gap-2.5 rounded-bf-md px-2.5 py-2 text-left text-sm font-medium transition-colors hover:bg-bf-secondary focus-visible:bg-bf-secondary focus-visible:outline-none';
+
   // Live clock for the profile card ("3:49 pm • 29 Sept")
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -404,14 +410,16 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
                 {({ isActive }) => (
                   <>
                     <item.icon size={16} strokeWidth={isActive ? 2.2 : 1.8} className={rowIcon(isActive, TONES[item.href])} />
-                    <span className={label}>{item.title.split(' ')[0]}</span>
+                    <span className={label}>{item.title}</span>
                   </>
                 )}
               </NavLink>
             ))}
           </div>
 
-          <div className={`mt-1 flex items-center gap-2.5 rounded-2xl ${collapsed ? 'justify-center py-1' : 'p-2 border border-border bg-muted/40'}`} title={`${userDisplayName} · ${clockLabel}`}>
+          <Popover open={accountOpen} onOpenChange={setAccountOpen}>
+            <PopoverTrigger asChild>
+          <button type="button" aria-label="Account menu" className={`mt-1 flex w-full items-center gap-2.5 rounded-2xl text-left outline-none transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring/40 data-[state=open]:bg-secondary ${collapsed ? 'justify-center py-1' : 'p-2 border border-border bg-muted/40'}`} title={`${userDisplayName} · ${clockLabel}`}>
             <span className="relative shrink-0">
             <Avatar
               src={resolveHrmsMediaUrl(employee?.profile_picture || user?.profile_picture)}
@@ -420,15 +428,24 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
             />
               <span aria-hidden className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-card bg-success" />
             </span>
-            <div className={collapsed ? 'sr-only' : 'flex-1 min-w-0'}>
-              <p className="text-[13.5px] font-semibold text-foreground truncate leading-tight">{userDisplayName}</p>
-              <p className="flex items-center gap-1.5 text-[11px] leading-tight text-slate-500 font-medium min-w-0">
+            <div className={collapsed ? 'sr-only' : 'block flex-1 min-w-0'}>
+              <span className="block text-[13.5px] font-semibold text-foreground truncate leading-tight">{userDisplayName}</span>
+              <span className="flex items-center gap-1.5 text-[11px] leading-tight text-slate-500 font-medium min-w-0">
                 <span className="truncate rounded-md bg-primary-soft px-1.5 py-0.5 text-[11px] font-semibold text-primary">{getUserRole()}</span>
                 <span className="text-slate-300">·</span>
                 <span className="shrink-0 text-slate-400">{clockLabel.split(' • ')[0]}</span>
-              </p>
+              </span>
             </div>
-          </div>
+            {!collapsed && <ChevronsUpDown size={16} className="shrink-0 text-muted-foreground" />}
+          </button>
+            </PopoverTrigger>
+            <PopoverContent side="top" align="start" className="w-56 p-1.5">
+              <button type="button" className={menuRow} onClick={() => { setAccountOpen(false); navigate('/settings'); }}><Settings size={16} /> Settings</button>
+              <button type="button" className={menuRow} onClick={() => { setAccountOpen(false); navigate('/support'); }}><LifeBuoy size={16} /> Support &amp; Tickets</button>
+              <div className="my-1 border-t" />
+              <button type="button" className={`${menuRow} text-bf-destructive`} onClick={async () => { setAccountOpen(false); await dispatch(logout()); navigate('/login'); }}><LogOut size={16} /> Logout</button>
+            </PopoverContent>
+          </Popover>
           <p className={`text-center text-[11px] text-muted-foreground ${collapsed ? 'hidden' : ''}`}>
             Powered by <span className="font-semibold text-foreground/70">BeForth</span>
           </p>

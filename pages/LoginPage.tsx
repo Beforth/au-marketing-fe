@@ -6,11 +6,27 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { login, selectIsAuthenticated, selectAuthLoading, selectAuthError } from '../store/slices/authSlice';
-import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Lock, User, AlertCircle, Shield, Eye, EyeOff } from 'lucide-react';
+import { Button } from '../components/befui/button';
+import { Input } from '../components/befui/input';
+import { Field } from '../components/befui/label';
+import { Alert } from '../components/befui/alert';
+import { User, Lock, Eye, EyeOff, ArrowRight, Sunrise, Sun, Moon, TriangleAlert } from 'lucide-react';
+import { cn } from '../lib/utils';
+import './login.css';
 import Lottie from 'lottie-react';
 import { checkAuthFromStorage } from '../lib/auth-utils';
+
+/** One line at a time under the headline, changing every few seconds. */
+const MESSAGES = [
+  'Leads, quotations and orders, from first enquiry to delivery.',
+  'Daily reports, follow-ups and targets, all in one place.',
+  'Every person sees only what their role allows.',
+];
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? { text: 'Good morning', Icon: Sunrise } : h < 17 ? { text: 'Good afternoon', Icon: Sun } : { text: 'Good evening', Icon: Moon };
+}
 
 export const LoginPage: React.FC = () => {
   const [username, setUsername] = useState('');
@@ -25,7 +41,17 @@ export const LoginPage: React.FC = () => {
   const error = useAppSelector(selectAuthError);
   const navigate = useNavigate();
 
-  // Load Lottie animation
+  const [caps, setCaps] = useState(false);
+const [msg, setMsg] = useState(0);
+const hi = greeting();
+const watchCaps = (e: React.KeyboardEvent) => setCaps(e.getModifierState('CapsLock'));
+
+useEffect(() => {
+const t = setInterval(() => setMsg((m) => (m + 1) % MESSAGES.length), 4500);
+return () => clearInterval(t);
+}, []);
+
+// Load Lottie animation
   useEffect(() => {
     fetch('/animated/login screen.lottie/animations/12345.json')
       .then(response => response.json())
@@ -88,116 +114,65 @@ export const LoginPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex">
-      {/* Left Section - Lottie Animation (60%) */}
-      <div className="hidden lg:flex lg:w-[60%] items-center justify-center bg-linear-to-br from-blue-600/10 via-blue-50 to-purple-50 p-8">
-        <div className="w-full h-full max-w-4xl flex items-center justify-center">
-          {animationData ? (
-            <Lottie
-              animationData={animationData}
-              loop={true}
-              autoplay={true}
-              style={{ width: '100%', height: '100%', maxHeight: '90vh' }}
-            />
-          ) : (
-            <div className="flex items-center justify-center w-full h-full">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-            </div>
-          )}
-        </div>
-      </div>
+    <div className="login-bg relative grid min-h-dvh place-items-center overflow-hidden p-4 sm:p-8">
+      <div className="login-orb pointer-events-none absolute -left-24 top-10 size-80 rounded-full bg-primary/10 blur-3xl" />
+      <div className="login-orb login-orb-b pointer-events-none absolute -right-20 bottom-0 size-96 rounded-full bg-info/10 blur-3xl" />
 
-      {/* Right Section - Login Form (40%) */}
-      <div className="w-full lg:w-[40%] flex items-center justify-center p-8 bg-white">
-        <div className="w-full max-w-sm space-y-8">
-          {/* Logo/Header */}
-          <div className="space-y-2">
-            <div className="flex items-center gap-3 mb-2">
-              <img
-                src="/befu.png"
-                alt="Logo"
-                className="w-24 h-24 rounded-lg object-contain"
-              />
-            </div>
-            <h2 className="text-xl font-semibold text-slate-800">Welcome Back</h2>
-            <p className="text-sm text-slate-600">Sign in to access the BeForth Portal</p>
-          </div>
+      <div className="relative z-10 grid w-full max-w-6xl justify-items-center gap-6">
+        <header className="flex items-center gap-4">
+          <img src="/aureole-logo.png" alt="Aureole" className="h-12 w-auto" />
+          <span aria-hidden className="h-8 w-px bg-border" />
+          <span className="text-2xl font-bold tracking-tight">S&amp;M Hub</span>
+        </header>
 
-          {/* Error Message */}
-          {error && (
-            <div className="flex items-center gap-2 p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm animate-in fade-in">
-              <AlertCircle className="w-5 h-5 shrink-0" />
-              <span>{error}</span>
+        <main className="login-rise grid w-full overflow-hidden rounded-3xl border border-border bg-card shadow-2xl shadow-primary/10 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+          <aside className="relative hidden flex-col items-center justify-center gap-6 overflow-hidden border-r border-border bg-linear-to-br from-primary/10 via-muted to-info/10 p-10 lg:flex">
+            <div className="login-bob relative h-[360px] w-full max-w-md">
+              {animationData && <Lottie animationData={animationData} loop autoplay style={{ width: '100%', height: '100%' }} />}
             </div>
-          )}
-
-          {/* Login Form */}
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                Username
-              </label>
-              <Input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Enter your username"
-                required
-                icon={<User size={16} />}
-                disabled={isLoading}
-                autoFocus
-                className="h-12"
-              />
+            <div className="relative max-w-md text-center">
+              <h2 className="text-2xl font-bold leading-tight tracking-tight">Everything about your sales, in one place.</h2>
+              <p key={msg} className="login-fade mt-2 min-h-12 text-[15px] text-muted-foreground">{MESSAGES[msg]}</p>
+              <div className="mt-2 flex justify-center gap-2">
+                {MESSAGES.map((m, i) => (
+                  <button key={m} type="button" aria-label={`Show message ${i + 1}`} onClick={() => setMsg(i)} className={cn('h-1.5 rounded-full transition-all', i === msg ? 'w-8 bg-primary' : 'w-3 bg-primary/25 hover:bg-primary/45')} />
+                ))}
+              </div>
             </div>
+          </aside>
 
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-700 uppercase tracking-wider">
-                Password
-              </label>
-              <Input
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-                required
-                icon={<Lock size={16} />}
-                disabled={isLoading}
-                className="h-12"
-                rightElement={
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="p-1.5 hover:bg-slate-100 rounded-md text-slate-400 hover:text-slate-600 transition-colors"
-                    tabIndex={-1}
-                  >
-                    {showPassword ? (
-                      <EyeOff size={16} strokeWidth={2} />
-                    ) : (
-                      <Eye size={16} strokeWidth={2} />
-                    )}
-                  </button>
-                }
-              />
+          <section className="flex flex-col justify-center p-6 sm:p-10 lg:p-12">
+            <div className="mx-auto w-full max-w-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary"><hi.Icon className="size-3.5" />{hi.text}</span>
+              <h1 className="mt-3 text-3xl font-bold tracking-tight">Welcome back</h1>
+              <p className="mb-7 mt-1.5 text-[15px] text-muted-foreground">Sign in with your username or employee ID.</p>
+
+              <form onSubmit={handleSubmit} className="grid gap-5">
+                {error && <div key={error} className="login-shake"><Alert variant="danger" title={error} /></div>}
+                <Field label="Username / Employee ID" htmlFor="username">
+                  <Input id="username" name="username" autoComplete="username" autoFocus required disabled={isLoading} placeholder="Enter your username" value={username} onChange={(e) => setUsername(e.target.value)} leftIcon={<User />} className="h-11" />
+                </Field>
+                <Field label="Password" htmlFor="password">
+                  <Input
+                    id="password" name="password" autoComplete="current-password" required disabled={isLoading} placeholder="Enter your password"
+                    type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)}
+                    onKeyDown={watchCaps} onKeyUp={watchCaps} onBlur={() => setCaps(false)} leftIcon={<Lock />} className="h-11"
+                    rightSlot={
+                      <button type="button" tabIndex={-1} aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)} className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground">
+                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    }
+                  />
+                  {caps && <p role="status" className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-warning"><TriangleAlert className="size-3.5" />Caps Lock is on</p>}
+                </Field>
+                <Button type="submit" size="lg" loading={isLoading} disabled={!username || !password} className="h-11 w-full text-[15px]">
+                  {isLoading ? 'Signing in...' : <>Sign in <ArrowRight size={16} /></>}
+                </Button>
+                <p className="text-center text-[13px] text-muted-foreground">Forgot your password? Ask your administrator to reset it.</p>
+              </form>
             </div>
-
-            <Button
-              type="submit"
-              className="w-full h-12"
-              isLoading={isLoading}
-              disabled={isLoading || !username || !password}
-            >
-              {isLoading ? 'Signing in...' : 'Sign In'}
-            </Button>
-          </form>
-
-          {/* Footer */}
-          <div className="pt-6 border-t border-slate-200">
-            <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
-              <Shield size={14} />
-              <span>Secured by HRMS RBAC System</span>
-            </div>
-          </div>
-        </div>
+          </section>
+        </main>
       </div>
     </div>
   );
