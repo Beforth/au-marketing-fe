@@ -3654,7 +3654,7 @@ export const LeadFormPage: React.FC = () => {
           )}
           <h3 className="mb-3 mt-2 flex items-center gap-2 border-t border-slate-100 pt-4 text-base font-bold tracking-tight text-slate-800"><History size={16} className="text-blue-600" />Enquiry log</h3>
           {!viewMode && canEdit && isValidId && !activitiesLoading && !currentLead?.quote_number?.trim() && !hasExistingQuotation && !activities.some((a) => a.inquiry_number === 0) && (
-            <div className="mb-3 rounded-xl border border-blue-200 bg-blue-50/30 p-4 motion-safe:animate-bf-pop">
+            <div className="mb-3 rounded-xl border border-blue-200 bg-blue-50/30 p-3 motion-safe:animate-bf-pop">
               <div className="flex items-center gap-2 text-xs text-slate-500 mb-2 flex-wrap">
                 <span className="font-semibold text-slate-600">Inquiry #0</span>
                 <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-bold bg-slate-200 text-slate-600 uppercase tracking-wide">System</span>
@@ -3677,7 +3677,6 @@ export const LeadFormPage: React.FC = () => {
                   <Button
                     type="button"
                     size="sm"
-                    className="h-10"
                     leftIcon={<Sparkles size={14} />}
                     disabled={systemQuoteDraft.generating || !systemQuoteDraft.seriesCode.trim() || !!systemQuoteDraft.number.trim()}
                     onClick={handleGenerateSystemQuoteDraftNumber}
@@ -3687,7 +3686,7 @@ export const LeadFormPage: React.FC = () => {
                 </div>
                 {/* a series plus a number means it came from Generate; typing by hand clears the series */}
                 {systemQuoteDraft.seriesCode && systemQuoteDraft.number && (
-                  <div className="flex flex-wrap items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 motion-safe:animate-bf-pop">
+                  <div className="flex flex-wrap items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 motion-safe:animate-bf-pop">
                     <span className="text-xs font-medium text-slate-500">New quote number:</span>
                     <span className="font-mono text-sm font-bold tabular-nums text-blue-800">{systemQuoteDraft.number}</span>
                     <button type="button" className="ml-auto text-xs font-semibold text-blue-600 hover:text-blue-800" onClick={() => updateSystemQuoteDraft({ number: '' })}>
@@ -3704,8 +3703,8 @@ export const LeadFormPage: React.FC = () => {
                     disabled={!!(systemQuoteDraft.seriesCode && systemQuoteDraft.number)}
                     className="disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-60"
                   />
-                  <p className="mt-1.5 flex items-start gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800">
-                    <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+                  <p className="mt-1 flex items-center gap-1 text-[11px] text-amber-700">
+                    <AlertTriangle size={12} className="shrink-0" />
                     Enter a number here only for an older, backdated lead. Otherwise leave it empty and use Generate quote number.
                   </p>
                 </div>
@@ -3713,16 +3712,12 @@ export const LeadFormPage: React.FC = () => {
                   <div className="min-w-[220px] flex-1">
                     <span className="mb-1.5 block text-xs font-semibold text-slate-700">Quotation file</span>
                     <label className={cn(
-                      "group/file flex h-12 cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed px-3 transition-colors focus-within:ring-3 focus-within:ring-blue-500/20",
+                      "group/file flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-dashed px-3 transition-colors focus-within:ring-3 focus-within:ring-blue-500/20",
                       systemQuoteDraft.file ? "border-solid border-emerald-300 bg-emerald-50" : "border-slate-300 bg-white hover:border-blue-400 hover:bg-blue-50/50"
                     )}>
-                      <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg transition-transform group-hover/file:-translate-y-0.5", systemQuoteDraft.file ? "bg-emerald-100 text-emerald-700" : "bg-blue-50 text-blue-600")}>
-                        {systemQuoteDraft.file ? <FileText size={16} /> : <Upload size={16} />}
-                      </span>
-                      <span className="min-w-0 flex-1 leading-tight">
-                        <span className="block truncate text-sm font-semibold text-slate-800">{systemQuoteDraft.file ? systemQuoteDraft.file.name : 'Choose file'}</span>
-                        <span className="block truncate text-[11px] text-slate-500">{systemQuoteDraft.file ? 'Click to replace' : 'PDF, Word, Excel or image'}</span>
-                      </span>
+                      {systemQuoteDraft.file ? <FileText size={14} className="shrink-0 text-emerald-700" /> : <Upload size={14} className="shrink-0 text-blue-600" />}
+                      <span className="truncate text-xs font-semibold text-slate-800">{systemQuoteDraft.file ? systemQuoteDraft.file.name : 'Choose file'}</span>
+                      <span className="ml-auto shrink-0 text-[11px] text-slate-500">{systemQuoteDraft.file ? 'Click to replace' : 'PDF, Word, Excel or image'}</span>
                       <input
                         type="file"
                         accept=".pdf,.doc,.docx,.xls,.xlsx,image/*"
@@ -3738,13 +3733,13 @@ export const LeadFormPage: React.FC = () => {
                   <div className="min-w-[200px] flex-1">
                     <span className="mb-1.5 block text-xs font-semibold text-slate-700">Quote value</span>
                     <div className="relative">
-                      <span aria-hidden className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-base font-bold text-blue-600">₹</span>
+                      <span aria-hidden className="pointer-events-none absolute left-3 top-1/2 z-10 -translate-y-1/2 text-xs font-bold text-blue-600">₹</span>
                       <CurrencyInput
                         aria-label="Quote Value (₹)"
                         placeholder="0.00"
                         value={systemQuoteDraft.quoteValue}
                         onChange={(val) => updateSystemQuoteDraft({ quoteValue: val })}
-                        className="h-12 pl-9 text-base font-semibold tabular-nums"
+                        className="h-9 pl-7 text-xs font-semibold tabular-nums"
                         containerClassName="!space-y-0"
                       />
                     </div>
@@ -3752,7 +3747,6 @@ export const LeadFormPage: React.FC = () => {
                   <Button
                     type="button"
                     size="sm"
-                    className="h-12"
                     disabled={!systemQuoteDraft.file || !systemQuoteDraft.number.trim()}
                     onClick={handleAddSystemQuoteToList}
                   >
