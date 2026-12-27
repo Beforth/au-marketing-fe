@@ -82,7 +82,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({ data, 
       {/* Row 4+: secondary pairs — 320px */}
       <HalfPair index={10} left={<MyTodoCard size="medium" />} />
 
-      <Tile span="full" height="big" index={12}><LeadBreakdownCard stages={data.by_status} sources={data.lead_source_breakdown} title="Lead Breakdown" /></Tile>
+      <Tile span="full" height="auto" index={12}><LeadBreakdownCard stages={data.by_status} sources={data.lead_source_breakdown} title="Lead Breakdown" /></Tile>
     </BentoGrid>
   );
 };
