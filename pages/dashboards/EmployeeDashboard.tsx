@@ -22,6 +22,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({ data, onRe
       {/* Row 1: hero (9) · star performer (3) */}
       <Tile span="hero" height="auto" index={0}>
         <DashboardHero
+          data={data}
           dashboardName="My Dashboard"
           subtitle={heroSubtitle(
             [

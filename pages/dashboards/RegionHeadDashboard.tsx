@@ -24,6 +24,7 @@ export const RegionHeadDashboard: React.FC<RegionHeadDashboardProps> = ({ data, 
       {/* Row 1: hero (9) · star performer (3) */}
       <Tile span="hero" height="auto" index={0}>
         <DashboardHero
+          data={data}
           dashboardName="Region Dashboard"
           subtitle={heroSubtitle(
             [
