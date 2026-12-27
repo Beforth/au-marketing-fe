@@ -1,7 +1,7 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { SearchInput } from './SearchInput';
+import { CommandDialog, CommandInput } from '../befui/command';
 import { GlobalSearchResults } from './GlobalSearchResults';
 import { Search, Bell, Settings, Command, ShoppingBag, ShieldAlert, Package, MessageSquare, User, ArrowRight, LayoutDashboard, FileText, PieChart, CreditCard, X, LogOut, UserCircle, Users, Globe, Quote, Building2, Database, Ticket, SquarePlus, ClipboardCheck, UserPlus, PanelLeft } from 'lucide-react';
 import { useApp } from '../../App';
@@ -31,7 +31,7 @@ export const Navbar: React.FC<{ onToggleMenu?: () => void }> = ({ onToggleMenu }
   const employee = useAppSelector(selectEmployee);
   const currentUser = useAppSelector(selectUser);
 
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showAddMenu, setShowAddMenu] = useState(false);
   const permissionCodes = useAppSelector(selectPermissions);
@@ -46,14 +46,13 @@ export const Navbar: React.FC<{ onToggleMenu?: () => void }> = ({ onToggleMenu }
     { key: 'expense', label: 'Add Expense Report', icon: FileText, to: '/daily-service-reports/new?tab=expense', show: hrmsDsrPerms.canCreateExpense },
   ].filter(i => i.show);
   const [showPresence, setShowPresence] = useState(false);
-  const searchInputRef = useRef<HTMLInputElement>(null);
 
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
-        searchInputRef.current?.focus();
+        setSearchOpen(true);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -142,33 +141,20 @@ export const Navbar: React.FC<{ onToggleMenu?: () => void }> = ({ onToggleMenu }
           <PanelLeft size={16} />
         </button>
       )}
-      <div className="flex-1 max-w-lg relative min-w-0 max-sm:order-last max-sm:basis-full">
-        <SearchInput
-          ref={searchInputRef}
-          placeholder="Search leads, contacts, orders, pages… (⌘K)"
-          value={globalSearch}
-          onChange={(e) => setGlobalSearch(e.target.value)}
-          onClear={() => setGlobalSearch('')}
-          onFocus={() => setIsSearchFocused(true)}
-          onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
-          rightElement={(
-            <>
-              <Command size={10} />
-              <span className="text-[10px] font-bold uppercase">K</span>
-            </>
-          )}
-          className="!h-9 !bg-slate-50/50 !border-slate-200/50 focus:!bg-white focus:!border-blue-500/30 transition-colors font-medium"
-        />
-
-        {isSearchFocused && globalSearch.length > 0 && (
-          <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-slate-200 shadow-xl rounded-xl overflow-hidden animate-in fade-in slide-in-from-top-1 duration-200">
-            <GlobalSearchResults
-              query={globalSearch}
-              pages={searchResults}
-              onPick={(href) => { navigate(href); setGlobalSearch(''); setIsSearchFocused(false); }}
-            />
-          </div>
-        )}
+      <div className="flex-1 max-w-lg min-w-0 max-sm:order-last max-sm:basis-full">
+        <button type="button" onClick={() => setSearchOpen(true)} aria-label="Search" className="flex h-9 w-full items-center gap-2 rounded-bf-md border border-bf-input bg-bf-background px-3 text-sm text-bf-muted-foreground outline-none transition-colors hover:border-bf-muted-foreground/40 focus-visible:ring-3 focus-visible:ring-bf-ring/15">
+          <Search size={16} className="shrink-0" />
+          <span className="min-w-0 flex-1 truncate text-left">Search leads, contacts, orders, pages…</span>
+          <kbd className="shrink-0 rounded-bf-sm border bg-bf-muted px-1.5 text-[11px] font-semibold">⌘K</kbd>
+        </button>
+        <CommandDialog open={searchOpen} onOpenChange={(o) => { setSearchOpen(o); if (!o) setGlobalSearch(''); }} label="Search" shouldFilter={false}>
+          <CommandInput placeholder="Search leads, contacts, orders, pages…" value={globalSearch} onValueChange={setGlobalSearch} />
+          <GlobalSearchResults
+            query={globalSearch}
+            pages={globalSearch.trim() ? searchResults : SEARCHABLE_ITEMS}
+            onPick={(href) => { navigate(href); setGlobalSearch(''); setSearchOpen(false); }}
+          />
+        </CommandDialog>
       </div>
 
       <div className="flex items-center gap-1.5 sm:gap-3 max-sm:ml-auto">

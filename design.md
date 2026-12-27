@@ -94,7 +94,7 @@ draw their own frame or background.
 
 ### 4.2 Top bar (`components/ui/Navbar.tsx`)
 
-Menu toggle, search (⌘K), quick add (+), notifications, who's online, support, settings, user, logout. No bottom line.
+Menu toggle, search (⌘K opens the befui `CommandDialog`), quick add (+), notifications, who's online, support, settings, user, logout. No bottom line.
 Quick add and notifications are **befui popovers**. Below the `sm` size search takes its own row.
 
 ## 5. Page structure

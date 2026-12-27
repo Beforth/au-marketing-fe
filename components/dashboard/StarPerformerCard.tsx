@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Crown, Star, Trophy } from 'lucide-react';
+import { Crown, Star } from 'lucide-react';
 import { Avatar } from '../ui/Avatar';
 import { resolveHrmsMediaUrl } from '../../lib/hrms-rbac';
 import { marketingAPI, StarPerformerResponse } from '../../lib/marketing-api';
@@ -10,6 +10,38 @@ const TwoToneName: React.FC<{ name: string }> = ({ name }) => {
   if (dot <= 0 || /\s/.test(name)) return <>{name}</>;
   return <><span className="text-white">{name.slice(0, dot)}</span><span className="text-white/60">{name.slice(dot)}</span></>;
 };
+
+// Where the sparkles sit around the cup: [left, top, size px, delay ms].
+const SPARKS: [string, string, number, number][] = [['-6%', '10%', 10, 0], ['92%', '-2%', 14, 500], ['100%', '55%', 8, 1100]];
+
+/** A solid gold cup: floats gently, hops when the card is pointed at, a glint runs across it and stars twinkle. */
+const GoldTrophy: React.FC = () => (
+  <span className="relative block h-16 w-16 motion-safe:animate-float group-hover:motion-safe:animate-trophy">
+    <span className="absolute inset-0 rounded-full bg-amber-300/30 blur-xl" />
+    <svg viewBox="0 0 64 64" className="relative h-full w-full drop-shadow-[0_6px_8px_rgba(0,0,0,0.35)]">
+      <defs>
+        <linearGradient id="cup-gold" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff3b0" />
+          <stop offset="0.45" stopColor="#fbbf24" />
+          <stop offset="1" stopColor="#b45309" />
+        </linearGradient>
+        <clipPath id="cup-shape"><path d="M18 8h28v14c0 10-6 18-14 18S18 32 18 22z" /></clipPath>
+      </defs>
+      <path d="M18 13H9c0 10 5 15 12 16M46 13h9c0 10-5 15-12 16" fill="none" stroke="url(#cup-gold)" strokeWidth="4" strokeLinecap="round" />
+      <path d="M18 8h28v14c0 10-6 18-14 18S18 32 18 22z" fill="url(#cup-gold)" />
+      <path d="M28 39h8l2 9H26z" fill="url(#cup-gold)" />
+      <rect x="20" y="48" width="24" height="5" rx="1.5" fill="url(#cup-gold)" />
+      <rect x="16" y="53" width="32" height="6" rx="2" fill="#7c4a12" />
+      <path d="M32 14l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill="#fff8dc" />
+      <g clipPath="url(#cup-shape)"><rect className="motion-safe:animate-glint" x="-20" y="0" width="9" height="50" fill="#fff" opacity="0.65" transform="skewX(-20)" /></g>
+    </svg>
+    {SPARKS.map(([left, top, size, delay]) => (
+      <svg key={delay} viewBox="0 0 10 10" className="absolute fill-amber-200 motion-safe:animate-twinkle" style={{ left, top, width: size, height: size, animationDelay: `${delay}ms` }}>
+        <path d="M5 0l1.2 3.8L10 5 6.2 6.2 5 10 3.8 6.2 0 5l3.8-1.2z" />
+      </svg>
+    ))}
+  </span>
+);
 
 const SHELL = 'group relative overflow-hidden rounded-2xl bg-linear-to-r from-[#0f1c38] via-[#172b55] to-[#1f3f7a] text-white shadow-sm transition-[box-shadow,translate] duration-300 hover:-translate-y-0.5 hover:shadow-xl';
 
@@ -57,7 +89,7 @@ export const StarPerformerCard: React.FC<{ data: StarPerformerResponse }> = ({ d
             <span className="block text-4xl font-extrabold text-amber-300">#1</span>
             <span className="mt-1 block text-[10px] font-semibold uppercase tracking-[0.2em] text-white/60">this month</span>
           </span>
-          <Trophy size={56} strokeWidth={1.5} className="text-amber-300 origin-bottom transition-transform duration-300 group-hover:scale-110 motion-safe:group-hover:animate-trophy" />
+          <GoldTrophy />
         </div>
       )}
     </div>

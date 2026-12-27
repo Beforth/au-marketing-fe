@@ -171,6 +171,10 @@
   --animate-bf-in: bf-fade-in var(--bf-dur-fast) ease-out;
   --animate-crown: crown 1.2s ease-in-out infinite;
   --animate-trophy: trophy 0.9s ease-in-out;
+  --animate-float: float 3s ease-in-out infinite;
+  --animate-glint: glint 3.2s ease-in-out infinite;
+  --animate-twinkle: twinkle 1.8s ease-in-out infinite;
+  --animate-grow-x: grow-x 0.7s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   --animate-bf-pop: bf-pop var(--bf-dur-spring) var(--bf-ease-spring);
   --animate-bf-pop-out: bf-pop-out var(--bf-dur-fast) cubic-bezier(0.4, 0, 1, 1) both;
   --animate-bf-fade-out: bf-fade-out var(--bf-dur-fast) ease-in both;
@@ -180,6 +184,10 @@
 @keyframes bf-pop { from { opacity: 0; transform: scale(0.97) translateY(2px) } to { opacity: 1; transform: none } }
 @keyframes crown { 0%, 100% { translate: 0 0; rotate: -28deg } 30% { translate: 0 -7px; rotate: -8deg } 60% { translate: 0 -2px; rotate: -40deg } }
 @keyframes trophy { 0%, 100% { rotate: 0deg } 25% { rotate: -14deg } 75% { rotate: 14deg } }
+@keyframes float { 50% { translate: 0 -4px } }
+@keyframes glint { 0%, 60% { translate: 0 0 } 100% { translate: 110px 0 } }
+@keyframes twinkle { 0%, 100% { opacity: 0; scale: 0.3; rotate: 0deg } 50% { opacity: 1; scale: 1; rotate: 45deg } }
+@keyframes grow-x { from { scale: 0 1 } }
 @keyframes bf-pop-out { to { opacity: 0; transform: scale(0.97) } }
 @keyframes bf-fade-out { to { opacity: 0 } }
 
