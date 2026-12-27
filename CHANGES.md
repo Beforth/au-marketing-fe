@@ -110,6 +110,7 @@ Files: `pages/SettingsPage.tsx`
 - Top-bar search is now the befui command palette (⌘K); solid gold animated trophy; Lead Breakdown redrawn with an Open/Won/Lost bar and clickable stage and source rows.
 - Domains tab: the domain → region → people tree now uses the befui hierarchy (joined lines, animated open/close, drag or Alt+arrows to reorder regions); the target and quotation bars are four animated quarter bars, now including Q4.
 - Changing a person's role on Domains now uses a smaller befui dropdown and asks for confirmation before saving.
+- The set-goal popup shows the amount in Lakh/Crore, the per-quarter and per-month split, and "Use team sum" / "Clear goal" buttons.
 - Create/Edit Domain and Region pages are split into titled sections with on/off switches and a save bar that stays in view; delete and other confirm popups redesigned, and domain/region delete now names what is being deleted.
   Files also: `pages/DomainFormPage.tsx`, `pages/RegionFormPage.tsx`, `components/domains/FormParts.tsx`, `components/ui/ConfirmModal.tsx`
   Files: `pages/DomainsPage.tsx`, `components/befui/hierarchy.tsx`, `components/domains/QuarterTrack.tsx`

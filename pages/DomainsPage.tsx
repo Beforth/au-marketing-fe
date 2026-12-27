@@ -6,6 +6,9 @@
 import { getBarGradient } from '../lib/bar-gradient';
 import { Hierarchy, type HierarchyNode } from '../components/befui/hierarchy';
 import { Select as RoleSelect, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/befui/select';
+import { Button as BfButton } from '../components/befui/button';
+import { GoalFields } from '../components/domains/GoalFields';
+import { RoleChange } from '../components/domains/RoleChange';
 import { QuarterTrack } from '../components/domains/QuarterTrack';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -13,7 +16,6 @@ import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
-import { CurrencyInput } from '../components/ui/CurrencyInput';
 import { Select } from '../components/ui/Select';
 import { AsyncSelect } from '../components/ui/AsyncSelect';
 import { FilterPopover } from '../components/ui/FilterPopover';
@@ -1778,12 +1780,13 @@ export const DomainsPage: React.FC = () => {
                 ? `Domain goal: ${targetHierarchyModal.domain_name}`
                 : 'Set target'
         }
+        contentClassName="max-w-md"
         footer={
           <>
-            <Button variant="outline" onClick={() => { setTargetHierarchyModal(null); setSetTargetAmount(''); }}>Cancel</Button>
-            <Button onClick={handleSaveHierarchyTarget} disabled={setTargetSubmitting}>
+            <BfButton variant="outline" size="sm" onClick={() => { setTargetHierarchyModal(null); setSetTargetAmount(''); }}>Cancel</BfButton>
+            <BfButton size="sm" className="min-w-24" onClick={handleSaveHierarchyTarget} loading={setTargetSubmitting}>
               {setTargetSubmitting ? 'Saving...' : 'Save'}
-            </Button>
+            </BfButton>
           </>
         }
       >
@@ -1807,11 +1810,12 @@ export const DomainsPage: React.FC = () => {
               </>
             )}
           </p>
-          <CurrencyInput
-            label="Yearly target amount (₹)"
+          <GoalFields
             value={setTargetAmount}
             onChange={setSetTargetAmount}
-            placeholder="e.g. 12,00,000"
+            onEnter={() => { if (!setTargetSubmitting) handleSaveHierarchyTarget(); }}
+            format={formatTargetAmount}
+            teamSum={targetHierarchyModal && targetHierarchyModal.kind !== 'employee' ? targetHierarchyModal.rolled_up * getYearlyMultiplier() : undefined}
           />
         </div>
       </Modal>
@@ -2047,7 +2051,13 @@ export const DomainsPage: React.FC = () => {
         onClose={() => setChangeRoleAssignment(null)}
         onConfirm={() => handleChangeAssignmentRole(changeRoleAssignment!.assignment.id, changeRoleAssignment!.role)}
         title="Change role"
-        message={changeRoleAssignment ? `Change ${changeRoleAssignment.assignment.employee_name || changeRoleAssignment.assignment.employee_email || `Employee #${changeRoleAssignment.assignment.employee_id}`} from ${ROLE_NAMES[changeRoleAssignment.assignment.role as AssignmentRole] ?? changeRoleAssignment.assignment.role} to ${ROLE_NAMES[changeRoleAssignment.role]}?` : ''}
+        message={changeRoleAssignment && (
+          <RoleChange
+            name={changeRoleAssignment.assignment.employee_name || changeRoleAssignment.assignment.employee_email || `Employee #${changeRoleAssignment.assignment.employee_id}`}
+            from={ROLE_NAMES[changeRoleAssignment.assignment.role as AssignmentRole] ?? changeRoleAssignment.assignment.role}
+            to={ROLE_NAMES[changeRoleAssignment.role]}
+          />
+        )}
         confirmLabel="Change role"
         variant="primary"
       />

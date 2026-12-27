@@ -10,6 +10,7 @@ import { Input } from '../components/ui/Input';
 import { AsyncSelect } from '../components/ui/AsyncSelect';
 import { FormFooter, FormSection, SwitchRow, textareaClass } from '../components/domains/FormParts';
 import { Select as RoleSelect, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/befui/select';
+import { RoleChange } from '../components/domains/RoleChange';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
@@ -554,7 +555,13 @@ export const RegionFormPage: React.FC = () => {
         onClose={() => setRoleChange(null)}
         onConfirm={() => handleChangeAssignmentRole(roleChange!.assignment.id, roleChange!.role)}
         title="Change role"
-        message={roleChange ? `Change ${roleChange.assignment.employee_name || roleChange.assignment.employee_email || `Employee #${roleChange.assignment.employee_id}`} to ${ROLE_OPTIONS.find((o) => o.value === roleChange.role)?.label}?` : ''}
+        message={roleChange && (
+          <RoleChange
+            name={roleChange.assignment.employee_name || roleChange.assignment.employee_email || `Employee #${roleChange.assignment.employee_id}`}
+            from={ROLE_OPTIONS.find((o) => o.value === roleChange.assignment.role)?.label ?? roleChange.assignment.role}
+            to={ROLE_OPTIONS.find((o) => o.value === roleChange.role)?.label ?? roleChange.role}
+          />
+        )}
         confirmLabel="Change role"
         variant="primary"
       />

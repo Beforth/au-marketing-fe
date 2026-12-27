@@ -11,7 +11,7 @@ export interface ConfirmModalProps {
   onClose: () => void;
   onConfirm: () => void | Promise<void>;
   title: string;
-  message: string;
+  message: React.ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;
   variant?: 'danger' | 'primary' | 'default';
@@ -66,7 +66,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             <Icon size={22} />
           </span>
         </span>
-        <p className="text-sm text-slate-600 whitespace-pre-line">{message}</p>
+        <div className="text-sm text-slate-600 whitespace-pre-line">{message}</div>
       </div>
     </Modal>
   );
