@@ -3,7 +3,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SearchInput } from './SearchInput';
 import { GlobalSearchResults } from './GlobalSearchResults';
-import { Search, Bell, Settings, Command, ShoppingBag, ShieldAlert, Package, MessageSquare, User, ArrowRight, LayoutDashboard, FileText, PieChart, CreditCard, X, LogOut, UserCircle, Users, Globe, Quote, Building2, Database, Ticket, SquarePlus, ClipboardCheck, UserPlus } from 'lucide-react';
+import { Search, Bell, Settings, Command, ShoppingBag, ShieldAlert, Package, MessageSquare, User, ArrowRight, LayoutDashboard, FileText, PieChart, CreditCard, X, LogOut, UserCircle, Users, Globe, Quote, Building2, Database, Ticket, SquarePlus, ClipboardCheck, UserPlus, PanelLeft } from 'lucide-react';
 import { useApp } from '../../App';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { logout, selectUserDisplayName, selectEmployee, selectUser, selectHasPermission, selectPermissions } from '../../store/slices/authSlice';
@@ -13,7 +13,7 @@ import { Tooltip } from '../../UI/Tooltip';
 import { PresencePanel } from './PresencePanel';
 import { Avatar } from './Avatar';
 
-export const Navbar: React.FC = () => {
+export const Navbar: React.FC<{ onToggleMenu?: () => void }> = ({ onToggleMenu }) => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const {
@@ -147,9 +147,13 @@ export const Navbar: React.FC = () => {
 
   return (
     <>
-      <header className="h-16 sticky top-0 bg-white/5 backdrop-blur-md z-40 ml-60 px-[var(--ui-padding)] flex items-center justify-between relative">
-      <div className="absolute bottom-0 left-[var(--ui-padding)] right-[var(--ui-padding)] h-px bg-slate-200/50" />
-      <div className="flex-1 max-w-lg relative">
+      <header className="h-14 sticky top-0 bg-paper/85 backdrop-blur-md z-40 lg:ml-[var(--side)] px-[var(--ui-padding)] flex items-center justify-between gap-3">
+      {onToggleMenu && (
+        <button type="button" onClick={onToggleMenu} aria-label="Toggle sidebar" className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground">
+          <PanelLeft size={16} />
+        </button>
+      )}
+      <div className="flex-1 max-w-lg relative min-w-0">
         <SearchInput
           ref={searchInputRef}
           placeholder="Search leads, contacts, orders, pages… (⌘K)"

@@ -14,7 +14,20 @@ import { API_CONFIG } from '../../lib/api';
 import { resolveHrmsMediaUrl, hrmsRBACClient } from '../../lib/hrms-rbac';
 
 
-export const Sidebar: React.FC = () => {
+// Menu rows, HRMS style: the open page is a solid pill; a page inside an open group is a light tint.
+const ROW = 'w-full group flex items-center rounded-xl text-[13.5px] font-medium h-9 px-3 shrink-0 transition-colors duration-200';
+const topRow = (active: boolean) => `${ROW} justify-between ${active ? 'bg-primary text-primary-foreground font-semibold' : 'text-foreground/80 hover:bg-secondary hover:text-foreground'}`;
+const subRow = (active: boolean) => `flex items-center gap-2.5 w-full h-8 px-2.5 rounded-lg text-[13px] font-medium transition-colors duration-200 ${active ? 'bg-primary-soft text-primary font-semibold' : 'text-muted-foreground hover:bg-secondary hover:text-foreground'}`;
+const rowIcon = (active: boolean) => (active ? 'shrink-0' : 'shrink-0 text-muted-foreground group-hover:text-foreground');
+const SUB_LIST = 'mt-0.5 ml-[22px] pl-2 border-l border-border space-y-0.5';
+
+export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mobileOpen?: boolean }> = ({ collapsed = false, onExpand, mobileOpen = false }) => {
+  // In the icon rail a group has no room for its list, so clicking it opens the menu first.
+  const toggleGroup = (set: React.Dispatch<React.SetStateAction<boolean>>) => {
+    if (collapsed) { onExpand?.(); set(true); } else set(o => !o);
+  };
+  // Text stays in the page for screen readers when the rail hides it.
+  const label = collapsed ? 'sr-only' : 'truncate';
   const location = useLocation();
   const [showChangelog, setShowChangelog] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -171,9 +184,9 @@ export const Sidebar: React.FC = () => {
   }, [user?.id, versionLoaded, changelogSeenKey]);
 
   return (
-    <aside className="w-60 h-screen bg-white border-r border-slate-200/60 flex flex-col fixed left-0 top-0 z-30">
-      <div className="p-5 flex flex-col h-full">
-        <div className="flex items-center gap-2.5 mb-7 px-2">
+    <aside className={`fixed left-3 top-3 bottom-3 z-50 lg:z-30 flex flex-col overflow-hidden rounded-2xl border border-border bg-card/85 backdrop-blur-xl shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.12)] transition-[width,transform] duration-[250ms] ${collapsed ? 'w-[3.75rem]' : 'w-64'} ${mobileOpen ? '' : 'max-lg:-translate-x-[calc(100%+1rem)] max-lg:invisible'}`}>
+      <div className={`flex flex-col h-full ${collapsed ? 'p-2' : 'p-3'}`}>
+        <div className={`flex items-center gap-2.5 mb-7 ${collapsed ? 'justify-center' : 'px-2'}`}>
           <Link to="/" className="shrink-0 hover:opacity-80 transition-colors" aria-label="S&M Hub home">
             <img
               src="/aureole-logo.png"
@@ -181,16 +194,16 @@ export const Sidebar: React.FC = () => {
               className="w-10 h-10 rounded-sm object-contain"
             />
           </Link>
-          <AppSwitcher currentName="S&M Hub" />
+          <div className={collapsed ? 'hidden' : 'contents'}><AppSwitcher currentName="S&M Hub" /></div>
         </div>
-        <div className="px-2 -mt-5 mb-5 flex items-center justify-between gap-2">
+        <div className={`px-2 -mt-5 mb-4 flex items-center justify-between gap-2 ${collapsed ? 'hidden' : ''}`}>
           <p className="text-[11px] font-medium text-slate-500">
             Powered by <span className="font-semibold text-slate-700">BeForth</span>
           </p>
           <button
             type="button"
             onClick={() => setShowChangelog(true)}
-            className="text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200 rounded-sm px-2 py-0.5 hover:bg-blue-100 transition-colors"
+            className="text-[11px] font-semibold text-primary bg-primary-soft rounded-full px-2 py-0.5 hover:bg-primary-ring transition-colors"
             title="View changelog"
           >
             {appVersion}
@@ -198,26 +211,25 @@ export const Sidebar: React.FC = () => {
         </div>
 
         {/* flex-1 + min-h-0 + overflow: the menu scrolls when it's taller than the screen; logo and bottom section stay put */}
-        <nav className="space-y-0.5 flex-1 min-h-0 overflow-y-auto sidebar-scroll -mx-1 px-1">
-          <p className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 mt-2">Main Menu</p>
+        <nav className="space-y-1 flex-1 min-h-0 overflow-y-auto overflow-x-hidden sidebar-scroll">
+          <p className={`px-3 text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-2 mt-1 ${collapsed ? 'sr-only' : ''}`}>Main Menu</p>
           {filteredSidebarLinks.map((item) => item.href === '/events' && hasViewPrices ? (
             // Events turns into a group once the user can also see the Price Book
             <div key={item.title}>
               <button
                 type="button"
-                onClick={() => setEventsOpen(o => !o)}
-                className={`w-full group flex items-center justify-between rounded-lg text-[13px] transition-colors duration-200 font-medium px-3 py-2 ${
-                  onEventsRoute ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                }`}
+                onClick={() => toggleGroup(setEventsOpen)}
+                title={collapsed ? 'Events' : undefined}
+                className={topRow(onEventsRoute)}
               >
                 <div className="flex items-center gap-3">
-                  <CalendarDays size={18} strokeWidth={onEventsRoute ? 2.2 : 1.8} className={onEventsRoute ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'} />
-                  <span className={onEventsRoute ? 'font-semibold' : ''}>Events</span>
+                  <CalendarDays size={18} strokeWidth={onEventsRoute ? 2.2 : 1.8} className={rowIcon(onEventsRoute)} />
+                  <span className={label}>Events</span>
                 </div>
-                <ChevronDown size={14} className={`text-slate-400 transition-transform duration-200 ${eventsOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown size={14} className={`transition-transform duration-200 ${collapsed ? 'hidden' : ''} ${eventsOpen ? 'rotate-180' : ''}`} />
               </button>
-              {eventsOpen && (
-                <div className="mt-0.5 ml-3 pl-3 border-l-2 border-blue-100 space-y-0.5">
+              {eventsOpen && !collapsed && (
+                <div className={SUB_LIST}>
                   {([
                     { title: 'All Events', href: '/events', icon: List, active: onEventsRoute && !onPriceBook },
                     { title: 'Price Book', href: '/events/price-book', icon: BookOpen, active: onPriceBook },
@@ -225,11 +237,9 @@ export const Sidebar: React.FC = () => {
                     <NavLink
                       key={link.href}
                       to={link.href}
-                      className={`flex items-center gap-2.5 w-full rounded-lg text-[12.5px] transition-colors duration-200 font-medium px-2.5 py-1.5 ${
-                        link.active ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                      }`}
+                      className={subRow(link.active)}
                     >
-                      <link.icon size={15} strokeWidth={link.active ? 2.2 : 1.8} className={link.active ? 'text-blue-500' : 'text-slate-400'} />
+                      <link.icon size={15} strokeWidth={link.active ? 2.2 : 1.8} className="shrink-0" />
                       {link.title}
                     </NavLink>
                   ))}
@@ -237,50 +247,38 @@ export const Sidebar: React.FC = () => {
               )}
             </div>
           ) : (
-            <SidebarItem key={item.title} item={item} />
+            <SidebarItem key={item.title} item={item} collapsed={collapsed} />
           ))}
 
           {hasViewService && (
             <div>
               <button
                 type="button"
-                onClick={() => setServiceOpen(o => !o)}
-                className={`w-full group flex items-center justify-between rounded-lg text-[13px] transition-colors duration-200 font-medium px-3 py-2 ${
-                  serviceOpen && onServiceRoute
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                }`}
+                onClick={() => toggleGroup(setServiceOpen)}
+                title={collapsed ? 'Service' : undefined}
+                className={topRow(serviceOpen && onServiceRoute)}
               >
                 <div className="flex items-center gap-3">
                   <Wrench
                     size={18}
                     strokeWidth={serviceOpen && onServiceRoute ? 2.2 : 1.8}
-                    className={serviceOpen && onServiceRoute ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'}
+                    className={rowIcon(serviceOpen && onServiceRoute)}
                   />
-                  <span className={serviceOpen && onServiceRoute ? 'font-semibold' : ''}>Service</span>
+                  <span className={label}>Service</span>
                 </div>
-                <ChevronDown
-                  size={14}
-                  className={`text-slate-400 transition-transform duration-200 ${serviceOpen ? 'rotate-180' : ''}`}
-                />
+                <ChevronDown size={14} className={`transition-transform duration-200 ${collapsed ? 'hidden' : ''} ${serviceOpen ? 'rotate-180' : ''}`} />
               </button>
-              {serviceOpen && (
-                <div className="mt-0.5 ml-3 pl-3 border-l-2 border-blue-100 space-y-0.5">
+              {serviceOpen && !collapsed && (
+                <div className={SUB_LIST}>
                   {SERVICE_LINKS.map((link) => (
                     <NavLink
                       key={link.href}
                       to={link.href}
-                      className={({ isActive }) =>
-                        `flex items-center gap-2.5 w-full rounded-lg text-[12.5px] transition-colors duration-200 font-medium px-2.5 py-1.5 ${
-                          isActive
-                            ? 'bg-blue-50 text-blue-700 font-semibold'
-                            : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                        }`
-                      }
+                      className={({ isActive }) => subRow(isActive)}
                     >
                       {({ isActive }) => (
                         <>
-                          <link.icon size={15} strokeWidth={isActive ? 2.2 : 1.8} className={isActive ? 'text-blue-500' : 'text-slate-400'} />
+                          <link.icon size={15} strokeWidth={isActive ? 2.2 : 1.8} className="shrink-0" />
                           {link.title}
                         </>
                       )}
@@ -295,47 +293,36 @@ export const Sidebar: React.FC = () => {
             <div>
               <button
                 type="button"
-                onClick={() => setWorkOpen(o => !o)}
-                className={`w-full group flex items-center justify-between rounded-lg text-[13px] transition-colors duration-200 font-medium px-3 py-2 ${
-                  workOpen && onWorkRoute
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                }`}
+                onClick={() => toggleGroup(setWorkOpen)}
+                title={collapsed ? 'Work & Approvals' : undefined}
+                className={topRow(workOpen && onWorkRoute)}
               >
                 <div className="flex items-center gap-3">
                   <Briefcase
                     size={18}
                     strokeWidth={workOpen && onWorkRoute ? 2.2 : 1.8}
-                    className={workOpen && onWorkRoute ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'}
+                    className={rowIcon(workOpen && onWorkRoute)}
                   />
-                  <span className={workOpen && onWorkRoute ? 'font-semibold' : ''}>Work & Approvals</span>
+                  <span className={label}>Work & Approvals</span>
+                  {collapsed && pendingForMe > 0 && <span className="absolute left-8 top-1 size-2 rounded-full bg-destructive" />}
                 </div>
-                <ChevronDown
-                  size={14}
-                  className={`text-slate-400 transition-transform duration-200 ${workOpen ? 'rotate-180' : ''}`}
-                />
+                <ChevronDown size={14} className={`transition-transform duration-200 ${collapsed ? 'hidden' : ''} ${workOpen ? 'rotate-180' : ''}`} />
               </button>
-              {workOpen && (
-                <div className="mt-0.5 ml-3 pl-3 border-l-2 border-blue-100 space-y-0.5">
+              {workOpen && !collapsed && (
+                <div className={SUB_LIST}>
                   {workLinks.map((link) => (
                     <NavLink
                       key={link.href}
                       to={link.href}
                       end
-                      className={({ isActive }) =>
-                        `flex items-center gap-2.5 w-full rounded-lg text-[12.5px] transition-colors duration-200 font-medium px-2.5 py-1.5 ${
-                          isActive
-                            ? 'bg-blue-50 text-blue-700 font-semibold'
-                            : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                        }`
-                      }
+                      className={({ isActive }) => subRow(isActive)}
                     >
                       {({ isActive }) => (
                         <>
-                          <link.icon size={15} strokeWidth={isActive ? 2.2 : 1.8} className={isActive ? 'text-blue-500' : 'text-slate-400'} />
+                          <link.icon size={15} strokeWidth={isActive ? 2.2 : 1.8} className="shrink-0" />
                           {link.title}
                           {link.badge > 0 && (
-                            <span className="ml-auto inline-flex min-w-[1.25rem] justify-center rounded-full bg-orange-500 px-1.5 text-[10px] font-bold text-white" title={`${link.badge} waiting for your approval`}>
+                            <span className="ml-auto inline-flex min-w-4 h-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-bold text-white" title={`${link.badge} waiting for your approval`}>
                               {link.badge}
                             </span>
                           )}
@@ -349,53 +336,41 @@ export const Sidebar: React.FC = () => {
           )}
         </nav>
 
-        <div className="mt-auto pt-2 space-y-0 shrink-0 border-t border-slate-100">
+        <div className="mt-auto pt-2 space-y-1 shrink-0 border-t border-border">
           {/* ── Admin Section ── */}
           {hasAdmin && (
             <div className="mb-1">
               {/* Admin toggle button */}
               <button
                 type="button"
-                onClick={() => setAdminOpen(o => !o)}
-                className={`w-full group flex items-center justify-between rounded-lg text-[13px] transition-colors duration-200 font-medium px-3 py-1.5 ${
-                  (adminOpen && onAdminRoute)
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                }`}
+                onClick={() => toggleGroup(setAdminOpen)}
+                title={collapsed ? 'Administration' : undefined}
+                className={topRow(adminOpen && onAdminRoute)}
               >
                 <div className="flex items-center gap-3">
                   <ShieldCheck
                     size={18}
                     strokeWidth={adminOpen && onAdminRoute ? 2.2 : 1.8}
-                    className={adminOpen && onAdminRoute ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'}
+                    className={rowIcon(adminOpen && onAdminRoute)}
                   />
-                  <span className={adminOpen && onAdminRoute ? 'font-semibold' : ''}>Administration</span>
+                  <span className={label}>Administration</span>
                 </div>
-                <ChevronDown
-                  size={14}
-                  className={`text-slate-400 transition-transform duration-200 ${adminOpen ? 'rotate-180' : ''}`}
-                />
+                <ChevronDown size={14} className={`transition-transform duration-200 ${collapsed ? 'hidden' : ''} ${adminOpen ? 'rotate-180' : ''}`} />
               </button>
 
               {/* Dropdown items */}
-              {adminOpen && (
-                <div className="mt-0.5 ml-3 pl-3 border-l-2 border-blue-100 space-y-0.5">
+              {adminOpen && !collapsed && (
+                <div className={SUB_LIST}>
                   <NavLink
                     to="/numbering-series"
-                    className={({ isActive }) =>
-                      `flex items-center gap-2.5 w-full rounded-lg text-[12.5px] transition-colors duration-200 font-medium px-2.5 py-1.5 ${
-                        isActive
-                          ? 'bg-blue-50 text-blue-700 font-semibold'
-                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                      }`
-                    }
+                    className={({ isActive }) => subRow(isActive)}
                   >
                     {({ isActive }) => (
                       <>
                         <Hash
                           size={15}
                           strokeWidth={isActive ? 2.2 : 1.8}
-                          className={isActive ? 'text-blue-500' : 'text-slate-400'}
+                          className="shrink-0"
                         />
                         Numbering Series
                       </>
@@ -404,20 +379,14 @@ export const Sidebar: React.FC = () => {
 
                   <NavLink
                     to="/roles"
-                    className={({ isActive }) =>
-                      `flex items-center gap-2.5 w-full rounded-lg text-[12.5px] transition-colors duration-200 font-medium px-2.5 py-1.5 ${
-                        isActive
-                          ? 'bg-blue-50 text-blue-700 font-semibold'
-                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                      }`
-                    }
+                    className={({ isActive }) => subRow(isActive)}
                   >
                     {({ isActive }) => (
                       <>
                         <Users
                           size={15}
                           strokeWidth={isActive ? 2.2 : 1.8}
-                          className={isActive ? 'text-blue-500' : 'text-slate-400'}
+                          className="shrink-0"
                         />
                         Roles
                       </>
@@ -430,38 +399,34 @@ export const Sidebar: React.FC = () => {
           )}
 
           {/* Secondary links (Settings / Support) side by side */}
-          <div className="grid grid-cols-2 gap-1 mt-0.5">
+          <div className={`grid gap-1 mt-0.5 ${collapsed ? 'grid-cols-1' : 'grid-cols-2'}`}>
             {filteredSecondaryLinks.map((item) => (
               <NavLink
                 key={item.title}
                 to={item.href}
                 title={item.title}
-                className={({ isActive }) =>
-                  `group flex items-center gap-2 rounded-lg text-[12.5px] transition-colors font-medium px-2.5 py-1.5 ${
-                    isActive ? 'bg-blue-50 text-blue-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                  }`
-                }
+                className={({ isActive }) => `${topRow(isActive)} !justify-start gap-2`}
               >
                 {({ isActive }) => (
                   <>
-                    <item.icon size={16} strokeWidth={isActive ? 2.2 : 1.8} className={isActive ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'} />
-                    <span className="truncate">{item.title.split(' ')[0]}</span>
+                    <item.icon size={16} strokeWidth={isActive ? 2.2 : 1.8} className={rowIcon(isActive)} />
+                    <span className={label}>{item.title.split(' ')[0]}</span>
                   </>
                 )}
               </NavLink>
             ))}
           </div>
 
-          <div className="mt-1 flex items-center gap-2.5 px-2 py-1.5 rounded-lg" title={`${userDisplayName} · ${clockLabel}`}>
+          <div className={`mt-1 flex items-center gap-2.5 py-1.5 rounded-2xl ${collapsed ? 'justify-center' : 'px-2 bg-muted'}`} title={`${userDisplayName} · ${clockLabel}`}>
             <Avatar
               src={resolveHrmsMediaUrl(employee?.profile_picture || user?.profile_picture)}
               name={userDisplayName}
-              className="w-8 h-8 rounded-full bg-blue-100 border border-blue-200/50 text-blue-600 text-[11px] shrink-0"
+              className="w-10 h-10 rounded-full bg-primary-soft text-primary text-[11px] shrink-0"
             />
-            <div className="flex-1 min-w-0">
-              <p className="text-[13px] font-semibold text-slate-900 truncate leading-tight">{userDisplayName}</p>
+            <div className={collapsed ? 'sr-only' : 'flex-1 min-w-0'}>
+              <p className="text-[13.5px] font-semibold text-foreground truncate leading-tight">{userDisplayName}</p>
               <p className="flex items-center gap-1.5 text-[11px] leading-tight text-slate-500 font-medium min-w-0">
-                <span className="truncate text-blue-700">{getUserRole()}</span>
+                <span className="truncate text-primary">{getUserRole()}</span>
                 <span className="text-slate-300">·</span>
                 <span className="shrink-0 text-slate-400">{clockLabel.split(' • ')[0]}</span>
               </p>
@@ -478,17 +443,13 @@ export const Sidebar: React.FC = () => {
   );
 };
 
-const SidebarItem: React.FC<{ item: NavItem }> = ({ item }) => {
+const SidebarItem: React.FC<{ item: NavItem; collapsed: boolean }> = ({ item, collapsed }) => {
   return (
     <NavLink
       to={item.href}
       end={item.href === '/database' ? false : undefined}
-      className={({ isActive }) => `
-        group flex items-center justify-between w-full rounded-lg text-[13px] transition-colors duration-200 font-medium px-3 py-2
-        ${isActive
-          ? 'bg-blue-50 text-blue-700'
-          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'}
-      `}
+      title={collapsed ? item.title : undefined}
+      className={({ isActive }) => topRow(isActive)}
     >
       {({ isActive }) => (
         <>
@@ -496,12 +457,12 @@ const SidebarItem: React.FC<{ item: NavItem }> = ({ item }) => {
             <item.icon
               size={18}
               strokeWidth={isActive ? 2.2 : 1.8}
-              className={isActive ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'}
+              className={rowIcon(isActive)}
             />
-            <span className={isActive ? 'font-semibold' : ''}>{item.title}</span>
+            <span className={collapsed ? 'sr-only' : 'truncate'}>{item.title}</span>
           </div>
-          {item.badge && (
-            <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold ${isActive ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'}`}>
+          {item.badge && !collapsed && (
+            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${isActive ? 'bg-white text-primary' : 'bg-secondary text-muted-foreground'}`}>
               {item.badge}
             </span>
           )}
