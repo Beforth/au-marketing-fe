@@ -384,8 +384,8 @@ export const OrganizationFormPage: React.FC = () => {
             )}
             <ul className="space-y-4">
               {pendingPlants.map((p, index) => (
-                <li key={index} className="grid gap-3 border-b border-slate-100 pb-4 last:border-0 last:pb-0 md:grid-cols-4">
-                  <div className="flex items-center justify-between md:col-span-4">
+                <li key={index} className="grid gap-3 border-b border-slate-100 pb-4 last:border-0 last:pb-0 md:grid-cols-2">
+                  <div className="flex items-center justify-between md:col-span-2">
                     <span className="text-sm font-semibold text-slate-800">Plant {index + 1}</span>
                     <Button type="button" size="sm" variant="ghost" onClick={() => removePendingPlant(index)} className="text-red-600 hover:text-red-700">
                       Remove
@@ -399,12 +399,14 @@ export const OrganizationFormPage: React.FC = () => {
                     placeholder="e.g. Main Plant"
                   />
                   <Input
+                    containerClassName="md:col-span-2"
                     label="Address line 1"
                     value={p.address_line1 || ''}
                     onChange={(e) => updatePendingPlant(index, 'address_line1', e.target.value)}
                     placeholder="Address line 1"
                   />
                   <Input
+                    containerClassName="md:col-span-2"
                     label="Address line 2"
                     value={p.address_line2 || ''}
                     onChange={(e) => updatePendingPlant(index, 'address_line2', e.target.value)}
@@ -464,8 +466,9 @@ export const OrganizationFormPage: React.FC = () => {
               {plants.map((p) => (
                 <li key={p.id} className="py-3">
                   {editingPlantId === p.id ? (
-                    <div className="grid gap-3 rounded-lg bg-slate-50 p-4 md:grid-cols-4">
+                    <div className="grid gap-3 rounded-lg bg-slate-50 p-4 md:grid-cols-2">
                       <Input
+                        containerClassName="md:col-span-2"
                         label="Plant name"
                         value={editingPlantForm.plant_name || ''}
                         onChange={(e) => setEditingPlantForm(prev => ({ ...prev, plant_name: e.target.value }))}
@@ -473,27 +476,18 @@ export const OrganizationFormPage: React.FC = () => {
                         placeholder="e.g. Main Plant"
                       />
                       <Input
+                        containerClassName="md:col-span-2"
                         label="Address line 1"
                         value={editingPlantForm.address_line1 || ''}
                         onChange={(e) => setEditingPlantForm(prev => ({ ...prev, address_line1: e.target.value }))}
                         placeholder="Address line 1"
                       />
                       <Input
+                        containerClassName="md:col-span-2"
                         label="Address line 2"
                         value={editingPlantForm.address_line2 || ''}
                         onChange={(e) => setEditingPlantForm(prev => ({ ...prev, address_line2: e.target.value }))}
                         placeholder="Address line 2"
-                      />
-                      <Select
-                        label="Domain"
-                        options={[
-                          { value: '', label: 'None' },
-                          ...domains.map(d => ({ value: String(d.id), label: d.name })),
-                        ]}
-                        value={editingPlantForm.domain_id ? String(editingPlantForm.domain_id) : ''}
-                        onChange={(val) => setEditingPlantForm(prev => ({ ...prev, domain_id: val ? Number(val) : undefined, region_id: undefined }))}
-                        placeholder="Select Domain"
-                        searchable
                       />
                       <div className="contents">
                         <Input
@@ -510,9 +504,21 @@ export const OrganizationFormPage: React.FC = () => {
                           isCombobox creatable searchable
                         />
                         <Input
+                          containerClassName="md:col-span-2"
                           label="Pin / Postal code"
                           value={editingPlantForm.postal_code || ''}
                           onChange={(e) => setEditingPlantForm(prev => ({ ...prev, postal_code: e.target.value }))}
+                        />
+                        <Select
+                          label="Domain"
+                          options={[
+                            { value: '', label: 'None' },
+                            ...domains.map(d => ({ value: String(d.id), label: d.name })),
+                          ]}
+                          value={editingPlantForm.domain_id ? String(editingPlantForm.domain_id) : ''}
+                          onChange={(val) => setEditingPlantForm(prev => ({ ...prev, domain_id: val ? Number(val) : undefined, region_id: undefined }))}
+                          placeholder="Select Domain"
+                          searchable
                         />
                         <Select
                           label={isExportDomain ? 'Country' : 'Region'}
@@ -526,7 +532,7 @@ export const OrganizationFormPage: React.FC = () => {
                           searchable
                         />
                       </div>
-                      <div className="flex gap-2 md:col-span-4">
+                      <div className="flex gap-2 md:col-span-2">
                         <Button type="button" size="sm" disabled={savingPlant} onClick={handleUpdatePlant}>{savingPlant ? 'Saving...' : 'Save'}</Button>
                         <Button type="button" variant="outline" size="sm" onClick={() => { setEditingPlantId(null); setEditingPlantForm({}); }}>Cancel</Button>
                       </div>
@@ -589,8 +595,9 @@ export const OrganizationFormPage: React.FC = () => {
               ))}
             </ul>
             {showAddPlant && (
-              <div className="mt-4 grid gap-3 rounded-lg bg-slate-50 p-4 md:grid-cols-4">
+              <div className="mt-4 grid gap-3 rounded-lg bg-slate-50 p-4 md:grid-cols-2">
                 <Input
+                  containerClassName="md:col-span-2"
                   label="Plant name"
                   value={plantForm.plant_name || ''}
                   onChange={(e) => setPlantForm({ ...plantForm, plant_name: e.target.value })}
@@ -598,27 +605,18 @@ export const OrganizationFormPage: React.FC = () => {
                   placeholder="e.g. Main Plant"
                 />
                 <Input
+                  containerClassName="md:col-span-2"
                   label="Address line 1"
                   value={plantForm.address_line1 || ''}
                   onChange={(e) => setPlantForm({ ...plantForm, address_line1: e.target.value })}
                   placeholder="Address line 1"
                 />
                 <Input
+                  containerClassName="md:col-span-2"
                   label="Address line 2"
                   value={plantForm.address_line2 || ''}
                   onChange={(e) => setPlantForm({ ...plantForm, address_line2: e.target.value })}
                   placeholder="Address line 2"
-                />
-                <Select
-                  label="Domain"
-                  options={[
-                    { value: '', label: 'None' },
-                    ...domains.map(d => ({ value: String(d.id), label: d.name })),
-                  ]}
-                  value={plantForm.domain_id ? String(plantForm.domain_id) : ''}
-                  onChange={(val) => setPlantForm({ ...plantForm, domain_id: val ? Number(val) : undefined, region_id: undefined })}
-                  placeholder="Select Domain"
-                  searchable
                 />
                 <div className="contents">
                   <Input
@@ -635,9 +633,21 @@ export const OrganizationFormPage: React.FC = () => {
                     isCombobox creatable searchable
                   />
                   <Input
+                    containerClassName="md:col-span-2"
                     label="Pin / Postal code"
                     value={plantForm.postal_code || ''}
                     onChange={(e) => setPlantForm({ ...plantForm, postal_code: e.target.value })}
+                  />
+                  <Select
+                    label="Domain"
+                    options={[
+                      { value: '', label: 'None' },
+                      ...domains.map(d => ({ value: String(d.id), label: d.name })),
+                    ]}
+                    value={plantForm.domain_id ? String(plantForm.domain_id) : ''}
+                    onChange={(val) => setPlantForm({ ...plantForm, domain_id: val ? Number(val) : undefined, region_id: undefined })}
+                    placeholder="Select Domain"
+                    searchable
                   />
                   <Select
                     label={isExportDomain ? 'Country' : 'Region'}
@@ -651,7 +661,7 @@ export const OrganizationFormPage: React.FC = () => {
                     searchable
                   />
                 </div>
-                <div className="flex gap-2 md:col-span-4">
+                <div className="flex gap-2 md:col-span-2">
                   <Button type="button" size="sm" onClick={() => handleAddPlant()}>
                     Add Plant
                   </Button>
