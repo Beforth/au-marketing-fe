@@ -9,7 +9,8 @@ import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
-import { Input, Select } from '../components/befui/adapters';
+import { Input, Select, SectionTitle } from '../components/befui/adapters';
+import { Card } from '../components/ui/Card';
 import { Segmented, YES_NO } from '../components/befui/segmented';
 import { Button } from '../components/befui/button';
 import { Badge } from '../components/befui/badge';
@@ -27,13 +28,19 @@ const approvedBy = (w: { approval_status?: string | null; approval_history?: { a
   w.approval_status === 'approved' ? Array.from(new Set((w.approval_history ?? []).filter((h) => h.action === 'approved').map((h) => h.by_name || h.by_username || ''))).filter(Boolean).join(', ') : '';
 const COPY_SKIP = ['equipment_no', 'delivery_date', 'filled']; // job-specific, never copied from another job
 
-export const Block: React.FC<{ title: string; hint?: string; children: React.ReactNode }> = ({ title, hint, children }) => (
-  <fieldset className="border-t border-bf-border py-6 first:border-t-0 first:pt-0">
-    <legend className="sr-only">{title}</legend>
-    <div className="mb-4"><h3 className="text-base font-semibold text-bf-foreground">{title}</h3>{hint && <p className="mt-0.5 text-[13px] text-bf-muted-foreground">{hint}</p>}</div>
-    <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">{children}</div>
-  </fieldset>
-);
+/** A form section, headed like the lead form: a numbered SectionTitle. A title without a number gets a plain heading. */
+export const Block: React.FC<{ title: string; hint?: string; children: React.ReactNode }> = ({ title, hint, children }) => {
+  const [, n, name] = /^(\d+)\.\s*(.*)$/.exec(title) ?? [];
+  return (
+    <fieldset className="pt-8 first:pt-0">
+      <legend className="sr-only">{title}</legend>
+      {n ? <SectionTitle n={Number(n)} description={hint}>{name}</SectionTitle> : (
+        <div className="mb-4"><h3 className="text-xl font-bold tracking-tight text-bf-foreground">{title}</h3>{hint && <p className="text-[15px] text-slate-600">{hint}</p>}</div>
+      )}
+      <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">{children}</div>
+    </fieldset>
+  );
+};
 
 const YesNo: React.FC<{ label: string; value: unknown; disabled?: boolean; onChange: (v: boolean) => void }> = ({ label, value, disabled, onChange }) => (
   <div className="grid content-start justify-items-start gap-1.5">
@@ -260,6 +267,7 @@ export const OrderJobPage: React.FC = () => {
       description={`Work order ${wo.wo_number}. ${issued ? `Saved as ${revLabel(job.revision!)}. Click Edit to make a new revision.` : 'Fill the details once; the work order is prepared from them.'}`}
       breadcrumbs={[{ label: 'Orders', href: '/orders' }, { label: order.series || `Order #${order.id}`, href: back }, { label: job.job_number }]}
     >
+      <Card className="p-6">
       <div>
         {needsOptions && issued && (
           <Alert variant="warning" title="Options and packaging is not filled yet" className="mb-6 max-w-3xl">
@@ -289,7 +297,7 @@ export const OrderJobPage: React.FC = () => {
         </div>
 
         {def && prog && (
-          <div className="mb-6">
+          <div className="mb-8">
             <div className="mb-1.5 flex items-center justify-between text-[13px]"><span className="font-medium text-bf-foreground">{prog.percent}% filled</span><span className="text-bf-muted-foreground">{prog.total === 0 ? 'No required lines' : `${prog.done} of ${prog.total} required lines`}</span></div>
             <div className="h-1 overflow-hidden rounded-full bg-bf-secondary"><div className="h-full rounded-full bg-bf-primary transition-all duration-500" style={{ width: `${prog.percent}%` }} /></div>
           </div>
@@ -347,7 +355,7 @@ export const OrderJobPage: React.FC = () => {
         )}
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-bf-border pt-5 pb-8">
+      <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-bf-border pt-5">
         {def && (missing.length > 0 ? <Badge variant="warning">Still to fill: {missing.join(', ')}</Badge> : <Badge variant="success">All details filled</Badge>)}
         {canFill && def && !issued && <span className="text-sm text-slate-500">{saving ? 'Saving...' : dirty ? 'Unsaved changes, saving automatically' : savedAt ? `Draft saved at ${savedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : 'Draft: changes save automatically'}</span>}
         {woLocked && <Badge variant={wo.approval_status === 'approved' ? 'success' : 'warning'}>{wo.approval_status === 'approved' ? 'Work order approved' : 'Work order waiting for approval'}</Badge>}
@@ -363,6 +371,7 @@ export const OrderJobPage: React.FC = () => {
           {!issued && canFill && <Button loading={saving} disabled={!def} onClick={issue}><Save /> Save work order</Button>}
         </div>
       </div>
+      </Card>
       <Modal isOpen={historyOpen} onClose={() => setHistoryOpen(false)} title="Revision history" contentClassName="max-w-2xl">
         {!revisions ? <p className="py-6 text-center text-slate-500">Loading...</p> : (
           <ul className="divide-y divide-bf-border">
