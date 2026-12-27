@@ -14,11 +14,12 @@ import { SearchInput } from '../components/ui/SearchInput';
 import { leadMatchesSearch } from '../lib/lead-search';
 import { Select } from '../components/ui/Select';
 import { DatePicker } from '../components/ui/DatePicker';
-import { FilterPopover } from '../components/ui/FilterPopover';
+import { Popover as BefPopover, PopoverContent as BefPopoverContent, PopoverTrigger as BefPopoverTrigger } from '../components/befui/popover';
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from '../components/befui/command';
 import { MultiCombobox } from '../components/ui/MultiCombobox';
 import { SegmentToggle } from '../components/ui/SegmentToggle';
 import { Popover, PopoverTrigger, PopoverContent } from '../components/ui/popover';
-import { Search, UserPlus, Filter, Edit, Trash2, Eye, X, LayoutGrid, Settings2, Plus, Trophy, XCircle, Calendar, User, ChevronLeft, ChevronRight, Upload, Hash, Phone, Mail, Building2, SlidersHorizontal, EllipsisVertical } from 'lucide-react';
+import { Search, UserPlus, Filter, Edit, Trash2, Eye, X, LayoutGrid, Settings2, Plus, Trophy, XCircle, Calendar, User, ChevronLeft, ChevronRight, Upload, Hash, Phone, Mail, Building2, SlidersHorizontal, EllipsisVertical, Check } from 'lucide-react';
 import { useApp } from '../App';
 import { Tooltip } from '../UI/Tooltip';
 import { useAppSelector } from '../store/hooks';
@@ -281,7 +282,6 @@ export const LeadsPage: React.FC = () => {
     handlePresetChange('all');
   };
   const filterButtonRef = React.useRef<HTMLDivElement>(null);
-  const employeeFilterRef = React.useRef<HTMLDivElement>(null);
   const didDragRef = React.useRef(false);
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
   // Auto-scroll while dragging a lead card near the edge of a kanban scroll container (board row or a group's status row).
@@ -1284,7 +1284,7 @@ export const LeadsPage: React.FC = () => {
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           onClear={() => setSearchTerm('')}
-          containerClassName="max-w-md min-w-56 flex-1 shadow-none"
+          containerClassName="max-w-2xl min-w-[22rem] max-sm:min-w-full flex-1 shadow-none"
         />
 
         <div className="w-[1px] h-5 bg-slate-200 mx-4 shrink-0" />
@@ -1342,7 +1342,7 @@ export const LeadsPage: React.FC = () => {
 
           {/* Employee avatars */}
           {((isScopeLoading && reportScope?.can_select_employee) || (reportScope && reportScope.employees.length > 0)) && (
-            <div ref={employeeFilterRef} className="flex items-center gap-1.5 ml-1">
+            <div className="flex items-center gap-1.5 ml-1">
               {isScopeLoading ? (
                 <div className="flex items-center gap-1 animate-pulse">
                   <div className="w-7 h-7 rounded-full bg-slate-200" />
@@ -1362,15 +1362,47 @@ export const LeadsPage: React.FC = () => {
                       );
                     })}
                   </div>
-                  <Tooltip content="Filter by employee">
-                    <button
-                      type="button"
-                      onClick={() => setShowEmployeeFilterPopover((v) => !v)}
-                      className="w-7 h-7 rounded-full border border-dashed border-slate-300 text-slate-400 hover:border-blue-400 hover:text-blue-600 flex items-center justify-center transition-all bg-white hover:shadow-xs"
-                    >
-                      <Plus size={12} strokeWidth={2.5} />
-                    </button>
-                  </Tooltip>
+                  <BefPopover open={showEmployeeFilterPopover} onOpenChange={setShowEmployeeFilterPopover}>
+                    <Tooltip content="Filter by employee">
+                      <BefPopoverTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label="Filter by employee"
+                          className="w-8 h-8 rounded-full border border-dashed border-slate-300 text-slate-400 hover:border-blue-400 hover:text-blue-600 data-[state=open]:border-blue-600 data-[state=open]:text-blue-600 flex items-center justify-center transition-all bg-white hover:shadow-xs"
+                        >
+                          <Plus size={13} strokeWidth={2.5} className="transition-transform [[data-state=open]>&]:rotate-45" />
+                        </button>
+                      </BefPopoverTrigger>
+                    </Tooltip>
+                    <BefPopoverContent align="start" className="w-72 p-0">
+                      <Command>
+                        <CommandInput placeholder="Filter by assigned employee" />
+                        <CommandList className="max-h-72">
+                          <CommandEmpty>No matches found</CommandEmpty>
+                          {reportScope.employees.map((emp) => {
+                            const checked = selectedAssignedToIds.includes(emp.id);
+                            return (
+                              <CommandItem
+                                key={emp.id}
+                                value={`${emp.name} ${emp.id}`}
+                                onSelect={() => setSelectedAssignedToIds((prev) => (prev.includes(emp.id) ? prev.filter((id) => id !== emp.id) : [...prev, emp.id]))}
+                              >
+                                <span className={`grid size-7 shrink-0 place-items-center rounded-full text-[10px] font-bold ${checked ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                                  {getInitials(emp.name)}
+                                </span>
+                                <span className="min-w-0 flex-1 truncate">{emp.name}</span>
+                                <Check size={15} className={checked ? 'text-blue-600' : 'opacity-0'} />
+                              </CommandItem>
+                            );
+                          })}
+                        </CommandList>
+                      </Command>
+                      <div className="flex items-center justify-between border-t border-slate-100 px-3 py-2">
+                        <span className="text-xs tabular-nums text-slate-500">{selectedAssignedToIds.length} selected</span>
+                        <Button variant="outline" size="sm" disabled={selectedAssignedToIds.length === 0} onClick={() => setSelectedAssignedToIds([])}>Clear</Button>
+                      </div>
+                    </BefPopoverContent>
+                  </BefPopover>
                 </>
               )}
             </div>
@@ -1509,38 +1541,6 @@ export const LeadsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Filter Popover - employee multi-select */}
-      <FilterPopover
-        isOpen={showEmployeeFilterPopover}
-        onClose={() => setShowEmployeeFilterPopover(false)}
-        triggerRef={employeeFilterRef}
-        onClear={() => setSelectedAssignedToIds([])}
-      >
-        <div className="p-2 min-w-[200px] max-h-[280px] overflow-y-auto">
-          <p className="text-xs font-medium text-slate-600 mb-2">Filter by assigned employee</p>
-          {reportScope && reportScope.employees.map((emp) => {
-            const checked = selectedAssignedToIds.includes(emp.id);
-            return (
-              <label key={emp.id} className="flex items-center gap-2 py-1.5 cursor-pointer hover:bg-slate-50 rounded-sm px-1">
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  onChange={() => {
-                    setSelectedAssignedToIds((prev) =>
-                      prev.includes(emp.id) ? prev.filter((id) => id !== emp.id) : [...prev, emp.id]
-                    );
-                  }}
-                  className="rounded-sm border-slate-300 text-blue-600"
-                />
-                <span className="w-6 h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] font-medium shrink-0">
-                  {getInitials(emp.name)}
-                </span>
-                <span className="text-sm text-slate-800 truncate">{emp.name}</span>
-              </label>
-            );
-          })}
-        </div>
-      </FilterPopover>
 
 
       <div className="mt-4">

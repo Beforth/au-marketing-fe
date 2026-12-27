@@ -114,6 +114,7 @@ Files: `pages/SettingsPage.tsx`
 - Leads filter bar sits in one white card with clearer on/off filter pills; the lead page's add-log form and first-quotation box use the full width in fewer rows.
 - First-quotation box: manual quote number moved below Generate, marked for older backdated leads only, and greyed out once a number is generated.
 - Small buttons are now the same height as input fields across the app; quotation lines in the enquiry log are tidy rows with proper buttons.
+- Leads: wider search box; the employee filter is now a befui popover with search, ticks and a selected count.
 - The set-goal popup shows the amount in Lakh/Crore, the per-quarter and per-month split, and "Use team sum" / "Clear goal" buttons.
 - Create/Edit Domain and Region pages are split into titled sections with on/off switches and a save bar that stays in view; delete and other confirm popups redesigned, and domain/region delete now names what is being deleted.
   Files also: `pages/DomainFormPage.tsx`, `pages/RegionFormPage.tsx`, `components/domains/FormParts.tsx`, `components/ui/ConfirmModal.tsx`
