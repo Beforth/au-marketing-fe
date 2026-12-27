@@ -186,7 +186,7 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
   }, [user?.id, versionLoaded, changelogSeenKey]);
 
   return (
-    <aside className={`fixed left-3 top-3 bottom-3 z-50 lg:z-30 flex flex-col overflow-hidden rounded-2xl border border-border bg-card/85 backdrop-blur-xl shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.12)] transition-[width,transform] duration-[250ms] ${collapsed ? 'w-[3.75rem]' : 'w-64'} ${mobileOpen ? '' : 'max-lg:-translate-x-[calc(100%+1rem)] max-lg:invisible'}`}>
+    <aside className={`fixed left-3 top-3 bottom-3 z-50 lg:z-30 flex flex-col overflow-hidden rounded-2xl border border-border bg-card lg:bg-card/85 lg:backdrop-blur-xl shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_-12px_rgb(0_0_0/0.12)] transition-[width,transform] duration-[250ms] ${collapsed ? 'w-[3.75rem]' : 'w-64'} ${mobileOpen ? '' : 'max-lg:-translate-x-[calc(100%+1rem)] max-lg:invisible'}`}>
       <div className={`flex flex-col h-full ${collapsed ? 'p-2' : 'p-3'}`}>
         <div className={`flex h-16 shrink-0 items-center gap-2.5 border-b border-border mb-2 ${collapsed ? 'justify-center -mx-2 -mt-2' : 'px-4 -mx-3 -mt-3'}`}>
           <Link to="/" className="shrink-0 hover:opacity-80 transition-colors" aria-label="S&M Hub home">

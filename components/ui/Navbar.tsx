@@ -147,13 +147,13 @@ export const Navbar: React.FC<{ onToggleMenu?: () => void }> = ({ onToggleMenu }
 
   return (
     <>
-      <header className="h-14 sticky top-0 bg-paper/85 backdrop-blur-md z-40 lg:ml-[var(--side)] px-[var(--ui-padding)] flex items-center justify-between gap-3">
+      <header className="min-h-14 max-sm:flex-wrap max-sm:py-2 sticky top-0 bg-paper/85 backdrop-blur-md z-40 lg:ml-[var(--side)] px-[var(--ui-padding)] flex items-center justify-between gap-3">
       {onToggleMenu && (
         <button type="button" onClick={onToggleMenu} aria-label="Toggle sidebar" className="grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground">
           <PanelLeft size={16} />
         </button>
       )}
-      <div className="flex-1 max-w-lg relative min-w-0">
+      <div className="flex-1 max-w-lg relative min-w-0 max-sm:order-last max-sm:basis-full">
         <SearchInput
           ref={searchInputRef}
           placeholder="Search leads, contacts, orders, pages… (⌘K)"
@@ -182,7 +182,7 @@ export const Navbar: React.FC<{ onToggleMenu?: () => void }> = ({ onToggleMenu }
         )}
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-1.5 sm:gap-3 max-sm:ml-auto">
         {addMenuItems.length > 0 && (
           <div className="relative" ref={addMenuRef}>
             <Tooltip content="Add Task">
