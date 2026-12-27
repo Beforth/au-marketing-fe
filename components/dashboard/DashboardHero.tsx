@@ -3,10 +3,9 @@ import { Link } from 'react-router-dom';
 import { useAppSelector } from '../../store/hooks';
 import { selectEmployee, selectUser } from '../../store/slices/authSlice';
 import { cn } from '../../lib/utils';
-import { RefreshCw, Eye } from 'lucide-react';
+import { RefreshCw, Eye, Trophy } from 'lucide-react';
 import { useDashboardChrome, formatLastUpdated } from './DashboardChrome';
-import { formatINRShort } from '../../lib/region-report';
-import type { RoleDashboardSummary } from '../../lib/marketing-api';
+import { marketingAPI, DashboardStatusCount, RoleDashboardSummary } from '../../lib/marketing-api';
 
 export interface HeroAction {
   label: string;
@@ -21,20 +20,39 @@ interface DashboardHeroProps {
   /** One line under the greeting. */
   subtitle: string;
   actions: HeroAction[];
-  /** The dashboard numbers, for the calendar and the sticky notes. */
+  /** The dashboard numbers, for the live pipeline. */
   data?: RoleDashboardSummary;
 }
 
 const timeOfDay = (h: number) => (h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening');
 
-// A sticky note on the desk: one live number, click to open its list. It straightens when pointed at.
-const Note: React.FC<{ to: string; label: string; value: React.ReactNode; color: string; tilt: string }> = ({ to, label, value, color, tilt }) => (
-  <Link to={to} className={cn('relative block rounded-sm px-3 pt-3 pb-2 shadow-[0_6px_14px_-6px_rgba(58,46,26,0.45)] transition-transform hover:rotate-0 hover:-translate-y-0.5', color, tilt)}>
-    <span aria-hidden className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-[#c0392b] shadow-[0_2px_3px_rgba(0,0,0,0.35)]" />
-    <span className="block text-[10px] font-bold uppercase tracking-wide text-[#3a2e1a]/70">{label}</span>
-    <span className="block text-2xl font-extrabold leading-tight tabular-nums">{value}</span>
-  </Link>
-);
+// One stage of the live pipeline: as wide as the leads sitting in it, in the stage's own colour.
+const Stage: React.FC<{ stage: DashboardStatusCount; color: string; first: boolean; last: boolean }> = ({ stage, color, first, last }) => {
+  const won = stage.is_final && !stage.is_lost;
+  const tip = 14; // arrow depth, px
+  return (
+    <li className="min-w-0 basis-16 @max-2xl:basis-[30%]" style={{ flexGrow: Math.max(stage.count, 1) }}>
+      <Link
+        to="/leads"
+        title={`${stage.status}: ${stage.count} lead${stage.count === 1 ? '' : 's'}`}
+        className="group block h-full py-2.5 transition-[filter] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring"
+        style={{
+          background: `color-mix(in srgb, ${color} 16%, white)`,
+          paddingLeft: first ? 14 : tip + 8,
+          paddingRight: tip + 4,
+          clipPath: `polygon(0 0, ${last ? '100% 0, 100% 100%' : `calc(100% - ${tip}px) 0, 100% 50%, calc(100% - ${tip}px) 100%`}, 0 100%${first ? '' : `, ${tip}px 50%`})`,
+        }}
+      >
+        <span className="flex items-center gap-1 text-2xl font-extrabold leading-none tabular-nums text-foreground">
+          {won && <Trophy size={16} style={{ color }} />}
+          {stage.count}
+        </span>
+        <span className="mt-1 block truncate text-[11px] font-semibold text-muted-foreground">{stage.status}</span>
+        <span aria-hidden className="mt-1.5 block h-1 w-8 rounded-full transition-[width] group-hover:w-full" style={{ background: color }} />
+      </Link>
+    </li>
+  );
+};
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -68,24 +86,28 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ dashboardName, sub
 
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-  // Tear-off calendar: how far through the month we are, against how much of the target is won.
-  const now = new Date();
-  const monthDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const daysLeft = monthDays - now.getDate();
-  const month = now.toLocaleString('en-GB', { month: 'short' });
-  const wonPct = data && data.monthly_target > 0 ? Math.round((data.achieved_this_month / data.monthly_target) * 100) : null;
-  const meter = (label: string, pct: number, fill: string) => (
-    <div className="mt-1.5 text-left" title={`${label}: ${pct}%`}>
-      <div className="text-[9px] font-semibold uppercase text-[#3a2e1a]/60">{label}</div>
-      <div className="h-1 overflow-hidden rounded-full bg-[#3a2e1a]/10"><div className={cn('h-full rounded-full', fill)} style={{ width: `${Math.min(pct, 100)}%` }} /></div>
-    </div>
-  );
-  const chip = 'inline-flex items-center gap-1.5 rounded-full border border-[#3a2e1a]/20 bg-white/50 text-[11px] font-semibold text-[#3a2e1a]';
+  // Stage order as on the Leads kanban (group order, then status order). The dashboard numbers arrive unordered.
+  const [order, setOrder] = useState<Record<number, number>>({});
+  useEffect(() => {
+    let cancelled = false;
+    Promise.resolve()
+      .then(() => Promise.all([marketingAPI.getLeadStatuses({ is_active: true }), marketingAPI.getLeadStatusGroups({ is_active: true })]))
+      .then(([statuses, groups]) => {
+        const g = new Map(groups.map((x) => [x.id, x.display_order]));
+        if (!cancelled) setOrder(Object.fromEntries(statuses.map((x) => [x.id, (g.get(x.group_id ?? -1) ?? 999) * 1000 + x.display_order])));
+      })
+      .catch(() => {}); // without it the stages still show, just not sorted
+    return () => { cancelled = true; };
+  }, []);
+  // Open stages in order, then won. Lost leads are not in the pipeline.
+  const rank = (x: DashboardStatusCount) => (x.is_final ? 1e9 : 0) + (order[x.status_id ?? -1] ?? 1e8);
+  const stages = (data?.by_status ?? []).filter((x) => !x.is_lost && x.count > 0).sort((a, b) => rank(a) - rank(b));
+  const chip = 'inline-flex items-center gap-1.5 rounded-full border border-border bg-card text-[11px] font-semibold text-muted-foreground';
 
   return (
-    <div className="@container relative h-full min-h-64 flex flex-col justify-center overflow-hidden rounded-2xl bg-linear-to-br from-[#ecd9b8] to-[#e2c9a0] px-5 py-4 text-[#3a2e1a] shadow-sm">
+    <div className="@container relative h-full min-h-64 flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-border bg-card px-5 py-4 text-foreground shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#3a2e1a]/65">
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
           {dashboardName} · {today}
         </p>
         {chrome && (
@@ -103,7 +125,7 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ dashboardName, sub
                 </select>
               </label>
             )}
-            <button type="button" onClick={chrome.onRefresh} disabled={chrome.refreshing} title="Refresh" className={cn(chip, 'px-2.5 py-1 hover:bg-white/80 disabled:opacity-60')}>
+            <button type="button" onClick={chrome.onRefresh} disabled={chrome.refreshing} title="Refresh" className={cn(chip, 'px-2.5 py-1 hover:bg-secondary disabled:opacity-60')}>
               <RefreshCw size={12} className={chrome.refreshing ? 'animate-spin' : ''} />
               {chrome.refreshing ? 'Refreshing…' : chrome.lastUpdated ? `Updated ${formatLastUpdated(chrome.lastUpdated)}` : 'Refresh'}
             </button>
@@ -111,60 +133,49 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ dashboardName, sub
         )}
       </div>
 
-      <div className="mt-3 grid gap-4 @xl:grid-cols-[6.5rem_1fr] @4xl:grid-cols-[6.5rem_1fr_18rem] @4xl:items-center">
-        {data && (
-          <div className="hidden @xl:block -rotate-2 overflow-hidden rounded-lg bg-white text-center shadow-[0_8px_18px_-8px_rgba(58,46,26,0.5)]">
-            <div className="bg-[#c0392b] py-1 text-xs font-bold uppercase tracking-widest text-white">{month}</div>
-            <div className="text-5xl font-extrabold leading-tight tabular-nums">{now.getDate()}</div>
-            <div className="text-[11px] font-semibold text-[#3a2e1a]/70">{daysLeft === 0 ? 'last day' : `${daysLeft} day${daysLeft === 1 ? '' : 's'} to close`}</div>
-            <div className="border-t border-dashed border-[#3a2e1a]/20 px-2 pb-2">
-              {meter('Month', Math.round((now.getDate() / monthDays) * 100), 'bg-[#3a2e1a]/50')}
-              {wonPct != null && meter('Won', wonPct, 'bg-success')}
-            </div>
-          </div>
-        )}
-
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-hand text-4xl sm:text-[2.6rem] font-bold leading-none min-h-[2.75rem]" aria-label={greeting}>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight min-h-[2.25rem]" aria-label={greeting}>
             <span aria-hidden>{typed}</span>
-            <span aria-hidden className="dash-caret ml-0.5 inline-block w-[2px] h-[0.8em] bg-[#3a2e1a]/70" />
+            <span aria-hidden className="dash-caret ml-0.5 inline-block w-[2px] h-[0.85em] translate-y-[0.1em] bg-primary" />
           </h1>
-          <p className="mt-2 text-sm font-medium text-[#3a2e1a]/80">{subtitle}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
           {chrome?.preview?.notice && (
-            <p className="mt-2 inline-block rounded-full border border-amber-700/30 bg-amber-100 px-2.5 py-1 text-[11px] text-amber-900">
+            <p className="mt-2 inline-block rounded-full border border-warning/30 bg-warning/10 px-2.5 py-1 text-[11px] text-warning">
               {chrome.preview.notice}
             </p>
           )}
-          {actions.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-2">
-              {actions.map((a, i) => (
-                <Link
-                  key={a.href + a.label}
-                  to={a.href}
-                  className={cn(
-                    'inline-flex items-center gap-1.5 rounded-md px-3 h-8 text-xs font-semibold transition-colors',
-                    (a.primary ?? i === 0)
-                      ? 'bg-[#3a2e1a] text-[#fdf6e6] hover:bg-[#2a2113]'
-                      : 'border border-[#3a2e1a]/25 bg-white/50 hover:bg-white/80'
-                  )}
-                >
-                  {a.icon}
-                  {a.label}
-                </Link>
-              ))}
-            </div>
-          )}
         </div>
-
-        {data && (
-          <div className="grid grid-cols-2 gap-3 pt-1 @xl:col-span-2 @xl:grid-cols-4 @4xl:col-span-1 @4xl:grid-cols-2">
-            <Note to="/leads" label="Follow up" value={data.follow_ups_total ?? data.follow_ups_due?.length ?? 0} color="bg-[#ffb8d4]" tilt="-rotate-2" />
-            <Note to="/leads" label="Hot leads" value={data.hot_leads_count ?? 0} color="bg-[#ffe36e]" tilt="rotate-2" />
-            <Note to="/orders" label={`Won in ${month}`} value={<>{data.won_count_month ?? 0}<span className="ml-1 text-[11px] font-bold">{formatINRShort(data.achieved_this_month ?? 0)}</span></>} color="bg-[#b9efb2]" tilt="rotate-1" />
-            <Note to="/leads" label="Open leads" value={data.open_leads ?? 0} color="bg-[#a9d8ff]" tilt="-rotate-1" />
+        {actions.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {actions.map((a, i) => (
+              <Link
+                key={a.href + a.label}
+                to={a.href}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-md px-3 h-8 text-xs font-semibold transition-colors',
+                  (a.primary ?? i === 0) ? 'bg-primary text-primary-foreground hover:bg-primary/90' : 'border border-input bg-card hover:bg-secondary'
+                )}
+              >
+                {a.icon}
+                {a.label}
+              </Link>
+            ))}
           </div>
         )}
       </div>
+
+      {stages.length > 0 && (
+        <div>
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Live pipeline</p>
+          <ul className="flex flex-wrap @2xl:flex-nowrap gap-1 overflow-hidden rounded-xl">
+            {stages.map((x, i) => (
+              // no colour set on the status: shade from blue (start) to green (won)
+              <Stage key={x.status_id ?? x.status} stage={x} color={x.color || `hsl(${220 - (i / Math.max(stages.length - 1, 1)) * 70} 75% 48%)`} first={i === 0} last={i === stages.length - 1} />
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 };
