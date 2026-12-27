@@ -8,7 +8,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input, Select, DatePicker } from '../components/befui/adapters';
+import { Input, Select, DatePicker, SectionTitle } from '../components/befui/adapters';
+import { Button as BefButton } from '../components/befui/button';
+import { PlusIcon as BefPlusIcon } from '../components/befui/icons';
 import { Spinner } from '../components/befui/spinner';
 import { SwitchRow, textareaClass } from '../components/domains/FormParts';
 import { formDivider } from '../components/ui/formDivider';
@@ -725,11 +727,11 @@ export const ServiceContractFormPage: React.FC = () => {
         </div>
       }
     >
-      <Card>
-        <form onSubmit={handleSubmit} className="space-y-6">
+      <Card className="p-6">
+        <form onSubmit={handleSubmit} className="space-y-8">
           {/* Customer */}
           <div className="space-y-3">
-            <h3 className="text-base font-semibold text-slate-900">Customer</h3>
+            <SectionTitle n={1}>Customer</SectionTitle>
 
             {customerId != null ? (
               <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between gap-2 flex-wrap">
@@ -879,7 +881,7 @@ export const ServiceContractFormPage: React.FC = () => {
                 )}
 
                 {/* 2. Company / organization */}
-                <div className={`space-y-4 ${formDivider}`}>
+                <div className={`space-y-5 ${formDivider}`}>
                   <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
                     <Building2 size={18} /> Organization
                   </h3>
@@ -931,7 +933,7 @@ export const ServiceContractFormPage: React.FC = () => {
 
                 {/* 3. Plant */}
                 {(selectedOrg || (orgQuery.trim().length >= 2 && canCreateOrg)) && (
-                  <div className={`space-y-4 ${formDivider}`}>
+                  <div className={`space-y-5 ${formDivider}`}>
                     <h3 className="text-base font-semibold text-slate-900 flex items-center gap-2">
                       <Factory size={18} /> Plant
                     </h3>
@@ -1101,8 +1103,8 @@ export const ServiceContractFormPage: React.FC = () => {
           </div>
 
           {/* Contract terms */}
-          <div className={`space-y-4 ${formDivider}`}>
-            <h3 className="text-base font-semibold text-slate-900">Contract</h3>
+          <div className={`space-y-5 ${formDivider}`}>
+            <SectionTitle n={2}>Contract</SectionTitle>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Select
                 label="Type"
@@ -1147,14 +1149,9 @@ export const ServiceContractFormPage: React.FC = () => {
           </div>
 
           {/* Coverage lines */}
-          <div className={`space-y-4 ${formDivider}`}>
+          <div className={`space-y-5 ${formDivider}`}>
             <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-semibold text-slate-900">What's included &amp; what's chargeable</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  e.g. spare parts included; compressor, PLC, HMI, sensors chargeable — unless agreed otherwise for this customer.
-                </p>
-              </div>
+              <SectionTitle n={3} description={<>e.g. spare parts included; compressor, PLC, HMI, sensors chargeable — unless agreed otherwise for this customer.</>}>What's included &amp; what's chargeable</SectionTitle>
               <Button type="button" variant="outline" size="sm" leftIcon={<Plus size={14} />} onClick={() => setItems((p) => [...p, emptyItem()])}>
                 Add line
               </Button>
@@ -1206,14 +1203,9 @@ export const ServiceContractFormPage: React.FC = () => {
           </div>
 
           {/* Customer part names (per contract) */}
-          <div className={`space-y-4 ${formDivider}`}>
+          <div className={`space-y-5 ${formDivider}`}>
             <div className="flex items-center justify-between">
-              <div>
-                <h3 className="text-base font-semibold text-slate-900">Customer's part names</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  If this customer calls a part by a different name, add it here. Work orders under this contract will then show the customer's name next to ours. Applies to this contract only.
-                </p>
-              </div>
+              <SectionTitle n={4} description={<>If this customer calls a part by a different name, add it here. Work orders under this contract will then show the customer's name next to ours. Applies to this contract only.</>}>Customer's part names</SectionTitle>
               <Button type="button" variant="outline" size="sm" leftIcon={<Plus size={14} />} onClick={() => setAliases((p) => [...p, emptyAlias()])}>
                 Add name
               </Button>
@@ -1253,7 +1245,7 @@ export const ServiceContractFormPage: React.FC = () => {
           </div>
 
           {/* Misc */}
-          <div className={`space-y-4 ${formDivider}`}>
+          <div className={`space-y-5 ${formDivider}`}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {isEdit && contractNumber ? (
                 <div>
@@ -1277,13 +1269,12 @@ export const ServiceContractFormPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex gap-3 justify-end pt-3 border-t border-slate-200">
-            <Button type="button" variant="outline" onClick={() => navigate('/service/contracts')}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={isSubmitting}>
+          <div className={`flex flex-wrap items-center justify-end gap-3 ${formDivider}`}>
+            <BefButton variant="ghost" type="button" onClick={() => navigate('/service/contracts')}>Cancel</BefButton>
+            <BefButton type="submit" disabled={isSubmitting}>
+              {!isEdit && <BefPlusIcon />}
               {isSubmitting ? 'Saving...' : isEdit ? 'Update Contract' : 'Create Contract'}
-            </Button>
+            </BefButton>
           </div>
         </form>
       </Card>
