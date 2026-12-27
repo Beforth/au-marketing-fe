@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { CurrencyInput } from '../components/befui/adapters';
 import { Alert } from '../components/befui/alert';
 import { useNavigate, useParams } from 'react-router-dom';
 import { FileDown, FileText } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { CurrencyInput } from '../components/ui/CurrencyInput';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';

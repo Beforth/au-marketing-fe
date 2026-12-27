@@ -1,23 +1,20 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { Input, CurrencyInput, Select, AsyncSelect, DatePicker } from '../components/befui/adapters';
 import { StatCard, StatStrip } from '../components/ui/StatCard';
 import { DataTable } from '../components/ui/DataTable';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Edit, ArrowLeft, Save, X, Upload, FileText, Eye, Plus, Trash2, CalendarCheck, Download, FileDown } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { CurrencyInput } from '../components/ui/CurrencyInput';
-import { Select } from '../components/ui/Select';
-import { AsyncSelect } from '../components/ui/AsyncSelect';
-import { DatePicker } from '../components/ui/DatePicker';
-import { Badge } from '../components/ui/Badge';
+import { Badge } from '../components/befui/badge';
 import { Modal } from '../components/ui/Modal';
 import { PdfPreviewModal } from '../components/ui/PdfPreviewModal';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { MultiCombobox } from '../components/ui/MultiCombobox';
 import { Combobox } from '../components/ui/Combobox';
 import { EventAnalysis } from '../components/events/EventAnalysis';
-import { SegmentToggle } from '../components/ui/SegmentToggle';
+import { Segmented } from '../components/befui/segmented';
+import { Checkbox } from '../components/befui/checkbox';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useCanSeeEventAmounts } from '../hooks/useCanSeeEventAmounts';
 import { EVENT_TYPE_LABEL, bookingLabel, suppliesLabel, LECTURER_LABEL, differencePercent, eventCostCategories, withEntryIds, newEntryId, stayAmount, stayRoomsTotal, planTotal, differenceText, eventReportDoc, downloadExcel, printPdf } from '../lib/event-costs';
@@ -578,11 +575,11 @@ export const EventDetailPage: React.FC = () => {
                     setEvent({ ...event, space_booking_installments: updated });
                   }} placeholder="Amount" containerClassName="w-32" />
                   <label className="flex items-center gap-2 text-sm whitespace-nowrap">
-                    <input type="checkbox" checked={entry.paid} onChange={(e) => {
+                    <Checkbox checked={entry.paid} disabled={isEnded || !canEdit} onCheckedChange={(paid) => {
                       const updated = [...(event.space_booking_installments || [])];
-                      updated[idx] = { ...updated[idx], paid: e.target.checked };
+                      updated[idx] = { ...updated[idx], paid };
                       setEvent({ ...event, space_booking_installments: updated });
-                    }} disabled={isEnded || !canEdit} className="w-4 h-4 text-blue-600 border-slate-300 rounded-sm focus:ring-blue-500" />
+                    }} />
                     Paid
                   </label>
                   {(event.space_invoices || []).filter((f) => f.entry_index === entry.id).map((f) => (
@@ -743,10 +740,10 @@ export const EventDetailPage: React.FC = () => {
         </div>
         <div className="mb-4">
           <label className="block text-sm font-medium text-slate-700 mb-2">Design Source</label>
-          <SegmentToggle<BannerSource>
+          <Segmented<BannerSource>
             options={BANNER_SOURCE_OPTIONS}
             value={event.banner_design_source || 'own'}
-            onChange={(val) => setEvent({ ...event, banner_design_source: val })}
+            onValueChange={(val) => setEvent({ ...event, banner_design_source: val })}
           />
           {event.banner_design_source === 'stall_vendor' && event.stall_selected_vendor_id && (
             <p className="text-sm text-slate-500 mt-2">Using designs from selected vendor: {event.stall_vendors.find(v => v.id === event.stall_selected_vendor_id)?.name}</p>
@@ -1522,7 +1519,7 @@ export const EventDetailPage: React.FC = () => {
                 dense
                 columns={[
                   { key: 'lead', label: 'Lead', render: (l) => <>{l.contact_name || l.company_name || `Lead #${l.id}`}{l.series && <span className="text-xs text-slate-400 ml-1">{l.series}</span>}</> },
-                  { key: 'status', label: 'Status', render: (l) => l.is_won ? <Badge variant="success" className="text-[10px]">Won</Badge> : l.is_lost ? <Badge variant="error" className="text-[10px]">Lost</Badge> : <span className="text-xs text-slate-500">{l.status || 'Open'}</span> },
+                  { key: 'status', label: 'Status', render: (l) => l.is_won ? <Badge variant="success" className="text-[10px]">Won</Badge> : l.is_lost ? <Badge variant="danger" className="text-[10px]">Lost</Badge> : <span className="text-xs text-slate-500">{l.status || 'Open'}</span> },
                   { key: 'potential_value', label: 'Potential', align: 'right', render: (l) => `₹${(l.potential_value || 0).toLocaleString('en-IN')}` },
                   { key: 'closed_value', label: 'Won', align: 'right', render: (l) => l.closed_value ? `₹${l.closed_value.toLocaleString('en-IN')}` : '—' },
                 ]}
@@ -1732,7 +1729,7 @@ export const EventDetailPage: React.FC = () => {
           <div className="space-y-4">
             <div>
               <span className={lbl}>How are they travelling?</span>
-              <SegmentToggle<TravelMode> options={TRAVEL_MODES} value={tripDraft.data.mode || 'flight'} onChange={(m) => patchTrip({ mode: m })} />
+              <Segmented<TravelMode> options={TRAVEL_MODES} value={tripDraft.data.mode || 'flight'} onValueChange={(m) => patchTrip({ mode: m })} />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Input label="From (optional)" value={tripDraft.data.from || ''} onChange={(e) => patchTrip({ from: e.target.value })} placeholder="e.g. Nashik" />

@@ -9,7 +9,7 @@ import { Plus, Edit, Trash2, Eye, CalendarCheck, FileText, BookOpen } from 'luci
 import { Tooltip } from '../UI/Tooltip';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Badge } from '../components/ui/Badge';
+import { Badge } from '../components/befui/badge';
 import { DataTable, Column } from '../components/ui/DataTable';
 import { Pagination } from '../components/ui/Pagination';
 import { EventDrawer } from '../components/events/EventDrawer';

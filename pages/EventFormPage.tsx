@@ -1,13 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Input, AsyncSelect, DatePicker } from '../components/befui/adapters';
 import { Badge } from '../components/befui/badge';
 import { Segmented } from '../components/befui/segmented';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { DatePicker } from '../components/ui/DatePicker';
-import { AsyncSelect, AsyncSelectOption } from '../components/ui/AsyncSelect';
+import { AsyncSelectOption } from '../components/ui/AsyncSelect';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';

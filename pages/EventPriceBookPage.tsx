@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Input } from '../components/befui/adapters';
 import { Segmented } from '../components/befui/segmented';
 import { Link } from 'react-router-dom';
 import { Plus, Edit, Trash2, DownloadCloud, Paperclip, Download } from 'lucide-react';
@@ -6,8 +7,7 @@ import { Card } from '../components/ui/Card';
 import { DataTable, Column } from '../components/ui/DataTable';
 import { SearchInput } from '../components/ui/SearchInput';
 import { Pagination } from '../components/ui/Pagination';
-import { Input } from '../components/ui/Input';
-import { Badge } from '../components/ui/Badge';
+import { Badge } from '../components/befui/badge';
 import { Button } from '../components/ui/Button';
 import { DetailDrawer } from '../components/ui/DetailDrawer';
 import { Modal } from '../components/ui/Modal';
