@@ -193,18 +193,21 @@ const WorkOrderBlock: React.FC<{ wo: OrderSetupWorkOrder; setup: OrderSetup; can
   };
   return (
     <div className="rounded-bf-lg border border-bf-border">
-      <div className="flex flex-wrap items-center gap-3 border-b border-bf-border px-4 py-3">
+      <div className="flex flex-wrap items-center gap-3 border-b border-bf-border bg-bf-secondary/40 px-4 py-3">
         <BefBadge variant="primary">{company.label}</BefBadge>
-        <span className="text-base font-semibold text-slate-900">Work order {wo.wo_number}</span>
-        <span className="ml-auto text-sm text-slate-500">{wo.jobs.length === 0 ? 'No jobs yet' : `${saved} of ${wo.jobs.length} job${wo.jobs.length === 1 ? '' : 's'} saved (${pct}%)`}</span>
+        <div className="min-w-0 flex-1">
+          <p className="text-base font-semibold text-slate-900">Work order {wo.wo_number}</p>
+          {wo.delivery_date && (
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              <BefBadge variant="outline">Delivery date: <b className="text-bf-foreground">{fmtDate(wo.delivery_date)}</b></BefBadge>
+              <BefBadge variant="outline">FAT: <b className="text-bf-foreground">{wo.fat || 'Not set'}</b></BefBadge>
+            </div>
+          )}
+        </div>
+        <BefBadge variant={wo.jobs.length === 0 ? 'default' : saved === wo.jobs.length ? 'success' : 'warning'}>{wo.jobs.length === 0 ? 'No jobs yet' : `${saved} of ${wo.jobs.length} job${wo.jobs.length === 1 ? '' : 's'} saved (${pct}%)`}</BefBadge>
         {canDeleteHere && <BefButton variant="ghost" size="xs" className="text-rose-600" title="Delete this work order" aria-label="Delete this work order" onClick={() => setAskDelete({})}><Trash2 /></BefButton>}
       </div>
-      {wo.delivery_date ? (
-        <div className="flex flex-wrap gap-x-6 gap-y-1 border-b border-bf-border px-4 py-2 text-sm text-slate-700">
-          <span>Delivery date: <b className="text-slate-900">{fmtDate(wo.delivery_date)}</b></span>
-          <span>FAT: <b className="text-slate-900">{wo.fat || 'Not set'}</b></span>
-        </div>
-      ) : (
+      {wo.delivery_date ? null : (
         <div className="grid gap-2 border-b border-bf-border bg-amber-50/60 px-4 py-3">
           <p className="text-sm text-slate-700">Delivery date and FAT are not set on this work order. {canEdit ? 'Set them once now; they cannot be changed after.' : 'Someone who can create work orders needs to set them.'}</p>
           {canEdit && (
@@ -238,7 +241,7 @@ const WorkOrderBlock: React.FC<{ wo: OrderSetupWorkOrder; setup: OrderSetup; can
           })}
         </ul>
       ) : (
-        <p className="px-4 py-3 text-sm text-slate-600">No equipment yet. Add the first one below.</p>
+        <p className="px-4 py-4 font-hand text-xl text-slate-500">No equipment yet. Add the first one below.</p>
       )}
       {wo.jobs.length > 0 && wo.options_needed && (() => {
         const ready = saved === wo.jobs.length; // opens once every job is saved
@@ -256,7 +259,7 @@ const WorkOrderBlock: React.FC<{ wo: OrderSetupWorkOrder; setup: OrderSetup; can
       {canEdit && wo.approval_status !== 'pending' && wo.approval_status !== 'approved' && (
         <div className="grid gap-2 border-t border-bf-border px-4 py-3">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="min-w-64 max-w-xl flex-1"><Select value={pick} onChange={(v) => setPick(String(v ?? ''))} options={options} placeholder="+ Add equipment (search and pick)" clearable={false} /></div>
+            <div className="min-w-64 flex-1"><Select value={pick} onChange={(v) => setPick(String(v ?? ''))} options={options} placeholder="+ Add equipment (search and pick)" clearable={false} /></div>
             {pick && <BefButton loading={adding} disabled={adding || !seriesCode} onClick={add}><Plus /> Add job</BefButton>}
           </div>
           {pick && (seriesCode

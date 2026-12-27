@@ -121,6 +121,7 @@ Files: `pages/SettingsPage.tsx`
 - Mark as Won popup, New Order page and order detail page (header and history) redesigned.
 - Yes/No switches: taller, with tick and cross, green for Yes and red for No.
 - Work order creation: one plain list of companies with befui checkbox, series dropdown, date and FAT in one row.
+- Work order block: date, FAT and job count shown as badges under the number; full-width equipment search.
 - The set-goal popup shows the amount in Lakh/Crore, the per-quarter and per-month split, and "Use team sum" / "Clear goal" buttons.
 - Create/Edit Domain and Region pages are split into titled sections with on/off switches and a save bar that stays in view; delete and other confirm popups redesigned, and domain/region delete now names what is being deleted.
   Files also: `pages/DomainFormPage.tsx`, `pages/RegionFormPage.tsx`, `components/domains/FormParts.tsx`, `components/ui/ConfirmModal.tsx`
