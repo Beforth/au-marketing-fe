@@ -244,6 +244,7 @@ Printouts (quotation, work order) open in their own window with their own HTML; 
 
 ## 13. Before saying it is done
 
+- [ ] **One size per form.** Every input, select, file picker and button in the same box has the same height (`h-10`, or all `h-9`), and every field heading has the same text style. Measure with `getBoundingClientRect().height`; do not judge by eye.
 - [ ] Page fills the full width: nothing centred, its left edge lines up with the page title (`grep -rn "mx-auto" pages` shows only the sign-in page).
 1. `npx tsc --noEmit`
 2. `npm run test:run`
