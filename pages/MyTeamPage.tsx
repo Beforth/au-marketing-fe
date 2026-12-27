@@ -13,11 +13,12 @@ import { hrmsRBACClient, DSRTask } from '../lib/hrms-rbac';
 import { getStoredMarketingScope } from '../lib/marketing-scope';
 import { periodRange } from '../lib/period-ranges';
 import { Avatar } from '../components/ui/Avatar';
-import { StatCard } from '../components/ui/StatCard';
+import { StatCard, StatStrip } from '../components/ui/StatCard';
 import { DataTable, Column } from '../components/ui/DataTable';
 import { filterChip } from '../components/ui/ListFilters';
 import { Segmented } from '../components/befui/segmented';
 import { Badge } from '../components/befui/badge';
+import { Alert } from '../components/befui/alert';
 import { UserCheck, Target, Trophy, XCircle, Calendar, MapPin, FileText, TrendingUp, Users, MessageSquare, Building2, Phone, BarChart3, PieChart, Activity, ClipboardList, CheckCircle2, Clock, RefreshCw } from 'lucide-react';
 
 type DatePreset = 'today' | 'this_week' | 'this_month' | 'this_quarter' | 'this_year' | 'custom';
@@ -140,6 +141,25 @@ function mergeSummaries(summaries: ReportSummaryResponse[]): ReportSummaryRespon
   return merged;
 }
 
+/** A labelled list of counts, each with a bar sized against the largest. */
+const Bars: React.FC<{ title: string; icon: React.ReactNode; rows: { key: string | number; label: string; count: number }[] }> = ({ title, icon, rows }) => {
+  const max = Math.max(...rows.map(r => r.count), 1);
+  return (
+    <div>
+      <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-600">{icon} {title}</p>
+      <ul className="space-y-1.5">
+        {rows.map(r => (
+          <li key={r.key} className="grid grid-cols-[10rem_1fr_2.5rem] items-center gap-3 text-xs">
+            <span className="truncate capitalize text-slate-700" title={r.label}>{r.label.replace(/_/g, ' ')}</span>
+            <span className="h-2 overflow-hidden rounded-full bg-slate-100"><span className="block h-full rounded-full bg-blue-500" style={{ width: `${(r.count / max) * 100}%` }} /></span>
+            <span className="text-right font-semibold text-slate-900">{r.count}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
 const SummaryContent: React.FC<{ loading: boolean; summary: ReportSummaryResponse | null }> = ({ loading, summary }) => {
   if (loading) {
     return (
@@ -165,57 +185,41 @@ const SummaryContent: React.FC<{ loading: boolean; summary: ReportSummaryRespons
   }
   return (
     <>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-4">
-        <div className="rounded-xl border border-slate-200 p-3 text-center transition-colors hover:border-blue-300">
-          <MessageSquare size={18} className="text-blue-500 mx-auto mb-1" />
-          <p className="text-lg font-bold text-slate-900">{summary.inquiries_count}</p>
+      <div className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-slate-200 bg-slate-200 sm:grid-cols-5">
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 bg-white px-4 py-2.5">
+          <MessageSquare size={18} className="row-span-2 text-blue-500" />
+          <p className="text-lg font-bold leading-tight text-slate-900">{summary.inquiries_count}</p>
           <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Inquiries</p>
         </div>
-        <div className="rounded-xl border border-slate-200 p-3 text-center transition-colors hover:border-blue-300">
-          <FileText size={18} className="text-blue-500 mx-auto mb-1" />
-          <p className="text-lg font-bold text-slate-900">{summary.quotations_sent_count}</p>
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 bg-white px-4 py-2.5">
+          <FileText size={18} className="row-span-2 text-blue-500" />
+          <p className="text-lg font-bold leading-tight text-slate-900">{summary.quotations_sent_count}</p>
           <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Quotations</p>
         </div>
-        <div className="rounded-xl border border-slate-200 p-3 text-center transition-colors hover:border-blue-300">
-          <BarChart3 size={18} className="text-blue-500 mx-auto mb-1" />
-          <p className="text-lg font-bold text-slate-900">{summary.leads_total}</p>
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 bg-white px-4 py-2.5">
+          <BarChart3 size={18} className="row-span-2 text-blue-500" />
+          <p className="text-lg font-bold leading-tight text-slate-900">{summary.leads_total}</p>
           <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Total Leads</p>
         </div>
-        <div className="rounded-xl border border-slate-200 p-3 text-center transition-colors hover:border-blue-300">
-          <Phone size={18} className="text-blue-500 mx-auto mb-1" />
-          <p className="text-lg font-bold text-slate-900">{summary.total_contacts}</p>
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 bg-white px-4 py-2.5">
+          <Phone size={18} className="row-span-2 text-blue-500" />
+          <p className="text-lg font-bold leading-tight text-slate-900">{summary.total_contacts}</p>
           <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Contacts</p>
         </div>
-        <div className="rounded-xl border border-slate-200 p-3 text-center transition-colors hover:border-blue-300">
-          <Building2 size={18} className="text-blue-500 mx-auto mb-1" />
-          <p className="text-lg font-bold text-slate-900">{summary.total_customers}</p>
+        <div className="grid grid-cols-[auto_1fr] items-center gap-x-3 bg-white px-4 py-2.5">
+          <Building2 size={18} className="row-span-2 text-blue-500" />
+          <p className="text-lg font-bold leading-tight text-slate-900">{summary.total_customers}</p>
           <p className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Customers</p>
         </div>
       </div>
-      {summary.inquiries_by_type.length > 0 && (
-        <div className="border-t border-slate-100 pt-4">
-          <p className="text-xs font-semibold text-slate-600 mb-2">Inquiries by type</p>
-          <div className="flex flex-wrap gap-2">
-            {summary.inquiries_by_type.map(item => (
-              <span key={item.activity_type} className="inline-flex items-center gap-1.5 text-xs bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">
-                <Activity size={11} /> {item.activity_type}: {item.count}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-      {summary.leads_by_status.length > 0 && (
-        <div className="border-t border-slate-100 pt-4 mt-4">
-          <p className="text-xs font-semibold text-slate-600 mb-2">Leads by status</p>
-          <div className="flex flex-wrap gap-2">
-            {summary.leads_by_status.map(item => (
-              <span key={item.status_id} className="inline-flex items-center gap-1.5 text-xs bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">
-                <PieChart size={11} /> {item.status_label}: {item.count}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
+      <div className="grid gap-6 md:grid-cols-2">
+        {summary.inquiries_by_type.length > 0 && (
+          <Bars title="Inquiries by type" icon={<Activity size={13} />} rows={summary.inquiries_by_type.map(i => ({ key: i.activity_type, label: i.activity_type, count: i.count }))} />
+        )}
+        {summary.leads_by_status.length > 0 && (
+          <Bars title="Leads by status" icon={<PieChart size={13} />} rows={summary.leads_by_status.map(i => ({ key: i.status_id, label: i.status_label, count: i.count }))} />
+        )}
+      </div>
     </>
   );
 };
@@ -643,7 +647,7 @@ export const MyTeamPage: React.FC = () => {
     {
       key: 'name', label: 'Employee', render: (emp) => (
         <div className="flex items-center gap-2.5">
-          <Avatar name={emp.name} className="size-8 rounded-full bg-blue-50 text-xs font-bold text-blue-700" />
+          <Avatar name={emp.name} className="size-7 rounded-full bg-blue-50 text-xs font-bold text-blue-700" />
           <span className="font-semibold text-slate-900">{emp.name}</span>
         </div>
       ),
@@ -660,7 +664,7 @@ export const MyTeamPage: React.FC = () => {
             <div className="h-1.5 w-28 overflow-hidden rounded-full bg-slate-100">
               <div className={`h-full rounded-full ${pct >= 100 ? 'bg-emerald-500' : pct >= 50 ? 'bg-amber-500' : 'bg-rose-500'}`} style={{ width: `${Math.min(pct, 100)}%` }} />
             </div>
-            <span className={`text-xs font-semibold ${pct >= 100 ? 'text-emerald-600' : pct >= 50 ? 'text-amber-600' : 'text-rose-500'}`}>{pct}%</span>
+            <span className={`text-xs font-semibold ${pct >= 100 ? 'text-emerald-600' : pct >= 50 ? 'text-amber-600' : pct > 0 ? 'text-rose-500' : 'text-slate-400'}`}>{pct}%</span>
           </div>
         );
       },
@@ -836,14 +840,14 @@ export const MyTeamPage: React.FC = () => {
           )}
 
           {selectedEmployeeId === ALL_ID && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <StatStrip>
               <StatCard label={targetLabel} icon={<Target size={18} />} tone="blue" loading={loadingTarget}>
 
                   {targetStats ? (
                     <>
                       <p className="text-xl font-bold text-slate-900">{formatCurrency(targetStats.monthly_target)}</p>
                       {targetStats.monthly_target > 0 && (
-                        <div className="mt-2">
+                        <div className="mt-1.5">
                           <div className="w-full bg-slate-100 rounded-full h-1.5">
                             <div className="bg-blue-600 h-1.5 rounded-full transition-all" style={{ width: `${Math.min((targetStats.achieved_this_month / targetStats.monthly_target) * 100, 100)}%` }} />
                           </div>
@@ -878,13 +882,13 @@ export const MyTeamPage: React.FC = () => {
                     <p className="text-xl font-bold text-rose-500">{targetStats?.lost_leads_count_this_month ?? '—'}</p>
                   )}
               </StatCard>
-            </div>
+            </StatStrip>
           )}
 
           {selectedEmployeeId === ALL_ID && (
             <>
               {/* ── Expected Orders + OD Plans (aggregate) ── */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
                 <Card title="Expected Orders" description="Leads expected to close across all team members.">
                   {loadingExpected ? (
                     <div className="space-y-3">
@@ -974,24 +978,20 @@ export const MyTeamPage: React.FC = () => {
 
               {/* ── Team breakdown table ── */}
               {filteredEmployees.length > 0 && (
-                <Card noPadding className="mb-6 overflow-hidden" title="Team Breakdown" description="Per-employee performance for the selected filter.">
+                <Card noPadding className="mb-4 overflow-hidden" title="Team Breakdown" description="Per-employee performance for the selected filter.">
                   <DataTable<(typeof filteredEmployees)[number]>
-                    data={filteredEmployees}
+                    data={[...filteredEmployees].sort((a, b) => (employeeStats.get(b.id)?.achieved_this_month ?? 0) - (employeeStats.get(a.id)?.achieved_this_month ?? 0))}
                     columns={teamColumns}
                     rowKey={(emp) => emp.id}
                     isLoading={loadingEmployeeStats}
                     dense
+                    className="max-h-[26rem]"
                   />
                 </Card>
               )}
 
               {/* ── DSR (not available in aggregate) ── */}
-              <Card className="mb-6 !min-h-0">
-                <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 px-3 py-4 text-slate-400">
-                      <ClipboardList size={16} />
-                      <p className="text-sm">Select a specific employee to view their DSR tasks.</p>
-                    </div>
-              </Card>
+              <Alert className="mb-4">Select a specific employee to view their DSR tasks.</Alert>
 
               {/* ── Summary (aggregate) ── */}
               <Card title="Performance Summary" description="Aggregated metrics for the selected filter and period.">
@@ -1003,7 +1003,7 @@ export const MyTeamPage: React.FC = () => {
           {selectedEmployeeId && selectedEmployeeId !== ALL_ID && (
             <>
               {/* ── KPI cards load independently ── */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+              <StatStrip>
                 <StatCard label={'Target'} icon={<Target size={18} />} tone="blue" loading={loadingTarget}>
 
                     {(
@@ -1059,10 +1059,10 @@ export const MyTeamPage: React.FC = () => {
                       </p>
                     )}
               </StatCard>
-              </div>
+              </StatStrip>
 
               {/* ── Expected Orders + OD Plans (load independently) ── */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
                 <Card title="Expected Orders" description="Leads expected to close in the selected period.">
                   {loadingExpected ? (
                     <div className="space-y-3">
@@ -1151,7 +1151,7 @@ export const MyTeamPage: React.FC = () => {
               </div>
 
               {/* ── DSR tasks (loads independently, resizable) ── */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-4">
                 <Card
                   title="Daily Status Report (DSR)"
                   description="Task updates for the selected period."
