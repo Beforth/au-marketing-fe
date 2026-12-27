@@ -13,6 +13,7 @@ import { DatePicker, Input, Select } from '../befui/adapters';
 import { Field } from '../befui/label';
 import { Segmented, YES_NO } from '../befui/segmented';
 import { Checkbox } from '../befui/checkbox';
+import { Alert } from '../befui/alert';
 import { Button as BefButton } from '../befui/button';
 import { Badge as BefBadge } from '../befui/badge';
 import { Textarea } from '../befui/input';
@@ -241,7 +242,13 @@ const WorkOrderBlock: React.FC<{ wo: OrderSetupWorkOrder; setup: OrderSetup; can
           })}
         </ul>
       ) : (
-        <p className="px-4 py-4 font-hand text-xl text-slate-500">No equipment yet. Add the first one below.</p>
+        <div className="px-4 py-3">
+          <Alert title="No equipment yet">
+            {canEdit && wo.approval_status !== 'pending' && wo.approval_status !== 'approved'
+              ? 'Step 1: pick the equipment in the box below. Step 2: click Add job.'
+              : 'Nothing has been added to this work order.'}
+          </Alert>
+        </div>
       )}
       {wo.jobs.length > 0 && wo.options_needed && (() => {
         const ready = saved === wo.jobs.length; // opens once every job is saved
