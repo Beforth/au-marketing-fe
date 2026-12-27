@@ -23,15 +23,19 @@ interface DashboardHeroProps {
 const timeOfDay = (h: number) => (h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening');
 
 // One stage of the live pipeline: as wide as the leads sitting in it, in the stage's own colour.
-const Stage: React.FC<{ stage: DashboardStatusCount; color: string; first: boolean; last: boolean }> = ({ stage, color, first, last }) => {
+const Stage: React.FC<{ stage: DashboardStatusCount; color: string; first: boolean; last: boolean; boost: number }> = ({ stage, color, first, last, boost }) => {
   const won = stage.is_final && !stage.is_lost;
   const tip = 14; // arrow depth, px
+  // The pointed-at stage takes more of the row, so the others shrink to make room.
   return (
-    <li className="min-w-0 basis-16 @max-2xl:basis-[30%]" style={{ flexGrow: Math.max(stage.count, 1) }}>
+    <li
+      className="min-w-0 basis-16 @max-2xl:basis-[30%] [flex-grow:var(--grow)] hover:[flex-grow:var(--grown)] focus-within:[flex-grow:var(--grown)] hover:-my-1.5 focus-within:-my-1.5 transition-[flex-grow,margin] duration-300 ease-out motion-reduce:transition-none"
+      style={{ '--grow': Math.max(stage.count, 1), '--grown': Math.max(stage.count, 1) + boost } as React.CSSProperties}
+    >
       <Link
         to="/leads"
         title={`${stage.status}: ${stage.count} lead${stage.count === 1 ? '' : 's'}`}
-        className="group block h-full py-3.5 transition-[filter] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring"
+        className={cn('group flex h-full flex-col justify-center py-3.5 transition-[filter] hover:brightness-95 focus-visible:outline-2 focus-visible:outline-ring', first && 'rounded-l-xl', last && 'rounded-r-xl')}
         style={{
           background: `color-mix(in srgb, ${color} 16%, white)`,
           paddingLeft: first ? 14 : tip + 8,
@@ -39,7 +43,7 @@ const Stage: React.FC<{ stage: DashboardStatusCount; color: string; first: boole
           clipPath: `polygon(0 0, ${last ? '100% 0, 100% 100%' : `calc(100% - ${tip}px) 0, 100% 50%, calc(100% - ${tip}px) 100%`}, 0 100%${first ? '' : `, ${tip}px 50%`})`,
         }}
       >
-        <span className="flex items-center gap-1 text-3xl font-extrabold leading-none tabular-nums text-foreground">
+        <span className="flex items-center gap-1 text-3xl font-extrabold leading-none tabular-nums text-foreground origin-left transition-transform duration-300 group-hover:scale-115 motion-reduce:transition-none">
           {won && <Trophy size={16} style={{ color }} />}
           {stage.count}
         </span>
@@ -176,10 +180,10 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ actions, data }) =
       {stages.length > 0 && (
         <div>
           <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Live pipeline</p>
-          <ul className="flex flex-wrap @2xl:flex-nowrap gap-1 overflow-hidden rounded-xl">
+          <ul className="flex flex-wrap @2xl:flex-nowrap gap-1 py-1.5">
             {stages.map((x, i) => (
               // no colour set on the status: shade from blue (start) to green (won)
-              <Stage key={x.status_id ?? x.status} stage={x} color={x.color || `hsl(${220 - (i / Math.max(stages.length - 1, 1)) * 70} 75% 48%)`} first={i === 0} last={i === stages.length - 1} />
+              <Stage key={x.status_id ?? x.status} stage={x} color={x.color || `hsl(${220 - (i / Math.max(stages.length - 1, 1)) * 70} 75% 48%)`} first={i === 0} last={i === stages.length - 1} boost={stages.reduce((sum, y) => sum + y.count, 0) * 0.4} />
             ))}
           </ul>
         </div>
