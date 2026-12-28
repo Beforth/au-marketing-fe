@@ -169,6 +169,13 @@
 
 ## Leads
 
+### 2026-12-28 — Lead showed only part of the name, and "No plant" on many cards
+**What was reported:** after editing a lead's name, the card showed only one part of it; many cards showed no plant.
+**Root cause:** (1) the edit sends only the changed name field, and the server rebuilt the full name from that field alone. (2) The card read only the lead's plant, not the contact's.
+**Fix:** the server builds the full name from the changed and saved parts; the card falls back to the contact's plant. Name fix covers every screen showing the contact.
+**Already-affected records:** first and last name are still stored separately, so editing the name once more after the backend deploy rebuilds the full name.
+**Status:** fixed; frontend and backend each need deploy, no migration.
+
 ### 2026-12-28 — Eye icon on the lead board opened a new tab
 **What was reported:** clicking the eye on a lead card opened the file on a new page instead of a popup like elsewhere.
 **Root cause:** the lead board used `window.open` instead of the shared preview popup.

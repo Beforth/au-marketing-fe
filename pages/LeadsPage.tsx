@@ -1755,7 +1755,7 @@ export const LeadsPage: React.FC = () => {
                                         <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
                                           <Building2 size={11} className="text-slate-400 shrink-0" />
                                           <span className="truncate">
-                                            {lead.plant?.plant_name || lead.plant?.plant_code || <span className="italic text-slate-400">No plant</span>}
+                                            {lead.plant?.plant_name || lead.plant?.plant_code || lead.contact?.plant?.plant_name || <span className="italic text-slate-400">No plant</span>}
                                           </span>
                                         </div>
                                         {canViewOwner && (
