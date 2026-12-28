@@ -3331,6 +3331,8 @@ export interface QuotationListItem {
   activity_title: string;
   activity_date: string | null;
   media_exists?: boolean;
+  /** The quotation's lead was revoked (cancelled). */
+  lead_revoked?: boolean;
 }
 
 export interface QuotationFilterOptions {

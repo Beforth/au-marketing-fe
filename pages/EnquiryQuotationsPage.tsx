@@ -216,6 +216,7 @@ export const EnquiryQuotationsPage: React.FC = () => {
         <div className="flex items-center flex-wrap gap-1">
           <span className="font-semibold text-slate-800">{q.lead_series || '—'}</span>
           <span className="text-slate-500">({q.lead_name || '—'})</span>
+          {q.lead_revoked && <Badge variant="error" className="px-1.5 py-0 text-[10px] leading-4">Revoked</Badge>}
         </div>
       ),
     },
