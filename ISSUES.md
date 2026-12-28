@@ -149,7 +149,7 @@
 
 **Fix:** [`app/routers/visiting_card_contacts.py`](au-marketing-api/app/routers/visiting_card_contacts.py) now registers both the create (`POST`) and list (`GET`) routes on two paths — with and without the trailing slash — pointing at the same handler, so no redirect is ever issued no matter which form the caller uses. No change needed on the scanner app's side; it does not need to be updated or reinstalled.
 
-**Status:** fixed, not yet committed.
+**Status:** fixed and committed.
 
 ---
 
@@ -168,6 +168,12 @@
 ---
 
 ## Leads
+
+### 2026-12-28 — Eye icon on the lead board opened a new tab
+**What was reported:** clicking the eye on a lead card opened the file on a new page instead of a popup like elsewhere.
+**Root cause:** the lead board used `window.open` instead of the shared preview popup.
+**Fix:** `pages/LeadsPage.tsx` now uses `PdfPreviewModal`. Word/Excel files may still download, as browsers cannot display them.
+**Status:** fixed and committed.
 
 ### 2026-12-06 — Contact suggestions cut off, and name search used only one name
 **What was reported:** on the Lead form, the "Did you mean an existing contact?" list was clipped at the bottom, and searching by first name only matched first names (and last name only last names).
@@ -210,7 +216,7 @@ This is what a lead created with a quote number but no file goes through: the ba
 
 **Already-affected leads:** this fix only applies to uploads from now on — leads that already got a file attached through the broken path are still stuck. A one-time backfill script was drafted and tested, but was not used — decided to have users move those specific leads to "Quotation submitted" manually on the Leads board instead (see the bolded note added to CHANGELOG.md).
 
-**Status:** fixed, not yet committed.
+**Status:** fixed and committed.
 
 ---
 

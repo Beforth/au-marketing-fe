@@ -361,6 +361,12 @@ New module covering everything after the sale — maintenance contracts, service
 
 ## Leads Kanban
 
+### Rev 22 — 2026-12-28 (v1.5.9) — [Revision] + [Issue]
+- New "Revoke" action on open lead cards: typed reason (10+ characters), logged on the lead and in the audit log, cannot be undone. Allowed for super admin, `marketing.admin`, the lead's domain head, or `marketing.revoke_lead`. Revoked leads leave the board, show in a "Revoked" column with Won/Lost on, and are not counted in dashboard, reports or follow-ups.
+- [Issue] The eye icon (latest attachment) opened a new tab; it now opens in a popup.
+- Needs an Alembic migration (three new columns on `leads`) and the new HRMS permission.
+Files: `pages/LeadsPage.tsx`, `lib/marketing-api.ts`, `au-marketing-api/app/revoked.py`, `models.py`, `schemas.py`, `routers/leads.py`, `routers/dashboard.py`, `routers/reports.py`, `routers/leads_by_region.py`, `routers/tasks.py`, `routers/events.py`, `routers/orders.py`, `scheduler.py`, `tests/test_revoked_leads.py`
+
 ### Rev 21 — 2026-12-11 (v1.5.8) — [Revision]
 - Reassigning a lead (Assigned To on the lead form) now also moves all orders made from that lead to the new person (`leads.py`). Nothing else about the lead form changed.
 Files: `au-marketing-api/app/routers/leads.py`
