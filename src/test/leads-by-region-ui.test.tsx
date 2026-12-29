@@ -100,16 +100,18 @@ describe('LeadsByRegionCard (dashboard widget)', () => {
 });
 
 describe('LeadsByRegionPage', () => {
-  it('reads filters from the URL, shows grand totals and lead rows with links', async () => {
+  it('reads filters from the URL, shows grand totals and opens a lead from its row', async () => {
     const { LeadsByRegionPage } = await import('../../pages/LeadsByRegionPage');
     render(
       <MemoryRouter initialEntries={['/reports/leads-by-region?period=all&region_id=1']}>
-        <LeadsByRegionPage />
+        <Routes>
+          <Route path="/reports/leads-by-region" element={<LeadsByRegionPage />} />
+          <Route path="/leads/11/edit" element={<div>LEAD 11</div>} />
+        </Routes>
       </MemoryRouter>
     );
-    // Two regions → both open by default; rows link to the lead.
-    const link = await screen.findByRole('link', { name: 'Ravi (L-11)' });
-    expect(link).toHaveAttribute('href', '/leads/11/edit');
+    // Two regions → both open by default.
+    expect(await screen.findByText('Ravi (L-11)')).toBeInTheDocument();
     expect(screen.getByText('ABC Pharma')).toBeInTheDocument();
     expect(screen.getByText('Won leads')).toBeInTheDocument();
     const args = getLeadsByRegion.mock.calls[0][0];
@@ -117,6 +119,10 @@ describe('LeadsByRegionPage', () => {
     expect(args.date_from).toBeUndefined(); // "All time"
     // Collapse all hides the rows.
     fireEvent.click(screen.getByText('Collapse all'));
-    await waitFor(() => expect(screen.queryByRole('link', { name: 'Ravi (L-11)' })).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText('Ravi (L-11)')).not.toBeInTheDocument());
+    // Clicking a row opens that lead.
+    fireEvent.click(screen.getByText('Expand all'));
+    fireEvent.click(await screen.findByText('Ravi (L-11)'));
+    expect(await screen.findByText('LEAD 11')).toBeInTheDocument();
   });
 });

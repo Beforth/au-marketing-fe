@@ -1449,6 +1449,10 @@ Files: `pages/ReportsPage.tsx`, `lib/marketing-api.ts`, `components/ui/ChartsSec
 
 ## Global UI, Formatting & Bug Fixes
 
+### Rev 18 — 2026-12-29 (after v1.6.5) — [Revision]
+- **Three out-of-date tests corrected; the app itself is unchanged.** Leads by Region now checks that clicking a row opens the lead (rows stopped being links in v1.5.6). Price Book no longer replaces a helper it stopped using in v1.5.4. Star performer counts up to today instead of the 28th, so it no longer fails at month end.
+- Files: `src/test/leads-by-region-ui.test.tsx`, `au-marketing-api/tests/test_price_book.py`, `au-marketing-api/tests/test_star_performer.py`
+
 ### Rev 17 — 2026-12-29 (v1.6.5) — [Revision]
 - **"What's new" popup redesigned to match the HRMS one:** versions with dates on the left (six at a time, **Show older** adds more), the picked version on the right with its title, an icon per section and larger text. On a phone the versions sit above the text. The "Looks good, thanks!" button is gone; the ✕ closes it. If it cannot load, it offers **Try again**.
 - **Release titles are now saved.** New nullable column `changelog_versions.title`, filled from the CHANGELOG.md heading by `populate_changelog.py`; a version without one shows "Version x.y.z". It can be edited in Settings → Versions. Needs `alembic revision --autogenerate` + `alembic upgrade head`, then the script.
