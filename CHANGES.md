@@ -24,7 +24,7 @@ This file complements, and does **not** replace, the `CHANGELOG.md` conventions 
 - [List Pages — Back-Navigation Memory](#list-pages--back-navigation-memory) — rev 1.4.8
 - [Leads Kanban](#leads-kanban) — rev 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.7, 1.2.10, 1.4.1, 1.4.2
 - [Quotations & Quote Numbers](#quotations--quote-numbers) — rev 1.5.1 (3 times), 1.2.3, 1.2.5, 1.2.6, 1.2.8, 1.4.2
-- [Orders (Inquiry Log)](#orders-inquiry-log) — rev 1.2.2, 1.2.3, 1.2.7, 1.4.6, 1.4.7, 1.5.9, 1.6.0
+- [Orders (Inquiry Log)](#orders-inquiry-log) — rev 1.2.2, 1.2.3, 1.2.7, 1.4.6, 1.4.7, 1.5.9, 1.6.0, 1.6.1, 1.6.2
 - [Database — Contacts & Customers Scoping](#database--contacts--customers-scoping) — rev 1.5.1, 1.2.7
 - [Dashboard, Reports & Performance Leaderboard](#dashboard-reports--performance-leaderboard) — rev 1.4.9, 1.4.8, 1.2.0, 1.2.1, 1.2.5, 1.2.9, 1.4.2, 1.4.3, 1.4.5
 - [Who's Online / Presence](#whos-online--presence) — rev 1.4.9, 1.2.0, 1.2.1
@@ -630,6 +630,16 @@ Files: `pages/LeadFormPage.tsx`
 ---
 
 ## Orders (Inquiry Log)
+
+### Rev 35 — 2026-12-29 (v1.6.2) — [Revision] [Issue]
+Client changes to the starting work order formats:
+- **[Issue] RHS system was asked twice** on the Walk In Humidity Chamber: the separate "RHS system" Yes / No is removed from the form and the print. Technology integration (Conventional / RHS) stays.
+- **Rack quantity fills from the standard size** (locked, like trays) on Walk In Humidity, Cold and BOD: 2, 2, 4, 4, 6, 8, 10 for 2,000 to 14,000 Ltr. Odd size and the Walk In Deep Freezer are typed.
+- **Standard sizes stop at 14,000 Ltr** on those three walk-ins (16,000 / 18,000 / 20,000 removed; use Odd size).
+- **PQ set points** (Aurole scope, every machine): "Validation at how many set points" (starts at 1) and "PQ validation set point(s)", as given by the customer; both required and printed.
+- **Validation with compressor** (Single / Both) on every machine except Hot Air Oven, Vacuum Oven, Muffle Furnace and Bacteriological Incubator. Starts as Both on Walk In BOD and Walk In Deep Freezer (as in the Word files; they printed "one compressor" before), Single on the rest. The printed validation sentence follows these answers.
+- To apply: restart the backend, then Settings -> Work Order Formats -> **Update starting formats**. Saved jobs keep their version; admin-edited formats are skipped and need the change by hand. No migration.
+- Files: `au-marketing-api/app/work_order_format_seed.py`, `au-marketing-api/app/work_order_sizes.json`, `au-marketing-api/tests/test_work_order_format_seed.py`
 
 ### Rev 34 — 2026-12-27 (v1.6.1) — [Revision]
 Client changes to work order formats:

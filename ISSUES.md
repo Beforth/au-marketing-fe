@@ -32,6 +32,7 @@
 - [External Visiting Card Integration](#external-visiting-card-integration)
 - [HRMS Daily Service Reports](#hrms-daily-service-reports)
 - [Layout & Navigation](#layout--navigation)
+- [Work Order Formats](#work-order-formats)
 
 ---
 
@@ -458,3 +459,14 @@ Confirmed edge cases handled correctly:
 
 **Status:** fixed, not yet committed. Frontend only — no data involved.
 
+---
+
+## Work Order Formats
+
+### 2026-12-29 — RHS system asked twice; wrong compressor wording on two walk-ins
+- **Reported:** on the Walk In Humidity Chamber job form, "RHS system is double". The PQ section also had no choice of compressor or set point.
+- **Cause:** the format had both the Technology integration dropdown (Conventional / RHS) and a separate "RHS system" Yes / No, so a job could say RHS and No together. The validation sentence was fixed text ("one set point with one compressor"), although the Word files of the Walk In BOD and Walk In Deep Freezer say both compressors.
+- **Fix:** the Yes / No is removed; the compressor and set points are now answered in the PQ section and the sentence uses the answers (`au-marketing-api/app/work_order_format_seed.py`).
+- **Edge cases:** the form does not stop "Both compressors" when standby refrigeration is No. Formats edited by an admin are not updated by "Update starting formats".
+- **Old records:** saved jobs keep the format version they were filled with and print as before.
+- **Status:** fixed and committed on staging (2026-12-29).
