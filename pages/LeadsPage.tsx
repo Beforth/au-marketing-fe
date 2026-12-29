@@ -18,10 +18,11 @@ import { SegmentToggle } from '../components/ui/SegmentToggle';
 import { FilePicker } from '../components/ui/FilePicker';
 import { EmployeeFilter, filterChip } from '../components/ui/ListFilters';
 import { Popover, PopoverTrigger, PopoverContent } from '../components/ui/popover';
-import { Search, UserPlus, Filter, Edit, Trash2, Eye, X, LayoutGrid, Settings2, Plus, Trophy, XCircle, Calendar, User, ChevronLeft, ChevronRight, Upload, Hash, Phone, Mail, Building2, SlidersHorizontal, EllipsisVertical } from 'lucide-react';
+import { Search, UserPlus, Filter, Edit, Trash2, Eye, X, LayoutGrid, Settings2, Plus, Trophy, XCircle, Calendar, User, ChevronLeft, ChevronRight, Upload, Hash, Phone, Mail, Building2, SlidersHorizontal, EllipsisVertical, Ban } from 'lucide-react';
 import { useApp } from '../App';
 import { Tooltip } from '../UI/Tooltip';
 import { useAppSelector } from '../store/hooks';
+import { PdfPreviewModal } from '../components/ui/PdfPreviewModal';
 import { selectHasPermission } from '../store/slices/authSlice';
 import { periodRange } from '../lib/period-ranges';
 import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subDays } from 'date-fns';
@@ -47,6 +48,9 @@ const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
   lost: { bg: 'bg-rose-100/50', text: 'text-rose-700' },
 };
 const DEFAULT_STATUS_COLOR = { bg: 'bg-slate-100/50', text: 'text-slate-700' };
+
+/** Board-only column for revoked leads; not a real lead status, so nothing can be dropped on it. */
+const REVOKED_COLUMN: LeadStatusOption = { id: -1, code: '__revoked', label: 'Revoked', display_order: 9999, is_active: true, created_at: '' } as LeadStatusOption;
 
 /** Get initials from employee name (e.g. "John Doe" -> "JD"). */
 function getInitials(name: string): string {
@@ -137,6 +141,10 @@ export const LeadsPage: React.FC = () => {
   const [markLostCompetitor, setMarkLostCompetitor] = useState('');
   const [markLostPrice, setMarkLostPrice] = useState('');
   const [markLostSubmitting, setMarkLostSubmitting] = useState(false);
+  const [leadToRevoke, setLeadToRevoke] = useState<number | null>(null);
+  const [revokeReason, setRevokeReason] = useState('');
+  const [revokeSubmitting, setRevokeSubmitting] = useState(false);
+  const [previewFile, setPreviewFile] = useState<{ url: string; name: string } | null>(null);
   /** When user drags lead to another status: show enquiry popup to fill reason, then update status */
   const [statusChangePending, setStatusChangePending] = useState<{ leadId: number; currentStatusId: number | undefined; newStatusId: number } | null>(null);
   const [statusChangeForm, setStatusChangeForm] = useState({ title: '', description: '' });
@@ -380,7 +388,7 @@ export const LeadsPage: React.FC = () => {
     const map: Record<string, Lead[]> = {};
     leadStatuses.forEach((s) => { map[s.code] = []; });
     filteredLeads.forEach((lead) => {
-      const code = lead.status_option?.code ?? leadStatuses.find((s) => s.id === lead.status_id)?.code ?? lead.status ?? 'new';
+      const code = lead.revoked_at ? REVOKED_COLUMN.code : lead.status_option?.code ?? leadStatuses.find((s) => s.id === lead.status_id)?.code ?? lead.status ?? 'new';
       if (!map[code]) map[code] = [];
       map[code].push(lead);
     });
@@ -408,8 +416,8 @@ export const LeadsPage: React.FC = () => {
       const groupLabel = groupId === 'none' ? '— No group —' : leadStatusGroups.find((g) => g.id === groupId)?.label ?? `Group #${groupId}`;
       return { groupId, groupLabel, statuses };
     }).filter((block) => block.statuses.length > 0);
-    if (includeWonLost && wonLostStatuses.length > 0) {
-      mainBlocks.push({ groupId: 'closed' as const, groupLabel: 'Won / Lost', statuses: wonLostStatuses });
+    if (includeWonLost) {
+      mainBlocks.push({ groupId: 'closed' as const, groupLabel: 'Won / Lost', statuses: [...wonLostStatuses, REVOKED_COLUMN] });
     }
     return mainBlocks;
   }, [leadStatuses, leadStatusGroups, includeWonLost]);
@@ -437,7 +445,7 @@ export const LeadsPage: React.FC = () => {
       }
       const latest = files[files.length - 1];
       const url = await marketingAPI.getLeadActivityAttachmentUrl(lead.id, latest.activity_id, latest.id);
-      window.open(url, '_blank', 'noopener,noreferrer');
+      setPreviewFile({ url, name: latest.file_name || 'Attachment' });
     } catch (err: any) {
       showToast(err?.message || 'Failed to open attachment', 'error');
     } finally {
@@ -456,12 +464,33 @@ export const LeadsPage: React.FC = () => {
     }
   };
 
+  const closeRevokeModal = () => {
+    setLeadToRevoke(null);
+    setRevokeReason('');
+  };
+
+  const handleRevokeConfirm = async () => {
+    if (leadToRevoke == null || revokeReason.trim().length < 10) return;
+    setRevokeSubmitting(true);
+    try {
+      await marketingAPI.revokeLead(leadToRevoke, revokeReason.trim());
+      showToast('Lead revoked', 'success');
+      closeRevokeModal();
+      loadLeads();
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to revoke lead', 'error');
+    } finally {
+      setRevokeSubmitting(false);
+    }
+  };
+
   const breadcrumbs = [
     { label: 'Leads' },
   ];
 
   /** Sooner of the manually-scheduled follow-up and the server-computed auto follow-up (status-group interval). */
   const getEffectiveFollowUpDate = (lead: Lead): string | null => {
+    if (lead.revoked_at) return null;
     const manual = lead.next_follow_up_at;
     const auto = lead.auto_follow_up_at;
     if (manual && auto) return new Date(manual) <= new Date(auto) ? manual : auto;
@@ -637,6 +666,7 @@ export const LeadsPage: React.FC = () => {
   };
   /** True if lead is in Won (final) or Lost status – these leads are not draggable. */
   const isWonOrLostLead = (lead: Lead): boolean => {
+    if (lead.revoked_at) return true; // revoked leads are closed too
     const opt = lead.status_option;
     if (!opt) return false;
     return !!(opt.is_final || opt.is_lost);
@@ -725,6 +755,7 @@ export const LeadsPage: React.FC = () => {
     } catch {
       return;
     }
+    if (newStatusId === REVOKED_COLUMN.id) return; // revoking is only done with the button
     // Do not allow moving leads that are already Won or Lost
     const fromStatus = leadStatuses.find((s) => s.id === currentStatusId);
     if (fromStatus && ((fromStatus.is_final ?? false) || (fromStatus.is_lost ?? false))) {
@@ -1601,7 +1632,7 @@ export const LeadsPage: React.FC = () => {
                                   <span className="font-semibold text-sm uppercase tracking-wide">{status.label}</span>
                                   <span className="flex items-center gap-1">
                                     <span className="text-xs opacity-80">({columnLeads.length})</span>
-                                    {canCreate && (
+                                    {canCreate && status.id !== REVOKED_COLUMN.id && (
                                       <Tooltip content={`Add lead to ${status.label}`}>
                                         <button
                                           type="button"
@@ -1668,7 +1699,7 @@ export const LeadsPage: React.FC = () => {
                                         <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
                                           <Building2 size={11} className="text-slate-400 shrink-0" />
                                           <span className="truncate">
-                                            {lead.plant?.plant_name || lead.plant?.plant_code || <span className="italic text-slate-400">No plant</span>}
+                                            {lead.plant?.plant_name || lead.plant?.plant_code || lead.contact?.plant?.plant_name || <span className="italic text-slate-400">No plant</span>}
                                           </span>
                                         </div>
                                         {canViewOwner && (
@@ -1764,6 +1795,13 @@ export const LeadsPage: React.FC = () => {
                                         ) : (
                                           <div className="text-[11px] italic text-slate-400 mt-1.5">No value estimated</div>
                                         )}
+                                        {lead.revoked_at && (
+                                          <div className="text-[11px] mt-1.5 text-slate-600">
+                                            <span className="font-semibold">Revoked on {format(new Date(lead.revoked_at), 'dd MMM yyyy')}</span>
+                                            {lead.revoked_by_username && ` by ${lead.revoked_by_username}`}
+                                            <div className="line-clamp-2">{lead.revoked_reason}</div>
+                                          </div>
+                                        )}
                                         {(lead.status_option?.is_final || lead.status_option?.is_lost) && (
                                           <div className={`text-[11px] font-semibold mt-1.5 ${lead.status_option?.is_lost ? 'text-red-600' : 'text-emerald-700'}`}>
                                             {lead.status_option?.is_lost ? 'Lost on ' : 'Won on '}
@@ -1773,7 +1811,7 @@ export const LeadsPage: React.FC = () => {
                                           </div>
                                         )}
                                         <div className="flex items-center gap-1 mt-2 flex-wrap" onClick={(e) => e.stopPropagation()}>
-                                          {canEdit && wonStatusId && lead.status_id !== wonStatusId && !lead.status_option?.is_lost && (
+                                          {canEdit && !lead.revoked_at && wonStatusId && lead.status_id !== wonStatusId && !lead.status_option?.is_lost && (
                                             <Tooltip content="Mark as Won">
                                               <Button
                                                 variant="ghost"
@@ -1785,7 +1823,7 @@ export const LeadsPage: React.FC = () => {
                                               </Button>
                                             </Tooltip>
                                           )}
-                                          {canEdit && lostStatusId && lead.status_id !== lostStatusId && !lead.status_option?.is_final && (
+                                          {canEdit && !lead.revoked_at && lostStatusId && lead.status_id !== lostStatusId && !lead.status_option?.is_final && (
                                             <Tooltip content="Mark as Lost">
                                               <Button
                                                 variant="ghost"
@@ -1804,7 +1842,17 @@ export const LeadsPage: React.FC = () => {
                                               onClick={() => openDeleteConfirm(lead.id)}
                                               className="h-7 px-2 text-xs text-slate-500 hover:text-rose-700"
                                             >
-                                              Delete
+                                              <Trash2 size={12} className="mr-0.5" /> Delete
+                                            </Button>
+                                          )}
+                                          {lead.can_revoke && (
+                                            <Button
+                                              variant="ghost"
+                                              size="xs"
+                                              onClick={() => setLeadToRevoke(lead.id)}
+                                              className="h-7 px-2 text-xs text-slate-500 hover:text-rose-700"
+                                            >
+                                              <Ban size={12} className="mr-0.5" /> Revoke
                                             </Button>
                                           )}
                                         </div>
@@ -1835,6 +1883,41 @@ export const LeadsPage: React.FC = () => {
         cancelLabel="Cancel"
         variant="danger"
       />
+
+      <PdfPreviewModal
+        isOpen={previewFile != null}
+        onClose={() => {
+          if (previewFile) URL.revokeObjectURL(previewFile.url);
+          setPreviewFile(null);
+        }}
+        fileUrl={previewFile?.url || ''}
+        fileName={previewFile?.name || ''}
+      />
+
+      <Modal
+        isOpen={leadToRevoke != null}
+        onClose={closeRevokeModal}
+        title="Revoke lead"
+        footer={
+          <div className="flex justify-end gap-2 w-full">
+            <Button variant="outline" size="sm" onClick={closeRevokeModal} disabled={revokeSubmitting}>Cancel</Button>
+            <Button size="sm" variant="danger" onClick={handleRevokeConfirm} disabled={revokeReason.trim().length < 10 || revokeSubmitting}>
+              {revokeSubmitting ? 'Saving...' : 'Yes, revoke'}
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm text-slate-600 mb-4">Use this when the lead was cancelled by the client or by us. It will not count as won or lost, and this cannot be undone.</p>
+        <label htmlFor="revoke-reason" className="block text-sm font-medium text-slate-700 mb-1">Why are you revoking it? (min 10 characters)</label>
+        <textarea
+          id="revoke-reason"
+          className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm min-h-[110px] focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+          placeholder="e.g. Client cancelled the project."
+          value={revokeReason}
+          maxLength={2000}
+          onChange={(e) => setRevokeReason(e.target.value)}
+        />
+      </Modal>
 
       <Modal
         isOpen={leadToMarkLost != null}

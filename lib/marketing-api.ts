@@ -345,6 +345,12 @@ export interface Lead {
   last_activity_date?: string | null;
   /** When lead is in Lost status: reason from "Marked as Lost" activity (e.g. in Orders Lost tab). */
   lost_reason?: string | null;
+  /** Set when the lead was revoked (cancelled; neither won nor lost). */
+  revoked_at?: string | null;
+  revoked_reason?: string | null;
+  revoked_by_username?: string | null;
+  /** From the lead list: whether the current user may revoke this lead. */
+  can_revoke?: boolean;
 }
 
 /** Activity attachment: either a quotation (trackable) or a general attachment */
@@ -1503,6 +1509,10 @@ class MarketingAPIService {
   /** Update lead number series and assign next value (requires marketing.admin). */
   async updateLeadSeries(leadId: number, data: { series_code: string }): Promise<Lead> {
     return apiClient.patch<Lead>(`/api/leads/${leadId}/series`, data);
+  }
+
+  async revokeLead(id: number, reason: string): Promise<Lead> {
+    return apiClient.post<Lead>(`/api/leads/${id}/revoke`, { reason });
   }
 
   async deleteLead(id: number): Promise<void> {
@@ -3428,6 +3438,8 @@ export interface QuotationListItem {
   activity_title: string;
   activity_date: string | null;
   media_exists?: boolean;
+  /** The quotation's lead was revoked (cancelled). */
+  lead_revoked?: boolean;
 }
 
 export interface QuotationFilterOptions {

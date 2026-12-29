@@ -439,6 +439,17 @@ New module covering everything after the sale — maintenance contracts, service
 
 ## Leads Kanban
 
+### Rev 23 — 2026-12-28 (v1.5.9) — [Issue]
+- Changing only the first or last name left just that part as the contact's full name (seen on Leads and Orders boards). The server now keeps the unchanged part.
+- Lead cards said "No plant" when the plant was saved on the contact only; they now show the contact's plant.
+- Files: `au-marketing-api/app/routers/contacts.py`, `au-marketing-api/tests/test_contact_name.py`, `pages/LeadsPage.tsx`
+
+### Rev 22 — 2026-12-28 (v1.5.9) — [Revision] + [Issue]
+- New "Revoke" action on open lead cards: typed reason (10+ characters), logged on the lead and in the audit log, cannot be undone. Allowed for superuser (not staff alone), `marketing.admin`, the lead's domain head, or `marketing.revoke_lead`. Revoked leads leave the board, show in a "Revoked" column with Won/Lost on, and are not counted in dashboard, reports or follow-ups. The Quotations page still lists their quotes, tagged "Revoked".
+- [Issue] The eye icon (latest attachment) opened a new tab; it now opens in a popup.
+- Needs an Alembic migration (three new columns on `leads`) and the new HRMS permission.
+Files: `pages/LeadsPage.tsx`, `lib/marketing-api.ts`, `au-marketing-api/app/revoked.py`, `models.py`, `schemas.py`, `routers/leads.py`, `routers/dashboard.py`, `routers/reports.py`, `routers/leads_by_region.py`, `routers/tasks.py`, `routers/events.py`, `routers/orders.py`, `scheduler.py`, `routers/quotations.py`, `pages/EnquiryQuotationsPage.tsx`, `tests/test_revoked_leads.py`
+
 ### Rev 21 — 2026-12-11 (v1.5.8) — [Revision]
 - Reassigning a lead (Assigned To on the lead form) now also moves all orders made from that lead to the new person (`leads.py`). Nothing else about the lead form changed.
 Files: `au-marketing-api/app/routers/leads.py`
