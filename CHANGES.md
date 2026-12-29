@@ -22,9 +22,9 @@ This file complements, and does **not** replace, the `CHANGELOG.md` conventions 
 ## Feature index
 
 - [List Pages — Back-Navigation Memory](#list-pages--back-navigation-memory) — rev 1.4.8
-- [Leads Kanban](#leads-kanban) — rev 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.7, 1.2.10, 1.4.1, 1.4.2
+- [Leads Kanban](#leads-kanban) — rev 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.7, 1.2.10, 1.4.1, 1.4.2, 1.6.3
 - [Quotations & Quote Numbers](#quotations--quote-numbers) — rev 1.5.1 (3 times), 1.2.3, 1.2.5, 1.2.6, 1.2.8, 1.4.2
-- [Orders (Inquiry Log)](#orders-inquiry-log) — rev 1.2.2, 1.2.3, 1.2.7, 1.4.6, 1.4.7, 1.5.9, 1.6.0, 1.6.1, 1.6.2
+- [Orders (Inquiry Log)](#orders-inquiry-log) — rev 1.2.2, 1.2.3, 1.2.7, 1.4.6, 1.4.7, 1.5.9, 1.6.0, 1.6.1, 1.6.2, 1.6.3
 - [Database — Contacts & Customers Scoping](#database--contacts--customers-scoping) — rev 1.5.1, 1.2.7
 - [Dashboard, Reports & Performance Leaderboard](#dashboard-reports--performance-leaderboard) — rev 1.4.9, 1.4.8, 1.2.0, 1.2.1, 1.2.5, 1.2.9, 1.4.2, 1.4.3, 1.4.5
 - [Who's Online / Presence](#whos-online--presence) — rev 1.4.9, 1.2.0, 1.2.1
@@ -33,15 +33,15 @@ This file complements, and does **not** replace, the `CHANGELOG.md` conventions 
 - [DSR (Daily Status Reports)](#dsr-daily-status-reports) — rev 1.2.7
 - [Audit Log](#audit-log) — rev 1.5.1 (4 times), 1.2.7, 1.4.2
 - [Global Search](#global-search) — rev 1.4.2
-- [Global UI, Formatting & Bug Fixes](#global-ui-formatting--bug-fixes) — rev 1.4.9, 1.2.2, 1.2.3, 1.2.5, 1.2.10, 1.4.3, 1.4.5
+- [Global UI, Formatting & Bug Fixes](#global-ui-formatting--bug-fixes) — rev 1.4.9, 1.2.2, 1.2.3, 1.2.5, 1.2.10, 1.4.3, 1.4.5, 1.6.3
 - [Tooling & Scripts](#tooling--scripts) — rev 1.2.1, 1.2.6, 1.4.8, 1.4.9, 1.4.2, 1.4.5
 - [Design System Documentation](#design-system-documentation) — rev 1.2.6
 - [External Visiting Card Integration](#external-visiting-card-integration) — rev 1.3.0, 1.4.10
-- [Events & Exhibitions](#events--exhibitions) — rev 1.3.0, 1.5.3
+- [Events & Exhibitions](#events--exhibitions) — rev 1.3.0, 1.5.3, 1.6.3
 - [API Reference Documentation](#api-reference-documentation) — rev 1.3.0
 - [Intranet SSO](#intranet-sso) — rev 1.3.1
 - [HRMS Daily Service Reports & Expenses](#hrms-daily-service-reports--expenses) — rev 1.4.2, 1.4.5, 1.4.7
-- [Numbering Series](#numbering-series) — rev 1.4.7
+- [Numbering Series](#numbering-series) — rev 1.4.7, 1.6.3
 - [Dashboard Star Performer](#dashboard-star-performer) — rev 1.4.7
 - [User Guide & Rules Handbook (PDFs)](#user-guide--rules-handbook-pdfs) — rev 1.4.7
 - [Service Module](#service-module) — rev 1.4.0, 1.4.1, 1.4.2, 1.4.3, 1.4.4, 1.4.5, 1.4.6, 1.4.7, 1.4.11, 1.4.12, 1.4.13, 1.4.14, 1.4.15
@@ -216,6 +216,10 @@ Files: `pages/SettingsPage.tsx`
 ---
 
 ## Numbering Series
+
+### Rev 2 — 2026-12-29 (v1.6.3) — [Issue]
+- **Numbers follow India time.** The day, month and financial year in a number, and the reset to 001, now change at midnight in India instead of 5:30 am (the code used UTC).
+- Files: `au-marketing-api/app/routers/series.py`, `au-marketing-api/tests/test_series_india_time.py`
 
 ### Rev 1 — 2026-10-16 (v1.4.7) — [Revision]
 - "Used for" now also offers **Work Order** and **Job Number**. The Pattern builder has a new **Financial Year** button (`{FY}`, Apr–Mar, e.g. `2026-27`, worked out from the date at generation time), and "Reset counter" has a new **Every financial year (Apr–Mar)** option. No migration (both columns are plain text).
@@ -439,6 +443,11 @@ New module covering everything after the sale — maintenance contracts, service
 
 ## Leads Kanban
 
+### Rev 24 — 2026-12-29 (v1.6.3) — [Revision]
+- **Move to Orders** button beside Delete on won lead cards (needs the create-lead permission, like creating an order). It opens the New Order page for that lead, and is hidden once the lead has an order. Marking a lead Won still opens that page by itself.
+- The lead list now returns `has_order`.
+- Files: `pages/LeadsPage.tsx`, `lib/marketing-api.ts`, `au-marketing-api/app/routers/leads.py`, `au-marketing-api/app/schemas.py`
+
 ### Rev 23 — 2026-12-28 (v1.5.9) — [Issue]
 - Changing only the first or last name left just that part as the contact's full name (seen on Leads and Orders boards). The server now keeps the unchanged part.
 - Lead cards said "No plant" when the plant was saved on the contact only; they now show the contact's plant.
@@ -642,7 +651,26 @@ Files: `pages/LeadFormPage.tsx`
 
 ## Orders (Inquiry Log)
 
-### Rev 35 — 2026-12-29 (v1.6.2) — [Revision] [Issue]
+### Rev 39 — 2026-12-29 (v1.6.3) — [Revision]
+- **Created by and Approved by on the work order print:** in two large boxes on the first page and on every job. Approved by shows the approver's name once the work order is fully approved, "Not yet approved" before that, and "Approved automatically" when Settings skips the approval. An older job revision printed from the history always says "Not yet approved", because the approval covers only the latest one.
+- Files: `lib/job-spec-print.ts`, `components/orders/OrderSetupCard.tsx`, `pages/OrderJobPage.tsx`, `lib/marketing-api.ts`, `au-marketing-api/app/routers/order_setup.py`
+
+### Rev 38 — 2026-12-29 (v1.6.3) — [Issue]
+- **Order setup stuck on "Loading…":** when the server returned an error, the card kept saying "Loading…". It now says it could not load and offers **Try again**.
+- **Skeleton loaders** replace the "Loading…" text on the order page, the Order setup card, the job page and its history.
+- Files: `components/orders/OrderSetupCard.tsx`, `pages/OrderFormPage.tsx`, `pages/OrderJobPage.tsx`
+
+### Rev 37 — 2026-12-29 (v1.6.3) — [Revision]
+- **Print work order (AP):** one button on an AP work order prints a first page (logo, work order number, dates, jobs, then options and packaging) followed by every job. It works once all jobs and the options and packaging are saved. APEQ has no button yet: it has no job formats and the print carries AP's name and logo.
+- **Job print follows the form:** sections print in the same order as the job page, instead of the page layout stored with the format. This also applies to printing one job and to "Print a blank copy" in Settings. The revision is no longer printed, and options and packaging print only on the first page.
+- Files: `lib/job-spec-print.ts`, `lib/job-spec.ts`, `components/orders/OrderSetupCard.tsx`, `pages/OrderJobPage.tsx`, `components/settings/WorkOrderFormatsSettings.tsx`
+
+### Rev 36 — 2026-12-29 (v1.6.3) — [Revision]
+- **Simpler New Order page:** one card with the won lead, the order value, Cancel and Create Order. The three numbered steps, the side summary and the order number step are removed. An order still gets a number by itself if a default order series is set (`ORDER_SERIES_CODE`); otherwise it shows as `#id`. The page shows that next number beside the buttons (a preview: if someone else creates an order first, the real one is the next after it). A series can no longer be picked by hand here.
+- The warnings stay when the value differs from the lead's won value, or the lead has no value.
+- Files: `pages/OrderFormPage.tsx`, `au-marketing-api/app/routers/orders.py`
+
+### Rev 35 — 2026-12-29 (v1.6.3) — [Revision] [Issue]
 Client changes to the starting work order formats:
 - **[Issue] RHS system was asked twice** on the Walk In Humidity Chamber: the separate "RHS system" Yes / No is removed from the form and the print. Technology integration (Conventional / RHS) stays.
 - **Rack quantity fills from the standard size** (locked, like trays) on Walk In Humidity, Cold and BOD: 2, 2, 4, 4, 6, 8, 10 for 2,000 to 14,000 Ltr. Odd size and the Walk In Deep Freezer are typed.
@@ -1412,6 +1440,10 @@ Files: `pages/ReportsPage.tsx`, `lib/marketing-api.ts`, `components/ui/ChartsSec
 
 ## Global UI, Formatting & Bug Fixes
 
+### Rev 16 — 2026-12-29 (v1.6.3) — [Issue]
+- **Square white corners on list cards:** on some lists (e.g. Events) the table covered the card's rounded corners. The shared card now clips content that touches its edges, so every list has clean corners and sticky table heads still work.
+- Files: `components/ui/Card.tsx`
+
 ### Rev 15 — 2026-12-11 (v1.5.8) — [Revision]
 - **Settings page restyled with befui (no behaviour changes).** Title is now "Settings" with a one-line description per tab (was "Profile / Profile settings"); tabs are a befui segmented control with icons; Profile shows name, role, email and a green Active badge, integrations as clean rows with befui buttons; Visibility uses a befui select with calendar icon, befui Add/Save buttons, soft badges for roles/quarters, accent-coloured checkboxes. Also defined the missing `.no-scrollbar` class so tab strips no longer show a grey scroll bar in narrow windows.
 - Files: `pages/SettingsPage.tsx`, `index.css`
@@ -1590,6 +1622,13 @@ Moved the app from Tailwind 3 (loaded from a CDN link, no build) to Tailwind 4 (
 ---
 
 ## Events & Exhibitions
+
+### Rev 32 — 2026-12-29 (v1.6.3) — [Revision]
+- **Detailed budget Excel:** one event now shows a small summary (total, event days, people travelling, budget per day), a group and a description for every cost item, and a "Budget by group" table. The budget PDF shows the same.
+- **Many events:** the first tab stays the combined list, with a new "Budget by cost item" table; then every event that has a budget plan gets its own detailed tab.
+- **Graphs in the budget Excel:** one event shows a pie by group and bars by cost item beside the table; many events get a **Graphs** tab (by event, by cost item, by quarter). They are pictures, so they do not change if someone edits the numbers in Excel.
+- **Look:** one font (Calibri), navy title band, light striped rows, taller rows, light blue total row. The event cost report Excel gets the same look.
+- Files: `lib/event-costs.ts`, `src/test/event-costs.test.ts`
 
 ### Rev 31 — 2026-12-02 (v1.5.5) — [Revision]
 - **Saved budget is locked.** The first save of an event's Budget Plan (any amount above 0) is open to anyone with `edit_events`. After that only a super user or a `marketing.admin` holder can change it; the server returns 403 for anyone else. On the Budget Plan page everyone else sees the amounts they typed, greyed out, with no Save button and the note "Budget is locked. Ask an admin to change it." The Total box still needs `view_event_amounts`. An empty budget stays open. Events that already had a budget are locked from now on.

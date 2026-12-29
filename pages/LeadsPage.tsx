@@ -18,7 +18,7 @@ import { SegmentToggle } from '../components/ui/SegmentToggle';
 import { FilePicker } from '../components/ui/FilePicker';
 import { EmployeeFilter, filterChip } from '../components/ui/ListFilters';
 import { Popover, PopoverTrigger, PopoverContent } from '../components/ui/popover';
-import { Search, UserPlus, Filter, Edit, Trash2, Eye, X, LayoutGrid, Settings2, Plus, Trophy, XCircle, Calendar, User, ChevronLeft, ChevronRight, Upload, Hash, Phone, Mail, Building2, SlidersHorizontal, EllipsisVertical, Ban } from 'lucide-react';
+import { Search, UserPlus, Filter, Edit, Trash2, Eye, X, LayoutGrid, Settings2, Plus, Trophy, XCircle, Calendar, User, ChevronLeft, ChevronRight, Upload, Hash, Phone, Mail, Building2, SlidersHorizontal, EllipsisVertical, Ban, Package } from 'lucide-react';
 import { useApp } from '../App';
 import { Tooltip } from '../UI/Tooltip';
 import { useAppSelector } from '../store/hooks';
@@ -1834,6 +1834,16 @@ export const LeadsPage: React.FC = () => {
                                                 <XCircle size={12} className="mr-0.5" /> Lost
                                               </Button>
                                             </Tooltip>
+                                          )}
+                                          {canCreate && !lead.revoked_at && lead.status_option?.is_final && !lead.status_option?.is_lost && !lead.has_order && (
+                                            <Button
+                                              variant="ghost"
+                                              size="xs"
+                                              onClick={() => navigate(`/orders/new?lead_id=${lead.id}`)}
+                                              className="h-7 px-2 text-xs text-blue-600 hover:text-blue-700"
+                                            >
+                                              <Package size={12} className="mr-0.5" /> Move to Orders
+                                            </Button>
                                           )}
                                           {canDelete && (
                                             <Button

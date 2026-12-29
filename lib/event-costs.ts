@@ -26,6 +26,11 @@ export function plannedCategories(type: EventType, p: BudgetPlan): { label: stri
   ];
 }
 
+/** Which part of the event a cost item belongs to (budget Excel and PDF). */
+const costGroup = (label: string) =>
+  ['Travel', 'Local Travel', 'Machine Transportation', 'Hotel & Accommodation'].includes(label) ? 'Travel and stay'
+    : / Booking$| Design$/.test(label) ? 'Venue and stall' : 'Event expenses';
+
 export const planTotal = (type: EventType, p: BudgetPlan) => plannedCategories(type, p).reduce((s, c) => s + c.amount, 0);
 
 /** Entries saved before ids existed get their position, which is what their proofs and invoices point to. */
@@ -129,12 +134,14 @@ export interface ReportDoc {
   // used by the event cost report:
   summary?: [string, Cell][]; // key figures above the main table
   graphs?: Graph[]; // wide graphs, PDF and Excel
+  excelGraphs?: Graph[]; // Excel only: beside a narrow table, on a Graphs tab for a wide one
+  eventSheets?: ReportDoc[]; // Excel: one more tab per event, after the main one
   sheets?: boolean; // Excel: Summary, Graphs and Details tabs, landscape
   audit?: { report: 'combined' | 'plan' | 'report'; event_ids: number[] }; // recorded when exported
 }
 
 /** Horizontal bars: one per series for each row. */
-export interface Graph { title: string; series: string[]; kind?: 'bullet' | 'pie' | 'split'; rows: { label: string; values: number[]; texts: string[] }[] }
+export interface Graph { width?: number; title: string; series: string[]; kind?: 'bullet' | 'pie' | 'split'; rows: { label: string; values: number[]; texts: string[] }[] }
 
 export const cellValue = (c: Cell) => (c && typeof c === 'object' && !(c instanceof Date) ? c.result : c);
 
@@ -159,6 +166,17 @@ const eventMeta = (ev: ExhibitionEvent): [string, string][] => [
   ['Prepared on', today()],
 ];
 
+/** Amounts as a graph, biggest first; null when there is nothing to compare. */
+function amountGraph(title: string, kind: 'pie' | undefined, items: { label: string; amount: number }[], width?: number): Graph[] {
+  const list = items.filter((c) => c.amount > 0).sort((a, b) => b.amount - a.amount);
+  const total = sum(list.map((c) => c.amount));
+  if (list.length < 2) return [];
+  return [{ title, kind, width, series: ['Amount'], rows: list.map((c) => ({
+    label: c.label.length > 24 && kind !== 'pie' ? `${c.label.slice(0, 22)}…` : c.label, // the label column is narrow
+    values: [c.amount], texts: [`${rupees(c.amount)}  (${Math.round((c.amount / total) * 100)}%)`],
+  })) }];
+}
+
 /** A chart is only worth showing when there are at least two amounts to compare. Biggest first. */
 function costChart(title: string, items: { label: string; amount: number }[]): ReportDoc['chart'] {
   const bars = items.filter((i) => i.amount > 0).sort((a, b) => b.amount - a.amount);
@@ -168,24 +186,59 @@ function costChart(title: string, items: { label: string; amount: number }[]): R
 export function budgetPlanDoc(ev: ExhibitionEvent, plan: BudgetPlan): ReportDoc {
   const details: Record<string, string> = {
     'Space Booking': plan.space_area && plan.space_rate ? `${plan.space_area} sq m × ${rupees(plan.space_rate)}` : '',
-    'Travel & Hotel': plan.people ? `${plan.people} ${plan.people === 1 ? 'person' : 'people'}` : '',
+    'Stall Design': 'Design and build',
+    'Banner Design': 'Design and printing',
+    'Table Booking': 'All tables',
+    'Venue Booking': 'Venue and setup',
+    Travel: plan.people ? `${plan.people} ${plan.people === 1 ? 'person' : 'people'}` : '',
+    'Local Travel': 'Cabs and transport',
+    'Machine Transportation': 'Moving machines to the venue',
+    [LECTURER_LABEL]: 'Fees and honorarium',
+    'Hotel & Accommodation': 'Rooms and stay',
+    Gifting: 'Giveaways and gifts',
+    Food: 'Meals and refreshments',
+    [suppliesLabel(ev.type)]: 'Items needed at the event',
+    'Other Expense': 'Anything else',
   };
   const items = plannedCategories(ev.type, plan);
   const total = planTotal(ev.type, plan);
+  const groups = Array.from(new Set(items.map((c) => costGroup(c.label))));
+  const days = Math.round((excelDate(ev.end_date).getTime() - excelDate(ev.start_date).getTime()) / 86400000) + 1;
+  const share = (amount: number) => (total ? amount / total : 0);
+  const groupTotals = groups.map((g) => ({ label: g, amount: sum(items.filter((c) => costGroup(c.label) === g).map((c) => c.amount)) }));
   return {
     title: 'Budget Plan',
     audit: { report: 'plan', event_ids: [ev.id] },
     fileName: fileBase(ev, 'budget_plan'),
     meta: eventMeta(ev),
     tables: [{
-      columns: ['No.', 'Item', 'Details', 'Amount', 'Share'],
-      money: [3],
-      percent: [4],
-      rows: items.map((c, i) => [i + 1, c.label, details[c.label] || '—', c.amount,
-        { formula: 'IF(D{total0}=0,0,D{r}/D{total0})', result: total ? c.amount / total : 0 }]),
-      total: ['', 'Total', '', colSum(3, total), colSum(4, total ? 1 : 0)],
+      columns: ['No.', 'Group', 'Item', 'Details', 'Amount', 'Share'],
+      money: [4],
+      percent: [5],
+      rows: items.map((c, i) => [i + 1, costGroup(c.label), c.label, details[c.label] || '—', c.amount,
+        { formula: 'IF(E{total0}=0,0,E{r}/E{total0})', result: share(c.amount) }]),
+      total: ['', 'Total', '', '', colSum(4, total), colSum(5, total ? 1 : 0)],
+    }, {
+      title: 'Budget by group',
+      columns: ['Group', 'Amount', 'Share'],
+      money: [1],
+      percent: [2],
+      at: 1,
+      rows: groupTotals.map(({ label, amount }) => [label, { formula: 'SUMIF($B${first0}:$B${last0},B{r},$E${first0}:$E${last0})', result: amount },
+        { formula: 'IF(E{total0}=0,0,C{r}/E{total0})', result: share(amount) }]),
+      total: ['Total', colSum(2, total), colSum(3, total ? 1 : 0)],
     }],
+    summary: [
+      ['Total budget', { formula: 'E{total0}', result: total }],
+      ['Event days', String(days)],
+      ...(plan.people ? [['People travelling', String(plan.people)] as [string, Cell]] : []),
+      ['Budget per day', { formula: `ROUND(E{total0}/${days},0)`, result: Math.round(total / days) }],
+    ],
     notes: [],
+    excelGraphs: [
+      ...amountGraph('Share of budget by group', 'pie', groupTotals, 640),
+      ...amountGraph('Budget by cost item', undefined, items, 640),
+    ],
     chart: costChart('Where the money goes', items),
   };
 }
@@ -271,7 +324,27 @@ export function yearlyBudgetDoc(events: ExhibitionEvent[], type: EventType = 'ex
         }]),
         total: ['Total', colSum(3, total)],
       },
+      {
+        title: 'Budget by cost item',
+        columns: ['Cost item', 'Budget', 'Share'],
+        money: [1],
+        percent: [2],
+        at: 2,
+        excelOnly: true, // the PDF shows this as a chart
+        rows: [
+          ...itemLabels.map((label, i): [string, string, number] => [label, `${letter(firstItem + i)}{total0}`, itemTotals[i]]),
+          ...(unsplit.length ? [['No breakdown', `${letter(totalCol)}{total0}-SUM(${letter(firstItem)}{total0}:${letter(totalCol - 1)}{total0})`, sum(unsplit.map(eventBudget))] as [string, string, number]] : []),
+        ].map(([label, formula, amount]) => [label, { formula, result: amount },
+          { formula: `IF(${letter(totalCol)}{total0}=0,0,D{r}/${letter(totalCol)}{total0})`, result: total ? amount / total : 0 }]),
+        total: ['Total', colSum(3, total), colSum(4, total ? 1 : 0)],
+      },
     ],
+    excelGraphs: [
+      ...amountGraph(`Budget by ${typeName.toLowerCase()}`, undefined, list.map((e) => ({ label: e.name, amount: eventBudget(e) }))),
+      ...amountGraph('Budget by cost item', undefined, itemLabels.map((label, i) => ({ label, amount: itemTotals[i] }))),
+      ...amountGraph('Share of budget by quarter', 'pie', Object.keys(headings).map((k) => ({ label: headings[k], amount: sum(list.filter((_, i) => keys[i] === k).map(eventBudget)) }))),
+    ],
+    eventSheets: list.filter(hasBudgetPlan).map((e) => budgetPlanDoc(e, e.budget_plan!)),
     notes,
     chart: costChart('Budget by cost item', [
       ...itemLabels.map((label, i) => ({ label, amount: itemTotals[i] })),
@@ -442,7 +515,7 @@ export function eventReportDoc(ev: ExhibitionEvent, employeeName: (id: number) =
 
 /** One wide graph as SVG. Spent is solid navy and Budget light grey, so they differ in black and white too. */
 function barsSvg(g: Graph): { svg: string; width: number; height: number } {
-  const width = 1000, labelW = 170, textW = 230, barH = g.series.length > 1 ? 17 : 22, gap = 14, top = 64;
+  const width = g.width ?? 1000, labelW = 170, textW = g.width ? 150 : 230, barH = g.series.length > 1 ? 17 : 22, gap = 14, top = 64;
   const rowH = g.series.length * (barH + 3) + gap;
   const height = top + g.rows.length * rowH + 4;
   const max = Math.max(1, ...g.rows.flatMap((r) => r.values));
@@ -487,7 +560,7 @@ function bulletSvg(g: Graph) {
 
 /** Pie with a legend that carries the amount and share, so it reads in black and white. */
 function pieSvg(g: Graph) {
-  const width = 1000, cx = 170, cy = 150, r = 105, height = Math.max(2 * cy - 20, 70 + g.rows.length * 28 + 10);
+  const width = g.width ?? 1000, cx = 170, cy = 150, r = 105, height = Math.max(2 * cy - 20, 70 + g.rows.length * 28 + 10);
   const total = sum(g.rows.map((x) => x.values[0])) || 1;
   let angle = -Math.PI / 2;
   const slices = g.rows.map((x, i) => {
@@ -496,7 +569,7 @@ function pieSvg(g: Graph) {
     const d = frac >= 0.9999 ? '' : `M${cx} ${cy} L${pt(angle)} A${r} ${r} 0 ${frac > 0.5 ? 1 : 0} 1 ${pt(end)} Z`;
     angle = end;
     return (d ? `<path d="${d}" fill="${fill}" stroke="#fff" stroke-width="2"/>` : `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>`)
-      + swatch(400, 70 + i * 28, fill, `${x.label}   ${x.texts[0]}`);
+      + swatch(g.width ? 330 : 400, 70 + i * 28, fill, `${x.label}   ${x.texts[0]}`);
   }).join('');
   return { width, height, svg: frame(g.title, width, height, slices) };
 }
@@ -531,12 +604,13 @@ async function svgToPng(g: { svg: string; width: number; height: number }): Prom
 const NAVY = 'FF1F3864';
 
 /** Print-ready sheets with real numbers and live formulas. exceljs is loaded only on download. */
-export async function buildWorkbook(doc: ReportDoc, picture: typeof svgToPng = svgToPng) {
+export async function buildWorkbook(doc: ReportDoc, picture: typeof svgToPng = svgToPng, into?: { wb: any; tab: string }) {
   const mod: any = await import('exceljs');
-  const wb = new (mod.default || mod).Workbook();
+  const wb = into?.wb ?? new (mod.default || mod).Workbook();
   const main = doc.tables[0];
   const wide = main.columns.length > 7;
-  const landscape = !!doc.sheets || main.columns.length > 5;
+  const beside = !wide && !doc.sheets && doc.excelGraphs?.length ? doc.excelGraphs : null; // graphs next to the table
+  const landscape = !!doc.sheets || wide || !!beside;
   const thin = { style: 'thin', color: { argb: 'FFBFBFBF' } };
   const lakh = '[>=10000000]##\\,##\\,##\\,##0;[>=100000]##\\,##\\,##0;##,##0';
   let mainRows = { first: 0, last: 0, total: 0 };
@@ -571,15 +645,23 @@ export async function buildWorkbook(doc: ReportDoc, picture: typeof svgToPng = s
     ws.columns = Array.from(longest, (n) => ({ width: Math.min(doc.sheets ? 48 : 34, Math.max(doc.sheets ? 14 : 6, (n || 0) + 3)) }));
   };
 
-  const heading = (ws: any, text: string) => {
+  // white title on a navy band, as wide as the content
+  const heading = (ws: any, text: string, columns: number) => {
     const row = ws.addRow([text]);
-    row.font = { bold: true, size: 16, color: { argb: NAVY } };
-    row.height = 24;
+    for (let i = 1; i <= columns; i++) {
+      const cell = row.getCell(i);
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
+      cell.font = { bold: true, size: 16, color: { argb: 'FFFFFFFF' } };
+      cell.alignment = { vertical: 'middle' };
+    }
+    row.height = 32;
   };
 
-  const ws = newSheet(doc.sheets ? 'Summary' : 'Budget');
+  const ws = newSheet(into?.tab ?? (doc.sheets ? 'Summary' : 'Budget'));
   sizeColumns(ws, doc.sheets ? [main] : doc.tables);
-  heading(ws, doc.title);
+  const GRAPH_COLS = 7; // of 13 characters, about 670px: room for a 640px graph
+  if (beside) for (let i = 1; i <= GRAPH_COLS; i++) ws.getColumn(main.columns.length + 1 + i).width = 13;
+  heading(ws, doc.title, main.columns.length + (beside ? 1 + GRAPH_COLS : 0));
   doc.meta.forEach(([label, value]) => { ws.addRow([`${label}: ${value}`]).font = { size: 10 }; });
   ws.addRow(['All amounts in ₹']).font = { size: 10, italic: true };
 
@@ -612,11 +694,12 @@ export async function buildWorkbook(doc: ReportDoc, picture: typeof svgToPng = s
         const numeric = table.money.includes(i) || table.percent?.includes(i) || (i > 0 && typeof c === 'number');
         cell.border = { top: thin, bottom: thin, left: thin, right: thin };
         cell.alignment = { vertical: 'middle', wrapText: true, horizontal: kind === 'head' ? 'center' : numeric ? 'right' : i === 0 && !offset && (table.columns[0] === 'No.') ? 'center' : 'left' };
-        cell.font = { size: 10, bold: kind !== 'body', color: { argb: kind === 'head' ? 'FFFFFFFF' : 'FF000000' } };
+        cell.font = { size: 11, bold: kind !== 'body', color: { argb: kind === 'head' ? 'FFFFFFFF' : 'FF000000' } };
+        if (kind === 'body' && (rowNumber - first) % 2) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF3F6FA' } };
         if (kind === 'head') cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } };
         if (kind === 'total') {
-          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEDEDED' } };
-          cell.border = { top: { style: 'medium' }, bottom: { style: 'medium' }, left: thin, right: thin };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCE6F1' } };
+          cell.border = { top: { style: 'medium', color: { argb: NAVY } }, bottom: { style: 'medium', color: { argb: NAVY } }, left: thin, right: thin };
         }
         if (kind !== 'head') {
           if (table.money.includes(i)) cell.numFmt = lakh;
@@ -630,8 +713,9 @@ export async function buildWorkbook(doc: ReportDoc, picture: typeof svgToPng = s
     table.rows.forEach((r, i) => write(first + i, r, 'body'));
     if (table.total) write(last + 1, table.total, 'total');
 
+    for (let n = headerRow; n <= last + (table.total ? 1 : 0); n++) ws.getRow(n).height = 20;
     if (index === 0) {
-      ws.getRow(headerRow).height = 30;
+      ws.getRow(headerRow).height = 34;
       ws.views = [{ state: 'frozen', ySplit: headerRow, xSplit: wide ? 3 : 0, showGridLines: false }];
       ws.pageSetup.printTitlesRow = `${headerRow}:${headerRow}`;
       if (wide) ws.autoFilter = { from: { row: headerRow, column: 1 }, to: { row: last, column: table.columns.length } };
@@ -664,18 +748,27 @@ export async function buildWorkbook(doc: ReportDoc, picture: typeof svgToPng = s
   const side = wide || (!!doc.sheets && main.columns.length >= 7); // too few columns: stack them
   ws.getCell(side ? sign : sign + 2, wide ? 10 : side ? main.columns.length - 2 : 2).value = 'Approved by: ______________________';
 
-  if (doc.graphs?.length) {
+  const place = async (sheet: any, g: Graph, col: number, row: number) => {
+    const drawn = graphSvg(g);
+    sheet.addImage(wb.addImage({ base64: await picture(drawn), extension: 'png' }), { tl: { col, row }, ext: { width: drawn.width, height: drawn.height } });
+    return drawn.height;
+  };
+  if (beside) {
+    ws.pageSetup.fitToHeight = 1; // table and graphs together on one page
+    // rows from the summary down are about 27px each
+    let row = summaryRow - 1;
+    for (const g of beside) row += Math.ceil((await place(ws, g, main.columns.length + 1, row)) / 25) + 1;
+  }
+
+  const tabGraphs = doc.graphs ?? (beside ? undefined : doc.excelGraphs);
+  if (tabGraphs?.length) {
     const gs = newSheet('Graphs');
     gs.pageSetup.fitToHeight = 1; // both graphs on one page
     gs.columns = Array.from({ length: 16 }, () => ({ width: 9.15 })); // about 1000px
-    heading(gs, `${doc.title}: ${doc.meta[0][1]}`);
+    heading(gs, doc.graphs ? `${doc.title}: ${doc.meta[0][1]}` : doc.title, 16);
     gs.mergeCells('A1:P1');
     let row = 2;
-    for (const g of doc.graphs) {
-      const drawn = graphSvg(g);
-      gs.addImage(wb.addImage({ base64: await picture(drawn), extension: 'png' }), { tl: { col: 0, row }, ext: { width: drawn.width, height: drawn.height } });
-      row += Math.ceil(drawn.height / 20) + 2;
-    }
+    for (const g of tabGraphs) row += Math.ceil((await place(gs, g, 0, row)) / 20) + 2;
     for (let r = 2; r <= row; r++) gs.getRow(r).height = 15; // 20px, and keeps the pictures inside the printed area
     gs.pageSetup.printArea = `A1:P${row}`;
   }
@@ -683,9 +776,14 @@ export async function buildWorkbook(doc: ReportDoc, picture: typeof svgToPng = s
   if (doc.sheets && doc.tables.length > 1) {
     const ds = newSheet('Details');
     sizeColumns(ds, doc.tables.slice(1));
-    heading(ds, `Details: ${doc.meta[0][1]}`);
+    heading(ds, `Details: ${doc.meta[0][1]}`, Math.max(...doc.tables.slice(1).map((t) => t.columns.length)));
     doc.tables.slice(1).forEach((table, i) => writeTable(ds, table, i + 1));
   }
+  // Excel tab names: at most 31 characters, none of []:*?/\\ ; the number keeps them unique
+  for (const [i, d] of (doc.eventSheets ?? []).entries()) {
+    await buildWorkbook(d, picture, { wb, tab: `${i + 1}. ${d.meta[0][1].replace(/[[\]:*?/\\]/g, ' ')}`.slice(0, 31).replace(/['\s]+$/, '') });
+  }
+  if (!into) wb.eachSheet((sheet: any) => sheet.eachRow((row: any) => row.eachCell((c: any) => { c.font = { ...c.font, name: 'Calibri' }; })));
   return wb;
 }
 

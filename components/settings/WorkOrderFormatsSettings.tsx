@@ -47,7 +47,6 @@ const EMPTY_DEF: WoFormatDefinition = {
 };
 
 const PAGE_SIZES = [25, 50];
-const COMPANY_NAME: Record<string, string> = { ap: 'Aureole Pharmatech', apeq: 'Aureole Process Equipment' };
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').replace(/^(\d)/, 'f_$1').slice(0, 30) || 'field';
 const isAutoKey = (k: string) => /^field_\d+$/.test(k);
@@ -283,7 +282,7 @@ const Editor: React.FC<{ draft: Draft; equipment: string[]; saving: boolean; onC
 
       <div className="flex flex-wrap items-center gap-3">
         <p className="text-sm text-slate-500">Click a value on the page to change it. Add or remove lines below the page.</p>
-        <Button variant="outline" size="sm" className="ml-auto" onClick={() => { try { printJobWorkOrder({ companyName: COMPANY_NAME[draft.company], customer: '', woNumber: '', jobNumber: draft.name, equipment: draft.equipment, date: '', equipmentNo: '', deliveryDate: '' }, def, {}); } catch (e: any) { /* pop-up blocked */ } }}><Eye /> Print a blank copy</Button>
+        <Button variant="outline" size="sm" className="ml-auto" onClick={() => { try { printJobWorkOrder({ woNumber: '', jobNumber: draft.name, equipment: draft.equipment, date: '', equipmentNo: '', deliveryDate: '' }, def, {}); } catch (e: any) { /* pop-up blocked */ } }}><Eye /> Print a blank copy</Button>
       </div>
 
       <WorkOrderDocument def={def} onChange={setDef} />

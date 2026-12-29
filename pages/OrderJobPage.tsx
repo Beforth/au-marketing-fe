@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Printer, Save } from 'lucide-react';
 import { PageLayout } from '../components/layout/PageLayout';
+import { Shimmer } from '../components/dashboard/Skeleton';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
@@ -17,15 +18,11 @@ import { Badge } from '../components/befui/badge';
 import { Alert } from '../components/befui/alert';
 import { Label } from '../components/befui/label';
 import { Modal } from '../components/ui/Modal';
-import { marketingAPI, leadDisplayCompany, type JobRevision, type Order, type OrderSetup, type WoFormatField, type WorkOrderFormat } from '../lib/marketing-api';
+import { marketingAPI, type JobRevision, type Order, type OrderSetup, type WoFormatField, type WorkOrderFormat } from '../lib/marketing-api';
 import { ODD_SIZE, allFields, cleanSpec, formatsFor, hasAnyDetails, hasWoSection, isVisible, jobSections, lockedKeys, missingFields, printModel, progress, setLine, setSize, withFormatDefaults, withWoOptions, type JobSpec } from '../lib/job-spec';
-import { printJobWorkOrder } from '../lib/job-spec-print';
+import { NOT_APPROVED, printJobWorkOrder, signedBy } from '../lib/job-spec-print';
 
-const COMPANY_NAME: Record<string, string> = { ap: 'Aureole Pharmatech', apeq: 'Aureole Process Equipment' };
 const fmtDate = (d?: string | null) => (d ? new Date(`${d.slice(0, 10)}T00:00:00`).toLocaleDateString('en-GB') : 'Not set');
-/** Names of the people who approved the work order (printed on every job once it is fully approved). */
-const approvedBy = (w: { approval_status?: string | null; approval_history?: { action: string; by_name?: string; by_username?: string }[] }) =>
-  w.approval_status === 'approved' ? Array.from(new Set((w.approval_history ?? []).filter((h) => h.action === 'approved').map((h) => h.by_name || h.by_username || ''))).filter(Boolean).join(', ') : '';
 const COPY_SKIP = ['equipment_no', 'delivery_date', 'filled']; // job-specific, never copied from another job
 
 /** A form section, headed like the lead form: a numbered SectionTitle. A title without a number gets a plain heading. */
@@ -232,9 +229,9 @@ export const OrderJobPage: React.FC = () => {
       const fid = Number(r.spec.format_id);
       const f = formats?.find((x) => x.id === fid) ?? (await marketingAPI.getWorkOrderFormat(fid));
       printJobWorkOrder({
-        companyName: COMPANY_NAME[wo.company] ?? wo.company, customer: order.lead ? leadDisplayCompany(order.lead) : '',
         woNumber: wo.wo_number, jobNumber: job.job_number, equipment: job.equipment, date: new Date().toLocaleDateString('en-GB'),
-        equipmentNo: String(r.spec.equipment_no ?? ''), deliveryDate: String(wo.delivery_date ?? r.spec.delivery_date ?? ''), fat: wo.fat ?? '', revision: r.revision, approvedBy: approvedBy(wo),
+        equipmentNo: String(r.spec.equipment_no ?? ''), deliveryDate: String(wo.delivery_date ?? r.spec.delivery_date ?? ''), fat: wo.fat ?? '', ...signedBy(wo),
+        ...(r.revision === job.revision ? {} : { approvedBy: NOT_APPROVED }), // the approval covers only the latest revision
       }, f.definition, withWoOptions(f.definition, cleanSpec(f.definition, r.spec as JobSpec), wo.options));
     } catch (e: any) { showToast(e?.message || 'Could not print', 'error'); }
   };
@@ -243,15 +240,21 @@ export const OrderJobPage: React.FC = () => {
     if (!wo || !job || !order || !def) return;
     try {
       printJobWorkOrder({
-        companyName: COMPANY_NAME[wo.company] ?? wo.company, customer: order.lead ? leadDisplayCompany(order.lead) : '',
         woNumber: wo.wo_number, jobNumber: job.job_number, equipment: job.equipment, date: new Date().toLocaleDateString('en-GB'),
-        equipmentNo: String(spec.equipment_no ?? ''), deliveryDate: String(wo.delivery_date ?? spec.delivery_date ?? ''), fat: wo.fat ?? '', revision: job.revision ?? 0, approvedBy: approvedBy(wo),
+        equipmentNo: String(spec.equipment_no ?? ''), deliveryDate: String(wo.delivery_date ?? spec.delivery_date ?? ''), fat: wo.fat ?? '', ...signedBy(wo),
       }, def, withWoOptions(def, cleanSpec(def, spec), wo.options));
     } catch (e: any) { showToast(e?.message || 'Could not print', 'error'); }
   };
 
   if (error) return <PageLayout title="Job details" breadcrumbs={[{ label: 'Orders', href: '/orders' }]}><div className="py-12 text-center text-slate-500">{error}</div></PageLayout>;
-  if (!order || !setup || !wo || !job || !formats) return <PageLayout title="Job details" breadcrumbs={[{ label: 'Orders', href: '/orders' }]}><div className="py-12 text-center text-slate-500">Loading...</div></PageLayout>;
+  if (!order || !setup || !wo || !job || !formats) return <PageLayout title="Job details" breadcrumbs={[{ label: 'Orders', href: '/orders' }]}><div role="status" aria-label="Loading job details" className="grid gap-5">
+          {[0, 1, 2].map((i) => (
+            <Card key={i}>
+              <Shimmer className="h-6 w-48" />
+              <div className="mt-5 grid gap-4 sm:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((j) => <Shimmer key={j} className="h-10" />)}</div>
+            </Card>
+          ))}
+        </div></PageLayout>;
 
   const woLocked = wo.approval_status === 'pending' || wo.approval_status === 'approved'; // waiting for approval or approved: no new revisions
   const needsOptions = !!def && hasWoSection(def) && wo.options == null; // the work order's options and packaging are not saved yet: no printing
@@ -375,7 +378,7 @@ export const OrderJobPage: React.FC = () => {
       </div>
       </Card>
       <Modal isOpen={historyOpen} onClose={() => setHistoryOpen(false)} title="Revision history" contentClassName="max-w-2xl">
-        {!revisions ? <p className="py-6 text-center text-slate-500">Loading...</p> : (
+        {!revisions ? <div role="status" aria-label="Loading history" className="grid gap-3 py-2">{[0, 1, 2].map((i) => <Shimmer key={i} className="h-14" />)}</div> : (
           <ul className="divide-y divide-bf-border">
             {revisions.map((r) => (
               <li key={r.revision} className="flex items-start gap-3 py-3">

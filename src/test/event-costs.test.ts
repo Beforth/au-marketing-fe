@@ -60,15 +60,15 @@ const grid = async (doc: any) => {
 
 describe('exports', () => {
   const ev: any = { ...base, id: 1, name: 'Expo <1>', location: 'Mumbai', start_date: '2026-12-12', end_date: '2026-12-14', status: 'active' };
-  it('budget plan: one sheet, live total and share formulas, no pictures', async () => {
+  it('budget plan: one sheet, live total and share formulas, two graphs beside the table', async () => {
     const { wb, ws, rows } = await grid(budgetPlanDoc(ev, plan));
     expect(wb.worksheets).toHaveLength(1);
-    expect(ws.getImages()).toHaveLength(0);
+    expect(ws.getImages()).toHaveLength(2);
     const total = rows.find((r) => r[1] === 'Total')!;
-    expect(total[3]).toMatchObject({ result: planTotal('exhibition', plan) });
-    expect(total[3].formula).toMatch(/^SUM\(D\d+:D\d+\)$/);
-    const space = rows.find((r) => r[1] === 'Space Booking')!;
-    expect(space[4].formula).toMatch(/^IF\(D\d+=0,0,D\d+\/D\d+\)$/);
+    expect(total[4]).toMatchObject({ result: planTotal('exhibition', plan) });
+    expect(total[4].formula).toMatch(/^SUM\(E\d+:E\d+\)$/);
+    const space = rows.find((r) => r[2] === 'Space Booking')!;
+    expect(space[5].formula).toMatch(/^IF\(E\d+=0,0,E\d+\/E\d+\)$/);
   });
   it('PDF page escapes names; chart only with two or more amounts', () => {
     expect(reportHtml(budgetPlanDoc(ev, plan))).toContain('Expo &lt;1&gt;');
@@ -142,6 +142,14 @@ describe('yearly exhibition budget', () => {
     expect(doc.notes[1]).toContain('Expo 2');
     expect(doc.tables[1].rows.map((r) => [r[0], cellValue(r[1])])).toEqual([['Q3', 447110], ['Q4', 1000]]);
     expect(doc.chart!.bars.reduce((s, b) => s + b.amount, 0)).toBe(448110);
+  });
+  it('one tab per event with a plan, with safe and unique names', async () => {
+    const long = { name: `It's [A/B]: ${'x'.repeat(40)}`, budget_plan: plan };
+    const { wb } = await grid(yearlyBudgetDoc([mk(1, '2026-11-01', long), mk(2, '2026-11-02', long), mk(3, '2026-11-03', {})]));
+    const names = wb.worksheets.map((w: any) => w.name);
+    expect(names).toHaveLength(4); // the summary, the graphs and two events; the one without a plan is only in the summary
+    expect(new Set(names).size).toBe(4);
+    names.forEach((n: string) => expect(n).toMatch(/^[^[\]:*?/\\]{1,31}$/));
   });
   it('Excel formulas point at the right cells', async () => {
     const { ws } = await grid(doc);

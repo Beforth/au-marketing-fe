@@ -33,6 +33,7 @@
 - [HRMS Daily Service Reports](#hrms-daily-service-reports)
 - [Layout & Navigation](#layout--navigation)
 - [Work Order Formats](#work-order-formats)
+- [Numbering Series](#numbering-series)
 
 ---
 
@@ -456,6 +457,14 @@ Confirmed edge cases handled correctly:
 
 ## Layout & Navigation
 
+### 2026-12-29 — White square corner over a card's rounded edge
+- **Reported:** the corner of a card looked broken: a white square over the rounded border.
+- **Cause:** the table inside has a white background and square corners. Most pages clipped it by hand (`overflow-hidden`), but a few, such as the Events list, did not.
+- **Fix:** `components/ui/Card.tsx` clips the content of every `noPadding` card.
+- **Edge cases:** it uses `overflow-clip`, so sticky table heads keep working.
+- **Old records:** display only.
+- **Status:** fixed, released in v1.6.3.
+
 ### 2026-11-28 — Page slid in on refresh, with a grey bar moving down the screen
 **What was reported:** on refresh, a horizontal grey bar came down the page.
 **Root cause:** styling loads in the browser, so for a moment the page had no left spacing. When the spacing arrived, `transition-all` animated it, so the page slid out from behind the menu; while sliding it was wider than its box, showing a sideways scrollbar (the grey bar) that moved down as content loaded. Seen in the reporter's Firefox screen recording.
@@ -476,6 +485,14 @@ Confirmed edge cases handled correctly:
 
 ## Work Order Formats
 
+### 2026-12-29 — Order setup stays on "Loading…"
+- **Reported:** the Order setup card shows "Loading…" and nothing else; it looked like a slow server.
+- **Cause:** the server was returning an error, not being slow. The database did not have the newer work order columns (`order_work_orders.delivery_date` and others) because the migration had not been run. The card hid the error.
+- **Fix:** the card now shows an error with **Try again**, and a skeleton while it is really loading. The data itself needs the migration (`alembic revision --autogenerate`, then `alembic upgrade head`).
+- **Edge cases:** the live server needs the same migration before this version is used there.
+- **Old records:** nothing is lost; they show again after the migration.
+- **Status:** screen fixed, released in v1.6.3; the migration still has to be run.
+
 ### 2026-12-29 — RHS system asked twice; wrong compressor wording on two walk-ins
 - **Reported:** on the Walk In Humidity Chamber job form, "RHS system is double". The PQ section also had no choice of compressor or set point.
 - **Cause:** the format had both the Technology integration dropdown (Conventional / RHS) and a separate "RHS system" Yes / No, so a job could say RHS and No together. The validation sentence was fixed text ("one set point with one compressor"), although the Word files of the Walk In BOD and Walk In Deep Freezer say both compressors.
@@ -483,3 +500,15 @@ Confirmed edge cases handled correctly:
 - **Edge cases:** the form does not stop "Both compressors" when standby refrigeration is No. Formats edited by an admin are not updated by "Update starting formats".
 - **Old records:** saved jobs keep the format version they were filled with and print as before.
 - **Status:** fixed and committed on staging (2026-12-29).
+
+---
+
+## Numbering Series
+
+### 2026-12-29 — Numbers changed year at 5:30 am instead of midnight
+- **Reported:** found while planning the April start of work orders; the business follows India time.
+- **Cause:** the numbering code read the current time in UTC, which is 5 hours 30 minutes behind India. A number made between midnight and 5:30 am got the previous day, and on 1 April the previous financial year.
+- **Fix:** both places in `au-marketing-api/app/routers/series.py` now use India time. A test covers 00:10 on 1 April.
+- **Edge cases:** applies to every number made from a series (quotations, work orders, jobs).
+- **Old records:** not changed; numbers already given stay as they are.
+- **Status:** fixed, released in v1.6.3.

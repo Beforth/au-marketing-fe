@@ -351,6 +351,8 @@ export interface Lead {
   revoked_by_username?: string | null;
   /** From the lead list: whether the current user may revoke this lead. */
   can_revoke?: boolean;
+  /** An order was already made from this lead (lead list only). */
+  has_order?: boolean;
 }
 
 /** Activity attachment: either a quotation (trackable) or a general attachment */
@@ -613,7 +615,7 @@ export interface OrderSetupFile { id: number; kind: string; file_name: string; f
 export interface OrderSetupJob { id: number; kind: string; equipment: string; job_number: string; spec?: Record<string, string | number | boolean | null>; revision?: number | null; created_by?: string | null; created_at: string }
 export interface JobRevision { revision: number; spec: Record<string, string | number | boolean | null>; changed: string[]; saved_by?: string | null; saved_at: string }
 export interface WoApprovalEntry { action: 'submitted' | 'approved' | 'auto_approved' | 'sent_back'; level?: number | null; by_name?: string; by_username?: string; comment?: string | null; at: string }
-export interface OrderSetupWorkOrder { id: number; company: 'ap' | 'apeq'; wo_number: string; delivery_date?: string | null; fat?: string | null; options?: Record<string, string | number | boolean | null> | null; options_needed?: boolean; approval_status?: 'pending' | 'approved' | 'sent_back' | null; approval_template?: string | null; approval_chain?: { level: number; approver_username?: string; approver_name?: string }[]; approval_level?: number; approval_history?: WoApprovalEntry[]; created_by?: string | null; created_at: string; jobs: OrderSetupJob[] }
+export interface OrderSetupWorkOrder { id: number; company: 'ap' | 'apeq'; wo_number: string; delivery_date?: string | null; fat?: string | null; options?: Record<string, string | number | boolean | null> | null; options_needed?: boolean; approval_status?: 'pending' | 'approved' | 'sent_back' | null; approval_template?: string | null; approval_chain?: { level: number; approver_username?: string; approver_name?: string }[]; approval_level?: number; approval_history?: WoApprovalEntry[]; created_by?: string | null; created_by_name?: string | null; created_at: string; jobs: OrderSetupJob[] }
 export interface OrderSetup {
   open: boolean;
   drawing_approved: boolean | null;

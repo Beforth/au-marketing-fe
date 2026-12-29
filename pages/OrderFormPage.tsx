@@ -8,11 +8,12 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input, CurrencyInput, DatePicker, Select } from '../components/befui/adapters';
 import { PageLayout } from '../components/layout/PageLayout';
+import { Shimmer } from '../components/dashboard/Skeleton';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission, selectUser } from '../store/slices/authSlice';
-import { marketingAPI, type Order, type OrderStatusOption, type OrderActivity, type OrderActivityAttachment, type Lead, type LeadActivity, type LeadActivityAttachment, type Series, leadDisplayName, leadDisplayCompany } from '../lib/marketing-api';
-import { ArrowLeft, History, Plus, Edit2, Trash2, Paperclip, Upload, Download, Calendar, FileText, Eye, AlertTriangle, Check } from 'lucide-react';
+import { marketingAPI, type Order, type OrderStatusOption, type OrderActivity, type OrderActivityAttachment, type Lead, type LeadActivity, type LeadActivityAttachment, leadDisplayName, leadDisplayCompany } from '../lib/marketing-api';
+import { ArrowLeft, History, Plus, Edit2, Trash2, Paperclip, Upload, Download, Calendar, FileText, Eye, AlertTriangle } from 'lucide-react';
 import { LeadHeader, Fact } from '../components/leads/LeadSummary';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { Modal } from '../components/ui/Modal';
@@ -44,14 +45,10 @@ export const OrderFormPage: React.FC = () => {
   const [wonLeads, setWonLeads] = useState<Lead[]>([]);
   const [createLeadId, setCreateLeadId] = useState<number | ''>('');
   const [createOrderValue, setCreateOrderValue] = useState('');
-  const [createSeriesCode, setCreateSeriesCode] = useState('');
-  const [createSeriesList, setCreateSeriesList] = useState<Series[]>([]);
   const [createSubmitting, setCreateSubmitting] = useState(false);
+  const [nextNumber, setNextNumber] = useState<string | null>(null);
   const [changeLead, setChangeLead] = useState(false);
   const [setupCounts, setSetupCounts] = useState<{ wo: number; jobs: number } | null>(null);
-  const [defaultSeriesName, setDefaultSeriesName] = useState('');
-  const [seriesPreview, setSeriesPreview] = useState<{ name: string | null; value: string | null } | null>(null);
-  const [previewFailed, setPreviewFailed] = useState(false);
   const [editForm, setEditForm] = useState<Partial<Order>>({});
   const [showEditModal, setShowEditModal] = useState(false);
   const [valueChangeReason, setValueChangeReason] = useState('');
@@ -149,7 +146,6 @@ export const OrderFormPage: React.FC = () => {
   useEffect(() => {
     if (isNew) {
       setLoading(false);
-      marketingAPI.getSeries({ page: 1, page_size: 100, is_active: true }).then((r) => setCreateSeriesList(r.items ?? [])).catch(() => setCreateSeriesList([]));
       marketingAPI.getOrderStatuses({ is_active: true }).then(setStatuses).catch(() => setStatuses([]));
       marketingAPI.getLeadStatuses({ is_active: true }).then((leadStatuses) => {
         const wonId = leadStatuses.find((s) => s.is_final && !s.is_lost)?.id;
@@ -182,15 +178,15 @@ export const OrderFormPage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isNew, createLeadId, wonLeads]);
 
-  // "Next number" shown under the series box (nothing is used up; the real number is taken on Create)
+  // The number the system will give this order (nothing is used up; the real one is taken on Create)
   useEffect(() => {
     if (!isNew) return;
     let live = true;
-    marketingAPI.previewNewOrderSeries(createSeriesCode, createLeadId === '' ? undefined : createLeadId)
-      .then((r) => { if (!live) return; setPreviewFailed(false); setSeriesPreview(r); if (createSeriesCode === '') setDefaultSeriesName(r.name ?? ''); })
-      .catch(() => { if (live) { setSeriesPreview(null); setPreviewFailed(true); } });
+    marketingAPI.previewNewOrderSeries('', createLeadId === '' ? undefined : createLeadId)
+      .then((r) => { if (live) setNextNumber(r.value); })
+      .catch(() => { if (live) setNextNumber(null); });
     return () => { live = false; };
-  }, [isNew, createSeriesCode, createLeadId]);
+  }, [isNew, createLeadId]);
 
   const handleCreateOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -210,7 +206,6 @@ export const OrderFormPage: React.FC = () => {
         domain_id: lead.domain_id,
         region_id: lead.region_id ?? undefined,
         order_value: createOrderValue !== '' ? Number(createOrderValue) : (lead.closed_value ? Number(lead.closed_value) : undefined),
-        series_code: createSeriesCode.trim() || undefined,
       });
       showToast('Order created', 'success');
       navigate(`/orders/${created.id}`);
@@ -360,32 +355,15 @@ export const OrderFormPage: React.FC = () => {
           const leadValue = Number(selectedLead?.closed_value ?? 0);
           const valueMissing = !(Number(createOrderValue) > 0) && !(leadValue > 0);
           const differs = Number(createOrderValue) > 0 && leadValue > 0 && Number(createOrderValue) !== leadValue;
-          const seriesOptions = [
-            { value: '', label: defaultSeriesName ? `Default series: ${defaultSeriesName}` : 'Default series' },
-            ...createSeriesList
-              .filter((s) => (s.entity_type ?? '').toLowerCase() === 'order' || s.code === 'order_number' || !s.entity_type)
-              .map((s) => ({ value: s.code, label: s.name })),
-          ];
           const pickLead = (v: number | '') => {
             setCreateLeadId(v);
             const l = wonLeads.find((x) => x.id === v);
             setCreateOrderValue(l?.closed_value ? String(l.closed_value) : '');
           };
-          const step = (n: number, title: string, done: boolean) => (
-            <h3 className="mb-3 flex items-center gap-2.5 text-base font-semibold text-slate-900">
-              <span className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold transition-colors ${done ? 'bg-emerald-600 text-white' : 'bg-blue-50 text-blue-700'}`}>
-                {done ? <Check size={14} /> : n}
-              </span>
-              {title}
-            </h3>
-          );
-          const sectionClass = 'rounded-2xl border border-slate-200 bg-white p-5 shadow-xs';
-          const value = Number(createOrderValue) > 0 ? Number(createOrderValue) : leadValue;
           return (
-              <form onSubmit={handleCreateOrder} className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-                <div className="space-y-3">
-                <section className={sectionClass}>
-                  {step(1, 'Which won lead is this order for?', !!selectedLead)}
+              <form onSubmit={handleCreateOrder} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+                <div className="space-y-5">
+                <div>
                   {fromLead && selectedLead ? (
                     <div className="flex flex-wrap items-center gap-4 rounded-bf-lg border border-bf-border bg-bf-secondary/40 px-4 py-3">
                       <div className="min-w-0 flex-1">
@@ -412,10 +390,9 @@ export const OrderFormPage: React.FC = () => {
                       required
                     />
                   )}
-                </section>
+                </div>
 
-                <section className={sectionClass}>
-                  {step(2, 'Order value', !valueMissing)}
+                <div>
                   <BefCurrency
                     allowDecimal
                     label="Order value"
@@ -424,46 +401,21 @@ export const OrderFormPage: React.FC = () => {
                     placeholder={leadValue > 0 ? String(leadValue) : undefined}
                     error={createLeadId !== '' && valueMissing ? 'The lead has no value, so enter the order value' : undefined}
                   />
-                  <p className={`mt-2 rounded-bf-md border px-3 py-2 text-sm ${differs ? 'border-amber-200 bg-amber-50 text-amber-900' : leadValue > 0 ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-rose-200 bg-rose-50 text-rose-900'}`}>
+                  <p className={`mt-2 text-sm ${differs ? 'rounded-bf-md border border-amber-200 bg-amber-50 px-3 py-2 text-amber-900' : leadValue > 0 || !selectedLead ? 'text-slate-600' : 'rounded-bf-md border border-rose-200 bg-rose-50 px-3 py-2 text-rose-900'}`}>
                     {differs
                       ? <><b>Different from the lead's won value ({leadValue.toLocaleString('en-IN')}).</b> This new value will also be saved back on the lead, so your target counts it.</>
-                      : leadValue > 0
-                        ? <><b>Using the lead's won value.</b> Leave it as it is, or change it only if the order value is different from the lead's.</>
+                      : leadValue > 0 || !selectedLead
+                        ? 'Filled from the lead. Change it only if the order value is different.'
                         : <><b>The lead has no value</b> (for example, it was reset after an earlier order was deleted). Enter the order value. It is also saved back on the lead, so your target counts it again.</>}
                   </p>
-                </section>
-
-                <section className={sectionClass}>
-                  {step(3, 'Order number', !!selectedLead && !!seriesPreview?.value)}
-                  <BefSelect
-                    label="Number series"
-                    value={createSeriesCode}
-                    onChange={(val) => setCreateSeriesCode(val != null && val !== '' ? String(val) : '')}
-                    options={seriesOptions}
-                    placeholder="Default series"
-                    searchable={seriesOptions.length > 8}
-                    clearable={false}
-                  />
-                  <p className="mt-2 text-sm text-slate-600">
-                    {seriesPreview?.value ? <>Next order number: <b className="text-slate-900">{seriesPreview.value}</b>. </> : previewFailed ? "The next number could not be shown right now, but it is still given when you create the order. " : 'No series is set up for orders yet, so the order will be created without a number. '}
-                    The number is fixed when you click Create Order and cannot be changed later. Leave on the default unless you were told to use another series.
-                  </p>
-                </section>
-
+                </div>
                 </div>
 
-                <aside className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:sticky lg:top-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">This order</p>
-                  <p className="mt-1 text-3xl font-bold tabular-nums text-slate-900">{value > 0 ? `₹${value.toLocaleString('en-IN')}` : '—'}</p>
-                  <dl className="mt-4 space-y-2 border-t border-slate-100 pt-4 text-sm">
-                    <div className="flex justify-between gap-3"><dt className="text-slate-500">Lead</dt><dd className="truncate font-semibold text-slate-800">{selectedLead ? leadDisplayName(selectedLead) : 'Not picked'}</dd></div>
-                    <div className="flex justify-between gap-3"><dt className="text-slate-500">Number</dt><dd className="truncate font-semibold text-slate-800">{seriesPreview?.value || '—'}</dd></div>
-                  </dl>
-                  <div className="mt-5 grid gap-2">
-                    <BefButton type="submit" loading={createSubmitting} disabled={createSubmitting || createLeadId === '' || valueMissing}>Create Order</BefButton>
-                    <BefButton type="button" variant="outline" onClick={() => navigate('/orders')}>Cancel</BefButton>
-                  </div>
-                </aside>
+                <div className="mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-4">
+                  {nextNumber && <p className="mr-auto text-sm text-slate-600">Order number: <b className="text-base text-slate-900">{nextNumber}</b> (given by the system)</p>}
+                  <BefButton type="button" variant="outline" onClick={() => navigate('/orders')}>Cancel</BefButton>
+                  <BefButton type="submit" loading={createSubmitting} disabled={createSubmitting || createLeadId === '' || valueMissing}>Create Order</BefButton>
+                </div>
               </form>
           );
         })()}
@@ -474,7 +426,14 @@ export const OrderFormPage: React.FC = () => {
   if (loading || !order) {
     return (
       <PageLayout title="Order" breadcrumbs={[{ label: 'Orders', href: '/orders' }]}>
-        <div className="py-12 text-center text-slate-500">Loading...</div>
+        <div role="status" aria-label="Loading order" className="grid gap-5">
+          {[0, 1, 2].map((i) => (
+            <Card key={i}>
+              <Shimmer className="h-6 w-48" />
+              <div className="mt-5 grid gap-4 sm:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((j) => <Shimmer key={j} className="h-10" />)}</div>
+            </Card>
+          ))}
+        </div>
       </PageLayout>
     );
   }

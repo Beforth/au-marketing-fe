@@ -51,6 +51,7 @@ export const Card: React.FC<CardProps> = ({
       className={cn(
         'h-full transition-[box-shadow,border-color,background-color,transform] duration-200 relative group/card flex flex-col min-h-[140px]',
         onClick && 'cursor-pointer hover:shadow-[0_8px_24px_-8px_rgba(15,23,42,0.12)] hover:border-blue-200/70 hover:-translate-y-0.5',
+        noPadding && 'overflow-clip', // content touches the edges: keep its square corners inside the rounded ones (clip, not hidden, so sticky table heads still work)
         isDraggable && 'cursor-move active:scale-[0.98] active:rotate-[0.5deg]',
         className
       )}

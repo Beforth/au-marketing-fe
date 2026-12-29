@@ -146,7 +146,7 @@ export const isFilled = (spec: JobSpec | undefined | null) => spec?.filled === t
 /** Formats that fit an equipment, e.g. both Hot Air Oven formats. */
 export const formatsFor = (formats: WorkOrderFormat[], equipment: string) => formats.filter((f) => f.equipment.trim().toLowerCase() === equipment.trim().toLowerCase());
 
-const valueText = (f: WoFormatField, v: unknown): string => {
+export const valueText = (f: WoFormatField, v: unknown): string => {
   if (f.type === 'yesno') return v ? 'Yes' : 'No';
   if (isEmpty(v)) return '';
   return f.unit ? `${v} ${f.unit}` : String(v);

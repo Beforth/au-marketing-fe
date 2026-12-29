@@ -5,6 +5,42 @@ Format: `[Date] — Category: Description`
 
 ---
 
+## [2026-12-29] — Work order print, detailed budget Excel and simpler orders (v1.6.3)
+
+### 🖥️ Frontend
+
+#### Work orders — print
+- New **Print work order** button on AP work orders: a first page with the logo, work order number, dates, jobs, options and packaging, followed by every job.
+- The print shows **Created by** and **Approved by**. Until the work order is approved it says "Not yet approved".
+- Job details print in the same order as the form. The revision number is no longer printed, and options and packaging are on the first page only.
+
+#### Work orders — form updates
+- **Rack quantity** fills by itself from the standard size on Walk In Humidity, Cold and BOD chambers.
+- Standard sizes for these three chambers now go up to 14,000 Ltr. Use Odd size for anything bigger.
+- **RHS system** is asked only once, under Technology integration.
+- **PQ protocol:** enter how many set points to validate and what they are, as given by the customer.
+- **PQ protocol:** choose validation with a single compressor or both compressors, on machines where it applies.
+
+#### Orders
+- The **New Order** page is simpler: pick the won lead, check the value and create. It shows the order number the system will give.
+- New **Move to Orders** button on won leads that do not have an order yet.
+- Order pages show a loading outline while they open. If Order setup cannot load, it says so and offers **Try again**.
+
+#### Events — budget Excel
+- **One event:** a summary, a group and description for every cost item, totals by group, and graphs.
+- **Many events:** the combined list, totals by quarter and by cost item, a Graphs tab, and a detailed tab for each event with a budget plan.
+- A cleaner look for the budget and event cost report files.
+
+#### Look
+- Cards with lists now have clean rounded corners.
+
+### ⚙️ Backend
+
+#### Numbering
+- Dates and the financial year in new numbers now follow India time.
+
+---
+
 ## [2026-12-27] — A cleaner, consistent new look (v1.6.2)
 
 ### 🖥️ Frontend

@@ -4,7 +4,7 @@
  * 3) Work orders: AP / APEQ, each with jobs (one per equipment, own job number from the numbering series).
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, ChevronRight, Download, FileText, Lock, Plus, Send, Settings2, Trash2, Undo2, Upload, Info } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Download, FileText, Lock, Plus, Printer, Send, Settings2, Trash2, Undo2, Upload, Info } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card } from '../ui/Card';
 import { ConfirmModal } from '../ui/ConfirmModal';
@@ -19,7 +19,11 @@ import { Badge as BefBadge } from '../befui/badge';
 import { Textarea } from '../befui/input';
 import { useAppSelector } from '../../store/hooks';
 import { selectHasPermission, selectUser } from '../../store/slices/authSlice';
-import { hasAnyDetails, isFilled } from '../../lib/job-spec';
+import { cleanSpec, hasAnyDetails, isFilled, type JobSpec } from '../../lib/job-spec';
+import { printWorkOrder, signedBy } from '../../lib/job-spec-print';
+import { useApp } from '../../App';
+import { Shimmer } from '../dashboard/Skeleton';
+import { Alert } from '../befui/alert';
 import { marketingAPI, type Order, type OrderSetup, type OrderSetupFile, type OrderSetupWorkOrder } from '../../lib/marketing-api';
 
 type Toast = (m: string, t?: 'success' | 'error') => void;
@@ -180,6 +184,22 @@ const WorkOrderBlock: React.FC<{ wo: OrderSetupWorkOrder; setup: OrderSetup; can
   const [lateBusy, setLateBusy] = useState(false);
   const [askDelete, setAskDelete] = useState<{ job?: OrderSetupWorkOrder['jobs'][number] } | null>(null); // job set = delete that job; empty = delete the whole work order
   const canDeleteHere = canDelete && wo.approval_status !== 'pending' && wo.approval_status !== 'approved'; // locked while waiting for approval or approved
+  const { showToast } = useApp();
+  const [printing, setPrinting] = useState(false);
+  const canPrint = wo.jobs.length > 0 && wo.jobs.every((j) => j.revision != null) && (!wo.options_needed || wo.options != null);
+  const print = async () => {
+    setPrinting(true);
+    try {
+      const shared = { woNumber: wo.wo_number, date: new Date().toLocaleDateString('en-GB').replace(/\//g, '-'), deliveryDate: wo.delivery_date ?? '', fat: wo.fat ?? '', ...signedBy(wo) };
+      // each job prints with the format version it was filled with
+      const jobs = await Promise.all(wo.jobs.map(async (j) => {
+        const spec = (j.spec ?? {}) as JobSpec;
+        const def = (await marketingAPI.getWorkOrderFormat(Number(spec.format_id))).definition;
+        return { info: { ...shared, jobNumber: j.job_number, equipment: j.equipment, equipmentNo: String(spec.equipment_no || j.job_number) }, def, spec: cleanSpec(def, spec) };
+      }));
+      printWorkOrder({ ...shared, options: (wo.options ?? {}) as JobSpec }, jobs);
+    } catch (e: any) { showToast(e?.message || 'Could not print the work order', 'error'); } finally { setPrinting(false); }
+  };
   const kind = pick.split('|')[0];
   const saved = wo.jobs.filter((j) => j.revision != null).length;
   const pct = wo.jobs.length ? Math.round((saved / wo.jobs.length) * 100) : 0;
@@ -206,6 +226,12 @@ const WorkOrderBlock: React.FC<{ wo: OrderSetupWorkOrder; setup: OrderSetup; can
           )}
         </div>
         <BefBadge variant={wo.jobs.length === 0 ? 'default' : saved === wo.jobs.length ? 'success' : 'warning'}>{wo.jobs.length === 0 ? 'No jobs yet' : `${saved} of ${wo.jobs.length} job${wo.jobs.length === 1 ? '' : 's'} saved (${pct}%)`}</BefBadge>
+        {/* AP only for now: the print carries AP's name and logo, and APEQ has no job formats yet */}
+        {wo.company === 'ap' && (
+          <Tooltip content={canPrint ? 'Print the whole work order: first page, then every job' : 'Save every job, and the options and packaging, first'}>
+            <span><BefButton variant="outline" size="sm" onClick={print} loading={printing} disabled={!canPrint || printing}><Printer /> Print work order</BefButton></span>
+          </Tooltip>
+        )}
         {canDeleteHere && <Tooltip content="Delete this work order"><BefButton variant="ghost" size="xs" className="text-rose-600" aria-label="Delete this work order" onClick={() => setAskDelete({})}><Trash2 /></BefButton></Tooltip>}
       </div>
       {wo.delivery_date ? null : (
@@ -299,6 +325,7 @@ export const OrderSetupCard: React.FC<{ order: Order; showToast: Toast; onCounts
   const hasCreateWo = useAppSelector(selectHasPermission('marketing.create_work_order'));
   const canCreate = hasCreateLead || hasCreateWo; // making a work order / jobs is creating
   const [setup, setSetup] = useState<OrderSetup | null>(null);
+  const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [showAnswers, setShowAnswers] = useState(false);
@@ -310,7 +337,8 @@ export const OrderSetupCard: React.FC<{ order: Order; showToast: Toast; onCounts
   const approved = order.terms_status === 'approved' || !!user?.is_superuser; // super admin: no restriction
 
   const load = useCallback(async () => {
-    try { setSetup(await marketingAPI.getOrderSetup(order.id)); } catch { setSetup(null); }
+    setFailed(false);
+    try { setSetup(await marketingAPI.getOrderSetup(order.id)); } catch { setSetup(null); setFailed(true); }
   }, [order.id]);
   useEffect(() => { if (approved) void load(); }, [approved, load]);
   // tell the page how many work orders / jobs exist, so its progress bar stays right
@@ -339,7 +367,23 @@ export const OrderSetupCard: React.FC<{ order: Order; showToast: Toast; onCounts
       </Card>
     );
   }
-  if (!setup) return <Card className="mb-6">{header}<p className="text-[15px] text-slate-600">Loading…</p></Card>;
+  if (!setup) return <Card className="mb-6">{header}
+    {failed ? (
+      <Alert variant="danger" title="Could not load the order setup">
+        <BefButton variant="outline" size="sm" className="mt-2" onClick={() => void load()}>Try again</BefButton>
+      </Alert>
+    ) : (
+      <div role="status" aria-label="Loading order setup" className="grid gap-4">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex items-center gap-4 rounded-bf-lg border border-bf-border p-4">
+            <Shimmer className="size-8 shrink-0 rounded-full" />
+            <div className="grid flex-1 gap-2"><Shimmer className="h-4 w-1/3" /><Shimmer className="h-3 w-2/3" /></div>
+            <Shimmer className="h-9 w-28 shrink-0" />
+          </div>
+        ))}
+      </div>
+    )}
+  </Card>;
 
   const locked = setup.work_orders.length > 0 || !canEdit;
   const answered = setup.drawing_approved !== null && setup.advance_received !== null;
