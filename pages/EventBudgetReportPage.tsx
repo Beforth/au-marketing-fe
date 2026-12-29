@@ -8,6 +8,7 @@ import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
+import { useCanSeeEventAmounts } from '../hooks/useCanSeeEventAmounts';
 import { marketingAPI, ExhibitionEvent, EventType } from '../lib/marketing-api';
 import { yearlyBudgetDoc, eventBudget, EVENT_TYPE_LABEL, reportHtml, downloadExcel, printPdf } from '../lib/event-costs';
 
@@ -18,7 +19,9 @@ export const EventBudgetReportPage: React.FC = () => {
   const type: EventType = (['roadshow', 'seminar'] as const).find((t) => t === params.get('type')) ?? 'exhibition';
   const label = EVENT_TYPE_LABEL[type];
   const { showToast } = useApp();
-  const canView = useAppSelector(selectHasPermission('marketing.view_events'));
+  const hasView = useAppSelector(selectHasPermission('marketing.view_events'));
+  const showMoney = useCanSeeEventAmounts();
+  const canView = hasView && showMoney; // the whole report is amounts
   const canEdit = useAppSelector(selectHasPermission('marketing.edit_events'));
   const [events, setEvents] = useState<ExhibitionEvent[] | null>(null);
 
@@ -40,7 +43,7 @@ export const EventBudgetReportPage: React.FC = () => {
       <PageLayout title={`${label} Budget`} breadcrumbs={crumbs}>
         <Card>
           <p className="text-center py-12 text-slate-600">
-            {!canView ? 'You do not have permission to view events.' : !events ? 'Preparing the budget...' : `No ${label.toLowerCase()}s selected. Tick them on the Events page.`}
+            {!canView ? 'You do not have permission to see event amounts.' : !events ? 'Preparing the budget...' : `No ${label.toLowerCase()}s selected. Tick them on the Events page.`}
           </p>
         </Card>
       </PageLayout>

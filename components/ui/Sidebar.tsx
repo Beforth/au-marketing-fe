@@ -37,7 +37,7 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
   const [serviceOpen, setServiceOpen] = useState(false);
   const [workOpen, setWorkOpen] = useState(false);
   const [eventsOpen, setEventsOpen] = useState(false);
-  const [appVersion, setAppVersion] = useState('v1.6.3');
+  const [appVersion, setAppVersion] = useState('v1.6.4');
   const [versionLoaded, setVersionLoaded] = useState(false);
   const userDisplayName = useAppSelector(selectUserDisplayName);
   const employee = useAppSelector(selectEmployee);
@@ -65,6 +65,7 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
   const hasViewDomain = useAppSelector(selectHasPermission('marketing.view_domain'));
   const hasViewContact = useAppSelector(selectHasPermission('marketing.view_contact'));
   const hasViewLead = useAppSelector(selectHasPermission('marketing.view_lead'));
+  const hasViewWorkOrder = useAppSelector(selectHasPermission('marketing.view_work_order'));
   const hasViewCampaign = useAppSelector(selectHasPermission('marketing.view_campaign'));
   const hasViewCustomer = useAppSelector(selectHasPermission('marketing.view_customer'));
 
@@ -130,6 +131,7 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
         case 'marketing.view_domain': return hasViewDomain;
         case 'marketing.view_contact': return hasViewContact;
         case 'marketing.view_lead': return hasViewLead;
+        case 'marketing.view_work_order': return hasViewLead || hasViewWorkOrder;
         case 'marketing.view_campaign': return hasViewCampaign;
         case 'marketing.view_customer': return hasViewCustomer;
         case 'marketing.view_organization': return hasViewOrganization;
@@ -141,7 +143,7 @@ export const Sidebar: React.FC<{ collapsed?: boolean; onExpand?: () => void; mob
         default: return true;
       }
     });
-  }, [hasViewDomainTab, hasViewDomain, hasViewContact, hasViewLead, hasViewCampaign, hasViewCustomer, hasViewOrganization, hasViewReport, hasViewMyTeam, hasViewEvents, hasAdmin]);
+  }, [hasViewDomainTab, hasViewDomain, hasViewContact, hasViewLead, hasViewWorkOrder, hasViewCampaign, hasViewCustomer, hasViewOrganization, hasViewReport, hasViewMyTeam, hasViewEvents, hasAdmin]);
 
   // Filter secondary links (Settings and Support don't need permissions for now)
   const filteredSecondaryLinks = SECONDARY_LINKS;

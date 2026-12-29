@@ -120,7 +120,7 @@ Rules applied at the API query level in [orders.py](file:///Users/ady/Documents/
 
 #### Order terms, setup, work orders & jobs (added Dec 2026)
 
-Everything inside an order — order terms, Order setup (drawing / advance answers and files), work orders, jobs, History — is **only reachable by someone who can open the order** (the table above). There is no extra visibility: no one sees the terms or setup of an order they can't see. Super Admin and `marketing.admin` see everything.
+Everything inside an order — order terms, Order setup (drawing / advance answers and files), work orders, jobs, History — is **only reachable by someone who can open the order** (the table above). The only extra visibility is for work order people and the current approver (below). Super Admin and `marketing.admin` see everything.
 
 Who can do what (same lead permissions, no new ones):
 
@@ -137,7 +137,10 @@ Who can do what (same lead permissions, no new ones):
 * **Files and answers lock** once a work order exists; the order terms lock while waiting for approval and after approval.
 * **Order status is automatic** (`app/order_pipeline.py`) — no manual moves, no kanban: Pending → Terms in approval → Terms approved → Drawing answered → Advance answered → Work order created → Jobs added (Yes and No both count as answered).
 * **Numbers:** the person picks the numbering series for each work order / job; "Generate" only previews, the real number is taken on save.
-* An approver named in the template who is *not* above the creator in the chain cannot open the order, so pick approvers from the chain.
+* **The approver whose turn it is** (order terms or a work order) can open that one order even when they are not above the creator, only while it waits for them, and only to decide. They need `marketing.view_lead` or `marketing.view_work_order`.
+* **Work order people** (`marketing.view_work_order` without `marketing.view_lead`) see every order that has a work order; with `marketing.create_work_order` also the orders ready for one. They never get the lead, order value, terms, log or files. Rule: `app/order_access.py`.
+* **Super user** here means HRMS `is_superuser` only; "staff" cannot approve in someone else's place.
+* **One order per lead, Won leads only** — checked in `create_order`.
 
 ### ✍️ Lead Assignment ("Assigned To" field)
 Who can use the **"Assigned To"** dropdown on the lead create/edit form ([LeadFormPage.tsx](file:///Users/ady/Documents/au-marketing-fe/pages/LeadFormPage.tsx), `canUseAssignTo`):
@@ -217,6 +220,8 @@ Rules governing who can see and modify Exhibition/Roadshow events and visitors:
 **View** (rewritten 2026-12-02 — events no longer use the lead-style domain/region/employee scoping; enforced server-side in `apply_event_visibility` / `can_see_event` in `app/scope.py`):
 * **Domestic events** (domain not flagged `is_export`, or no domain): visible to everyone holding `marketing.view_events`.
 * **Export-domain events**: visible only to a super user (HRMS `is_superuser`), that Export domain's head, or the person who created the event. Everyone else gets nothing: not in the list, 404 on direct open / file download / lead attribution, hidden from the exhibition picker, reports log and the Price Book source links.
+
+**Amounts**: totals (budget, total spent, analysis, budget pages and Excel) need `marketing.view_event_amounts` / `marketing.admin`; this is hidden on the screen only. Amounts on each entry and the bills are visible to every viewer of the event.
 
 Applied to `GET /api/events/`, `GET /api/events/{id}`, `GET /api/events/{id}/lead-attribution`, the event file-download endpoint, the report log, `GET /api/exhibitions/active` and Price Book source events.
 

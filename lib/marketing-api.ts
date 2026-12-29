@@ -592,6 +592,7 @@ export interface Order {
   stage?: 'terms' | 'drawing' | 'advance' | 'work_order' | 'jobs' | 'complete' | null;
   work_order_count?: number;
   job_count?: number;
+  limited?: boolean; // opened for its work order only: the server left out the lead, value and terms
   terms_approval_template?: string | null;
   terms_approval_chain?: { level: number; approver_username?: string; approver_name?: string }[];
   terms_current_level?: number;

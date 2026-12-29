@@ -651,6 +651,15 @@ Files: `pages/LeadFormPage.tsx`
 
 ## Orders (Inquiry Log)
 
+### Rev 40 — 2026-12-29 (v1.6.4) — [Issue]
+- **Work order people can open orders without lead access.** Someone with `marketing.view_work_order` but not `marketing.view_lead` now gets the Orders menu and sees every order that has a work order (with `marketing.create_work_order`, also the orders ready for one: terms approved, drawing and advance answered). They never get the lead, order value, terms, log, PO or drawing / advance files; the server leaves them out (`limited: true`). People with `view_lead` keep the usual rules, even if they also hold the work order permission.
+- **The approver whose turn it is can open that one order** (terms or work order) even when it is outside their chain, and only while it waits for them. They can decide, not edit. They still need `view_lead` or `view_work_order`.
+- **HRMS "staff" no longer counts as super admin** for approving order terms or work orders, or for opening Order setup before the terms are approved. Only `is_superuser` does. The Service module's own approval check still accepts staff.
+- **Orders only from Won leads, one per lead.** The server refuses anything else; the lead is locked while the order is made, so a double click cannot make two. The single check in `create_order` is all that limits it (no database rule), so more than one order per lead can be allowed later by removing it. Leads that have an order are left out of the New Order list and lose the "Create Order from this lead" button.
+- **New Order** on the empty Orders page is hidden without `marketing.create_lead`.
+- **Deleting an order** that has a work order, or setup files, now says what to remove first. An order with history still cannot be deleted; the message now says so instead of asking to remove the entries.
+- Files: `au-marketing-api/app/order_access.py` (new), `au-marketing-api/app/routers/orders.py`, `order_setup.py`, `leads.py`, `au-marketing-api/app/schemas.py`, `au-marketing-api/tests/test_order_access.py` (new), `test_skip_approval.py`, `pages/OrdersPage.tsx`, `pages/OrderFormPage.tsx`, `pages/LeadFormPage.tsx`, `components/orders/OrderSetupCard.tsx`, `components/ui/Sidebar.tsx`, `components/ui/Navbar.tsx`, `constants.tsx`, `lib/marketing-api.ts`, `ROLE_SCOPING_RULES.md`
+
 ### Rev 39 — 2026-12-29 (v1.6.3) — [Revision]
 - **Created by and Approved by on the work order print:** in two large boxes on the first page and on every job. Approved by shows the approver's name once the work order is fully approved, "Not yet approved" before that, and "Approved automatically" when Settings skips the approval. An older job revision printed from the history always says "Not yet approved", because the approval covers only the latest one.
 - Files: `lib/job-spec-print.ts`, `components/orders/OrderSetupCard.tsx`, `pages/OrderJobPage.tsx`, `lib/marketing-api.ts`, `au-marketing-api/app/routers/order_setup.py`
@@ -1622,6 +1631,11 @@ Moved the app from Tailwind 3 (loaded from a CDN link, no build) to Tailwind 4 (
 ---
 
 ## Events & Exhibitions
+
+### Rev 33 — 2026-12-29 (v1.6.4) — [Issue]
+- **Event totals no longer show in the budget files to people who may not see them.** The combined budget page, its Excel / PDF and the export buttons on the Budget Plan now need `marketing.view_event_amounts` (or `marketing.admin`), like the other totals.
+- **Amounts typed on each entry (hotel, travel, food...) and the uploaded bills stay visible** to everyone who can view the event. Only totals are hidden, and on the screen only: the server still sends the amounts. Lead values in the event's lead list are 0 without the amounts permission.
+- Files: `au-marketing-api/app/event_budget.py`, `au-marketing-api/app/routers/events.py`, `au-marketing-api/tests/test_order_access.py`, `pages/EventBudgetPage.tsx`, `pages/EventBudgetReportPage.tsx`, `pages/EventsListPage.tsx`
 
 ### Rev 32 — 2026-12-29 (v1.6.3) — [Revision]
 - **Detailed budget Excel:** one event now shows a small summary (total, event days, people travelling, budget per day), a group and a description for every cost item, and a "Budget by group" table. The budget PDF shows the same.

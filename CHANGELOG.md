@@ -5,6 +5,27 @@ Format: `[Date] — Category: Description`
 
 ---
 
+## [2026-12-29] — Clearer access for work orders, approvals and event totals (v1.6.4)
+
+### 🖥️ Frontend
+
+#### Work orders — access
+- People who have only the work order permissions can now open **Orders** without access to leads. They see the orders that have a work order, and, if they can create work orders, the orders that are ready for one. The lead, order value, terms and files stay hidden from them.
+
+#### Approvals
+- The person whose turn it is to approve can always open that order, even if it is not one of their team's orders.
+- Only the approver or a super admin can approve order terms and production work orders.
+
+#### Orders
+- Orders can be created only from won leads, with one order per lead.
+- The **New Order** button shows only to people who can create orders.
+- Clearer messages when an order cannot be deleted.
+
+#### Events
+- The combined budget page and the budget Excel and PDF files now need the permission to see event amounts. Amounts filled in on each entry stay visible to everyone who can view the event.
+
+---
+
 ## [2026-12-29] — Work order print, detailed budget Excel and simpler orders (v1.6.3)
 
 ### 🖥️ Frontend

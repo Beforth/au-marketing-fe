@@ -114,7 +114,7 @@ export const EventBudgetPage: React.FC = () => {
       title="Budget Plan"
       description={event.name}
       breadcrumbs={[{ label: 'Events', href: '/events' }, { label: event.name, href: `/events/${event.id}` }, { label: 'Budget Plan' }]}
-      actions={
+      actions={showMoney && (
         <div className="flex items-center gap-2">
           {/* exports what is on screen, saved or not */}
           <Button variant="outline" size="sm" leftIcon={<FileDown size={14} />}
@@ -126,7 +126,7 @@ export const EventBudgetPage: React.FC = () => {
             Download PDF
           </Button>
         </div>
-      }
+      )}
     >
       <form onSubmit={save} className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-5 items-start">
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">

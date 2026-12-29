@@ -2336,7 +2336,7 @@ export const LeadFormPage: React.FC = () => {
               </div>
             </div>
           )}
-          {!viewMode && isEdit && id && formData.status_id === wonStatusId && (
+          {!viewMode && isEdit && id && canCreate && !currentLead?.has_order && formData.status_id === wonStatusId && (
             <div className="mt-3 pt-3 border-t border-slate-200">
               <Button variant="outline" size="sm" className="text-blue-600 border-blue-200 hover:bg-blue-50" leftIcon={<Package size={14} />} onClick={() => navigate(`/orders/new?lead_id=${id}`)}>
                 Create Order from this lead

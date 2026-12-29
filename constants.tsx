@@ -29,13 +29,14 @@ import { NavItem, StatItem, Transaction } from './types';
 
 // Order: Dashboard > Domain > Leads > Quotation > Orders > Database (Orgs/Customers/Contacts) > Reports, then rest
 // Permission codes must match HRMS /api/rbac/user/info/
+// marketing.view_work_order = Orders: view_lead or view_work_order (handled in Sidebar)
 // marketing.view_database = show if user has any of view_organization, view_customer, view_contact (handled in Sidebar)
 export const SIDEBAR_LINKS: NavItem[] = [
   { title: 'Dashboard', icon: LayoutDashboard, href: '/', permission: undefined },
   { title: 'Domains', icon: Globe, href: '/domains', permission: 'rbac.view_domain_tab' },
   { title: 'Leads', icon: Users, href: '/leads', permission: 'marketing.view_lead' },
   { title: 'Quotations', icon: Quote, href: '/quotations', permission: 'marketing.view_lead' },
-  { title: 'Orders', icon: Package, href: '/orders', permission: 'marketing.view_lead' },
+  { title: 'Orders', icon: Package, href: '/orders', permission: 'marketing.view_work_order' },
   { title: 'Database', icon: Database, href: '/database', permission: 'marketing.view_database' },
   { title: 'My Team', icon: UserCheck, href: '/my-team', permission: 'marketing.view_myteam' },
   { title: 'Events', icon: CalendarDays, href: '/events', permission: 'marketing.view_events' },

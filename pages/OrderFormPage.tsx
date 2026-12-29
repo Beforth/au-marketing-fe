@@ -114,6 +114,7 @@ export const OrderFormPage: React.FC = () => {
         expected_delivery_at: o.expected_delivery_at ?? undefined,
         notes: o.notes ?? undefined,
       });
+      if (o.limited) return; // work order side only: no log, lead or PO file
       const acts = await marketingAPI.getOrderActivities(orderId);
       setActivities(acts);
       if (o.lead_id) {
@@ -159,9 +160,9 @@ export const OrderFormPage: React.FC = () => {
           }
         };
         if (wonId) {
-          marketingAPI.getLeads({ status_id: wonId, page_size: 100, include_won_lost: true }).then((r) => loadWon(r.items ?? [])).catch(() => setWonLeads([]));
+          marketingAPI.getLeads({ status_id: wonId, page_size: 100, include_won_lost: true }).then((r) => loadWon((r.items ?? []).filter((l) => !l.has_order))).catch(() => setWonLeads([]));
         } else {
-          marketingAPI.getLeads({ page_size: 50 }).then((r) => loadWon(r.items ?? [])).catch(() => setWonLeads([]));
+          marketingAPI.getLeads({ page_size: 50 }).then((r) => loadWon((r.items ?? []).filter((l) => !l.has_order))).catch(() => setWonLeads([]));
         }
       }).catch(() => setWonLeads([]));
     } else {
@@ -470,16 +471,16 @@ export const OrderFormPage: React.FC = () => {
                 )}
               </LeadHeader>
               <div className="grid gap-1 px-2 py-2 sm:grid-cols-2 lg:grid-cols-4">
-                <Fact label="From lead">
+                {!order.limited && <Fact label="From lead">
                   {lead ? (
                     <button type="button" className="text-sm font-semibold text-blue-600 hover:underline" onClick={() => navigate(`/leads/${lead.id}/edit`)}>
                       {lead.series || `#${lead.id}`} – {leadDisplayName(lead)}
                     </button>
                   ) : '—'}
-                </Fact>
-                <Fact label="Value"><span className="text-lg font-bold tabular-nums">{order.order_value != null ? `₹${Number(order.order_value).toLocaleString('en-IN')}` : '—'}</span></Fact>
+                </Fact>}
+                {!order.limited && <Fact label="Value"><span className="text-lg font-bold tabular-nums">{order.order_value != null ? `₹${Number(order.order_value).toLocaleString('en-IN')}` : '—'}</span></Fact>}
                 <Fact label="Created">{order.created_at ? new Date(order.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' }) : '—'}</Fact>
-                <Fact label="PO file">
+                {!order.limited && <Fact label="PO file">
                   {poFiles.length === 0 ? <span className="text-slate-500">No PO file</span> : (
                     <ul className="space-y-1">
                       {poFiles.map(({ att, activity }) => (
@@ -495,7 +496,7 @@ export const OrderFormPage: React.FC = () => {
                       ))}
                     </ul>
                   )}
-                </Fact>
+                </Fact>}
               </div>
             </>
           );
@@ -510,10 +511,10 @@ export const OrderFormPage: React.FC = () => {
         <OrderPipeline order={progressOrder} />
       </Card>
 
-      {order && <OrderTermsCard order={order} onChange={setOrder} showToast={showToast} />}
+      {order && !order.limited && <OrderTermsCard order={order} onChange={setOrder} showToast={showToast} />}
       {order && <OrderSetupCard order={order} showToast={showToast} onCounts={(wo, jobs) => setSetupCounts({ wo, jobs })} />}
 
-      <OrderHistory activities={activities} onDownload={(aid, attId, name) => orderId && marketingAPI.downloadOrderActivityAttachment(orderId, aid, attId, name)} />
+      {!order.limited && <OrderHistory activities={activities} onDownload={(aid, attId, name) => orderId && marketingAPI.downloadOrderActivityAttachment(orderId, aid, attId, name)} />}
 
       <ConfirmModal
         isOpen={deleteActivityId !== null}

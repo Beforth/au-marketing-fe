@@ -403,7 +403,7 @@ export const OrderSetupCard: React.FC<{ order: Order; showToast: Toast; onCounts
             <span className="text-slate-700">Drawing approved by client: <b className="text-slate-900">{setup.drawing_approved ? 'Yes' : 'No'}</b></span>
             <span className="text-slate-300">|</span>
             <span className="text-slate-700">Advance received: <b className="text-slate-900">{setup.advance_received ? 'Yes' : 'No'}</b></span>
-            <BefButton variant="ghost" size="xs" className="ml-auto" onClick={() => setShowAnswers(true)}>Show files and details</BefButton>
+            {!order.limited && <BefButton variant="ghost" size="xs" className="ml-auto" onClick={() => setShowAnswers(true)}>Show files and details</BefButton>}
           </div>
         )}
         {!compactAnswers && (<>

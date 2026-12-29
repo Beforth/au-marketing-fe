@@ -37,7 +37,8 @@ export const EventsListPage: React.FC = () => {
   const canDelete = useAppSelector(selectHasPermission('marketing.delete_events'));
   const showMoney = useCanSeeEventAmounts();
   const canViewPrices = useAppSelector(selectHasPermission('marketing.view_price_book'));
-  const canMakeBudgetReport = useAppSelector(selectHasPermission('marketing.create_event_budget_report'));
+  const hasBudgetReport = useAppSelector(selectHasPermission('marketing.create_event_budget_report'));
+  const canMakeBudgetReport = hasBudgetReport && showMoney; // the report is all amounts
 
   const [eventType, setEventType] = useRestorableState<EventType>('events:eventType', 'exhibition');
   const [allEvents, setAllEvents] = useState<ExhibitionEvent[]>([]);

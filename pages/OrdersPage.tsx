@@ -69,7 +69,9 @@ export const OrdersPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
-  const ordersTab: OrdersTab = tabParam === 'lost' ? 'lost' : 'won';
+  const canViewLeads = useAppSelector(selectHasPermission('marketing.view_lead')); // false = here for work orders only
+  const canCreate = useAppSelector(selectHasPermission('marketing.create_lead'));
+  const ordersTab: OrdersTab = tabParam === 'lost' && canViewLeads ? 'lost' : 'won';
   const setOrdersTab = (tab: OrdersTab) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -695,16 +697,18 @@ export const OrdersPage: React.FC = () => {
     >
       <div className="space-y-3">
         <div className="flex items-center gap-2 flex-wrap rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-xs">
-          <SegmentToggle<OrdersTab>
-            value={ordersTab}
-            onChange={setOrdersTab}
-            options={[
-              { value: 'won', label: 'Won', icon: Trophy },
-              { value: 'lost', label: 'Lost', icon: XCircle },
-            ]}
-            className="h-9 min-w-[180px]"
-            layoutId="orders-tab"
-          />
+          {canViewLeads && (
+            <SegmentToggle<OrdersTab>
+              value={ordersTab}
+              onChange={setOrdersTab}
+              options={[
+                { value: 'won', label: 'Won', icon: Trophy },
+                { value: 'lost', label: 'Lost', icon: XCircle },
+              ]}
+              className="h-9 min-w-[180px]"
+              layoutId="orders-tab"
+            />
+          )}
           {ordersTab === 'won' && (
             <>
               <SearchInput
@@ -886,11 +890,13 @@ export const OrdersPage: React.FC = () => {
               <div className="py-24 text-center">
                 <p className="text-slate-900 font-semibold">No orders found</p>
                 <p className="text-slate-500 text-sm mt-2">
-                  Create an order from a won lead, or adjust filters.
+                  {canCreate ? 'Create an order from a won lead, or adjust filters.' : 'Adjust the filters to see more.'}
                 </p>
-                <Button className="mt-4" size="sm" onClick={() => navigate('/orders/new')} leftIcon={<Plus size={14} />}>
-                  New Order
-                </Button>
+                {canCreate && (
+                  <Button className="mt-4" size="sm" onClick={() => navigate('/orders/new')} leftIcon={<Plus size={14} />}>
+                    New Order
+                  </Button>
+                )}
               </div>
             ) : (
               <>

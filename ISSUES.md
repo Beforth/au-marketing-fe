@@ -34,10 +34,27 @@
 - [Layout & Navigation](#layout--navigation)
 - [Work Order Formats](#work-order-formats)
 - [Numbering Series](#numbering-series)
+- [Orders](#orders)
 
 ---
 
+## Orders
+
+### 2026-12-29 — Permission gaps found in the check of the order screens
+- **Found:** (1) the work order permissions did nothing alone, because the order page also asked for "view lead"; (2) an approver outside the order's chain got the notification but could not open the order; (3) HRMS "staff" users could approve anything; (4) a direct link could make an order from a lead that was not Won, or a second order; (5) deleting an order with a work order failed with a database error.
+- **Cause:** the order routes checked only `marketing.view_lead` and the creator chain; "super admin" was read as superuser or staff; the Won and "no order yet" rules lived only on the screen.
+- **Fix:** one place decides who opens an order (`app/order_access.py`), and the rules are now checked on the server.
+- **Edge cases:** work order people never receive the lead, value, terms or files. An approver loses access once their turn is over. An order whose log has entries still cannot be deleted, as before.
+- **Existing records:** nothing to repair in the local data (no lead had two orders); the server's data was not checked.
+
 ## Events & Exhibitions
+
+### 2026-12-29 — Event totals visible without the amounts permission
+- **Found:** a person without "view event amounts" could still see the totals on the combined budget page, in its Excel and in the Budget Plan Excel.
+- **Cause:** those pages and buttons did not check the permission.
+- **Fix:** they check it now.
+- **Edge cases:** amounts typed on each entry, and the bills, stay visible on purpose, so the total spent can still be added up by hand.
+- **Existing records:** not affected.
 
 ### 2026-12-02 — Someone in no domain could not create an event (Domain dropdown was empty)
 - **Reported:** a person with the create-event permission but no domain should still be able to create an event.

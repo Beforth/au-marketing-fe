@@ -85,6 +85,7 @@ export const Navbar: React.FC<{ onToggleMenu?: () => void }> = ({ onToggleMenu }
   const hasViewDomain = useAppSelector(selectHasPermission('marketing.view_domain'));
   const hasViewContact = useAppSelector(selectHasPermission('marketing.view_contact'));
   const hasViewLead = useAppSelector(selectHasPermission('marketing.view_lead'));
+  const hasViewWorkOrder = useAppSelector(selectHasPermission('marketing.view_work_order'));
   const hasViewCampaign = useAppSelector(selectHasPermission('marketing.view_campaign'));
   const hasViewCustomer = useAppSelector(selectHasPermission('marketing.view_customer'));
   const hasViewOrganization = useAppSelector(selectHasPermission('marketing.view_organization'));
@@ -99,7 +100,7 @@ export const Navbar: React.FC<{ onToggleMenu?: () => void }> = ({ onToggleMenu }
       { id: 'nav-2', category: 'Pages', title: 'Domains', icon: Globe, href: '/domains', permission: 'marketing.view_domain' },
       { id: 'nav-3', category: 'Pages', title: 'Leads', icon: Users, href: '/leads', permission: 'marketing.view_lead' },
       { id: 'nav-4', category: 'Pages', title: 'Quotations', icon: Quote, href: '/quotations', permission: 'marketing.view_lead' },
-      { id: 'nav-5', category: 'Pages', title: 'Orders', icon: Package, href: '/orders', permission: 'marketing.view_lead' },
+      { id: 'nav-5', category: 'Pages', title: 'Orders', icon: Package, href: '/orders', permission: 'marketing.view_work_order' },
       { id: 'nav-6', category: 'Pages', title: 'Database', icon: Database, href: '/database', permission: 'marketing.view_database' },
       { id: 'nav-schema', category: 'Pages', title: 'Schema / ER diagram', icon: Database, href: '/schema', permission: 'marketing.view_lead' },
       { id: 'nav-9', category: 'Pages', title: 'MIS', icon: PieChart, href: '/reports', permission: 'marketing.view_report' },
@@ -113,6 +114,7 @@ export const Navbar: React.FC<{ onToggleMenu?: () => void }> = ({ onToggleMenu }
         case 'marketing.view_domain': return hasViewDomain;
         case 'marketing.view_contact': return hasViewContact;
         case 'marketing.view_lead': return hasViewLead;
+        case 'marketing.view_work_order': return hasViewLead || hasViewWorkOrder;
         case 'marketing.view_campaign': return hasViewCampaign;
         case 'marketing.view_customer': return hasViewCustomer;
         case 'marketing.view_organization': return hasViewOrganization;
@@ -122,7 +124,7 @@ export const Navbar: React.FC<{ onToggleMenu?: () => void }> = ({ onToggleMenu }
         default: return true;
       }
     });
-  }, [hasViewDomainTab, hasViewDomain, hasViewContact, hasViewLead, hasViewCampaign, hasViewCustomer, hasViewOrganization, hasViewReport, hasAdmin]);
+  }, [hasViewDomainTab, hasViewDomain, hasViewContact, hasViewLead, hasViewWorkOrder, hasViewCampaign, hasViewCustomer, hasViewOrganization, hasViewReport, hasAdmin]);
 
   const searchResults = useMemo(() => {
     const term = globalSearch.trim().toLowerCase();
