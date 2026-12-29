@@ -5,6 +5,17 @@ Format: `[Date] — Category: Description`
 
 ---
 
+## [2026-12-29] — A new What's new box (v1.6.5)
+
+### 🖥️ Frontend
+
+#### What's new
+- **Pick a version.** Versions and their dates are on the left, and the one you pick opens on the right. **Show older** lists earlier ones.
+- **Easier to read.** Each version has a title, an icon for every section and larger text.
+- **Works on a phone.** The versions sit in a row above the text.
+
+---
+
 ## [2026-12-29] — Clearer access for work orders, approvals and event totals (v1.6.4)
 
 ### 🖥️ Frontend

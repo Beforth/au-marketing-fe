@@ -12,9 +12,13 @@ interface ModalProps {
   footer?: React.ReactNode;
   /** Optional class for the inner content box (e.g. max-w-4xl for wider modals) */
   contentClassName?: string;
+  /** Line under the title; also gives the box a larger header with a rule below it */
+  description?: string;
+  /** Replaces the default padding and scrolling of the body (for a body with its own panes) */
+  bodyClassName?: string;
 }
 
-export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, footer, contentClassName }) => {
+export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, footer, contentClassName, description, bodyClassName }) => {
   useEffect(() => {
     if (!isOpen) return;
     const prevOverflow = document.body.style.overflow;
@@ -60,15 +64,18 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
               exit={{ opacity: 0, y: 12 }}
               transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
             >
-            <div className="px-6 pt-5 flex items-center justify-between gap-3">
-              <DialogPrimitive.Title asChild>
-                <h3 className="text-base font-semibold tracking-tight text-foreground">{title}</h3>
-              </DialogPrimitive.Title>
+            <div className={description ? 'flex items-start justify-between gap-3 border-b border-border px-6 py-4' : 'px-6 pt-5 flex items-center justify-between gap-3'}>
+              <div className="min-w-0">
+                <DialogPrimitive.Title asChild>
+                  <h3 className={`${description ? 'text-2xl' : 'text-base'} font-semibold tracking-tight text-foreground`}>{title}</h3>
+                </DialogPrimitive.Title>
+                {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+              </div>
               <button type="button" onClick={onClose} aria-label="Close" className="grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground">
                 <X size={16} />
               </button>
             </div>
-            <div className="px-6 py-4 max-h-[70vh] overflow-y-auto">
+            <div className={bodyClassName ?? 'px-6 py-4 max-h-[70vh] overflow-y-auto'}>
               {children}
             </div>
             {footer && (

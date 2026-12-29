@@ -474,6 +474,12 @@ Confirmed edge cases handled correctly:
 
 ## Layout & Navigation
 
+### 2026-12-29 — "---" at the end of the last bullet in What's new
+- **Found:** while redesigning the popup, the last bullet of each version ended with "---".
+- **Cause:** the changelog script read the line between two versions as more text of the last bullet.
+- **Fix:** the script skips that line.
+- **Existing records:** corrected the next time `python scripts/populate_changelog.py` is run, because it rewrites every version's text.
+
 ### 2026-12-29 — White square corner over a card's rounded edge
 - **Reported:** the corner of a card looked broken: a white square over the rounded border.
 - **Cause:** the table inside has a white background and square corners. Most pages clipped it by hand (`overflow-hidden`), but a few, such as the Events list, did not.

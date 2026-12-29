@@ -3418,6 +3418,7 @@ export interface SupportTicket {
 
 export interface ChangelogSection {
   title: string;
+  intro?: string | null; // paragraph above the bullets, shown in a highlighted box
   items: string[];
 }
 
@@ -3425,6 +3426,7 @@ export interface ChangelogVersionResponse {
   id: number;
   version: string;
   release_date: string;
+  title?: string | null;
   sections: ChangelogSection[];
   created_at: string;
 }

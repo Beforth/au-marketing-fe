@@ -1,215 +1,134 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Bell, Building2, CalendarDays, ClipboardList, Eye, FileText, Hash, LayoutDashboard, Package, Settings2, ShieldCheck, Sparkles, Users, Wrench, type LucideIcon } from 'lucide-react';
 import { Modal } from './ui/Modal';
-import { marketingAPI, ChangelogVersionResponse } from '../lib/marketing-api';
-import { RefreshCw, AlertCircle, Calendar, Sparkles, Bug, ChevronDown, ChevronUp } from 'lucide-react';
-import { Button } from './ui/Button';
+import { Alert } from './befui/alert';
+import { Badge } from './befui/badge';
+import { Button } from './befui/button';
+import { Shimmer } from './dashboard/Skeleton';
+import { marketingAPI, type ChangelogVersionResponse } from '../lib/marketing-api';
+import { cn } from '../lib/utils';
 
-interface VersionsModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
+const PAGE = 6; // versions listed at first, and added by each "Show older"
 
-export const VersionsModal: React.FC<VersionsModalProps> = ({ isOpen, onClose }) => {
-  const [versions, setVersions] = useState<ChangelogVersionResponse[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [showAll, setShowAll] = useState(false);
+// The first word that matches a section title picks its icon
+const SECTION_ICONS: [RegExp, LucideIcon][] = [
+  [/work order|job/i, ClipboardList],
+  [/approv|permission|access|login|sign/i, ShieldCheck],
+  [/order/i, Package],
+  [/event|exhibition|calendar|visit/i, CalendarDays],
+  [/lead|contact|customer|team|employee|people|region/i, Users],
+  [/organi[sz]ation|domain|plant/i, Building2],
+  [/quot|report|dsr|excel|pdf|mis/i, FileText],
+  [/number/i, Hash],
+  [/dashboard|look|design|layout|page/i, LayoutDashboard],
+  [/notif|remind/i, Bell],
+  [/setting/i, Settings2],
+  [/fix|bug|service/i, Wrench],
+];
+const iconFor = (title: string) => SECTION_ICONS.find(([word]) => word.test(title))?.[1] ?? Sparkles;
 
-  const fetchVersions = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+const versionLabel = (v: string) => `v${v.replace(/^v/i, '')}`;
+/** "December 29, 2026" -> 29/12/2026; anything that is not a date stays as written */
+const shortDate = (d: string) => {
+  const t = new Date(d);
+  return Number.isNaN(t.getTime()) ? d : t.toLocaleDateString('en-GB');
+};
+
+/** **bold** and `code` from the changelog text */
+const richText = (text: string) => text.split(/(\*\*.*?\*\*|`.*?`)/g).map((part, i) => {
+  if (part.length > 4 && part.startsWith('**') && part.endsWith('**')) return <strong key={i} className="font-semibold text-foreground">{part.slice(2, -2)}</strong>;
+  if (part.length > 2 && part.startsWith('`') && part.endsWith('`')) return <code key={i} className="rounded-sm bg-secondary px-1.5 py-0.5 font-mono text-[0.9em]">{part.slice(1, -1)}</code>;
+  return part;
+});
+
+/** Release notes: versions on the left, the picked one on the right. */
+export const VersionsModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
+  const [versions, setVersions] = useState<ChangelogVersionResponse[] | null>(null);
+  const [error, setError] = useState('');
+  const [picked, setPicked] = useState(0);
+  const [shown, setShown] = useState(PAGE);
+
+  const load = useCallback(async () => {
+    setError('');
+    setVersions(null);
     try {
-      const data = await marketingAPI.getWhatsNew();
-      setVersions(data);
+      setVersions(await marketingAPI.getWhatsNew());
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Failed to fetch versions');
-    } finally {
-      setLoading(false);
+      setError(e instanceof Error ? e.message : 'Could not load the release notes');
     }
   }, []);
 
   useEffect(() => {
-    if (isOpen) {
-      fetchVersions();
-      // Reset showAll when modal is opened
-      setShowAll(false);
-    }
-  }, [isOpen, fetchVersions]);
+    if (!isOpen) return;
+    setPicked(0);
+    setShown(PAGE);
+    void load();
+  }, [isOpen, load]);
 
-  // Simple Markdown Compile helper for bold (**text**) and code (`text`)
-  const parseMarkdown = (text: string): React.ReactNode => {
-    if (!text) return '';
-    const parts = text.split(/(\*\*.*?\*\*|`.*?`)/g);
-    return parts.map((part, idx) => {
-      if (part.startsWith('**') && part.endsWith('**')) {
-        return (
-          <strong key={idx} className="font-extrabold text-slate-900">
-            {part.slice(2, -2)}
-          </strong>
-        );
-      }
-      if (part.startsWith('`') && part.endsWith('`')) {
-        return (
-          <code key={idx} className="px-1 py-0.5 rounded-sm bg-slate-100 border border-slate-200 text-[11px] font-mono text-slate-800">
-            {part.slice(1, -1)}
-          </code>
-        );
-      }
-      return part;
-    });
-  };
-
-  const displayedVersions = showAll ? versions : versions.slice(0, 1);
+  const v = versions?.[picked];
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="What's New (Versions)"
-      contentClassName="max-w-4xl"
-      footer={
-        <div className="flex justify-end">
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={onClose}
-            className="shadow-lg shadow-blue-500/10 rounded-xl"
-          >
-            Looks good, thanks!
-          </Button>
-        </div>
-      }
+      title="What's new"
+      description="Pick a version to see what changed."
+      contentClassName="flex h-[88vh] max-w-5xl flex-col !overflow-hidden"
+      bodyClassName="flex min-h-0 flex-1 flex-col sm:flex-row"
     >
-      <div className="space-y-6 text-sm text-slate-700 max-h-[65vh] overflow-y-auto pr-3 scrollbar-thin">
-        {loading ? (
-          <div className="space-y-6">
-            <style>{`
-              @keyframes shimmer-sweep {
-                0% {
-                  background-position: -200% 0;
-                }
-                100% {
-                  background-position: 200% 0;
-                }
-              }
-              .shimmer-block {
-                background: linear-gradient(90deg, #eff6ff 25%, #dbeafe 50%, #eff6ff 75%);
-                background-size: 200% 100%;
-                animation: shimmer-sweep 1.5s infinite linear;
-              }
-            `}</style>
-            
-            {/* Version & Date Header Skeleton */}
-            <div className="flex items-center gap-3 border-b border-slate-100 pb-2">
-              <div className="h-6 rounded-lg w-28 shimmer-block" />
-              <div className="h-4 rounded-lg w-36 shimmer-block" />
-            </div>
-
-            {/* Section Lists Skeleton */}
-            <div className="space-y-6 pl-4 border-l-2 border-slate-100/80">
-              <div className="space-y-3">
-                <div className="h-4 rounded-md w-32 shimmer-block" />
-                <div className="space-y-2">
-                  <div className="h-3 rounded-md w-5/6 shimmer-block" />
-                  <div className="h-3 rounded-md w-4/6 shimmer-block" />
-                  <div className="h-3 rounded-md w-3/4 shimmer-block" />
-                </div>
-              </div>
-              <div className="space-y-3">
-                <div className="h-4 rounded-md w-24 shimmer-block" />
-                <div className="space-y-2">
-                  <div className="h-3 rounded-md w-4/5 shimmer-block" />
-                  <div className="h-3 rounded-md w-2/3 shimmer-block" />
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : error ? (
-          <div className="flex flex-col items-center justify-center py-16 px-4 rounded-2xl border border-red-100 bg-red-50/50 gap-4 text-center">
-            <AlertCircle className="w-10 h-10 text-red-500" />
-            <div>
-              <h3 className="text-sm font-bold text-slate-900 mb-1">Failed to load versions</h3>
-              <p className="text-xs text-slate-500 max-w-sm">{error}</p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={fetchVersions}
-              leftIcon={<RefreshCw size={12} />}
-              className="border-red-200 text-red-700 hover:bg-red-50 hover:border-red-300"
+      {versions && versions.length > 0 && (
+        <nav aria-label="Versions" className="flex shrink-0 gap-1 overflow-auto bg-slate-50/50 p-3 sm:w-48 sm:flex-col">
+          {versions.slice(0, shown).map((x, i) => (
+            <button
+              key={x.id}
+              type="button"
+              aria-current={i === picked ? 'true' : undefined}
+              onClick={() => setPicked(i)}
+              className={cn('shrink-0 rounded-lg px-3 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-bf-primary', i === picked ? 'bg-bf-primary-soft' : 'hover:bg-secondary')}
             >
-              Retry
-            </Button>
+              <span className={cn('flex items-center gap-2 text-sm font-semibold tabular-nums', i === picked ? 'text-bf-primary' : 'text-foreground')}>
+                {versionLabel(x.version)}
+                {i === 0 && <Badge variant="success">Latest</Badge>}
+              </span>
+              <span className="block text-xs tabular-nums text-muted-foreground">{shortDate(x.release_date)}</span>
+            </button>
+          ))}
+          {versions.length > shown && (
+            <Button variant="ghost" size="sm" className="shrink-0" onClick={() => setShown((n) => n + PAGE)}><Eye /> Show older</Button>
+          )}
+        </nav>
+      )}
+
+      {/* key: a newly picked version starts at the top */}
+      <div key={v?.id ?? 'none'} className="min-h-0 flex-1 overflow-y-auto px-6 py-5 text-[15px] leading-relaxed text-muted-foreground sm:px-8">
+        {error ? (
+          <Alert variant="danger" title="Could not load the release notes">
+            <p>{error}</p>
+            <Button variant="outline" size="sm" className="mt-2" onClick={() => void load()}>Try again</Button>
+          </Alert>
+        ) : versions === null ? (
+          <div role="status" aria-label="Loading release notes" className="grid gap-4">
+            <Shimmer className="h-7 w-2/3" />
+            {[0, 1, 2, 3, 4].map((i) => <Shimmer key={i} className="h-5 w-full" />)}
           </div>
-        ) : versions.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center opacity-40">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-300 mb-3 border border-slate-200 border-dashed">
-              <Calendar size={20} />
-            </div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">No version history</p>
-            <p className="text-[10px] font-semibold text-slate-400 mt-1 uppercase">Updates will appear here as they release</p>
-          </div>
+        ) : !v ? (
+          <p>No release notes yet.</p>
         ) : (
-          <div className="space-y-8">
-            {displayedVersions.map((v, idx) => (
-              <div key={v.id} className="space-y-4 animate-in fade-in duration-300">
-                {/* Version & Date Header */}
-                <div className="flex items-center gap-3 border-b border-slate-100 pb-2">
-                  <span className="px-2.5 py-1 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-100 rounded-lg">
-                    Version {v.version}
-                  </span>
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1">
-                    <Calendar size={12} className="text-slate-300" />
-                    {v.release_date} {idx === 0 && <span className="text-blue-500 font-extrabold text-[9px] bg-blue-50 border border-blue-100 px-1.5 py-0.5 rounded-sm ml-1 tracking-widest">LATEST</span>}
-                  </span>
-                </div>
-
-                {/* Section Lists */}
-                <div className="space-y-6 pl-4 border-l-2 border-slate-100/80">
-                  {v.sections.map((section) => (
-                    <section key={section.title} className="space-y-2">
-                      <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                        {section.title.toLowerCase().includes('bug') ? (
-                          <Bug size={13} className="text-rose-500 animate-pulse" />
-                        ) : (
-                          <Sparkles size={13} className="text-amber-500" />
-                        )}
-                        {section.title}
-                      </h4>
-                      <ul className="list-disc pl-5 space-y-1.5 text-slate-600 text-xs leading-relaxed font-medium">
-                        {section.items.map((item, itemIdx) => (
-                          <li key={itemIdx}>{parseMarkdown(item)}</li>
-                        ))}
-                      </ul>
-                    </section>
-                  ))}
-                </div>
-              </div>
-            ))}
-
-            {/* Toggle Show All History Button */}
-            {versions.length > 1 && (
-              <div className="flex justify-center pt-4 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setShowAll(!showAll)}
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-700 transition-all flex items-center gap-1.5 py-2 px-4 rounded-xl bg-slate-50 hover:bg-blue-50/50 border border-slate-100 hover:border-blue-100 active:scale-[0.98]"
-                >
-                  {showAll ? (
-                    <>
-                      <ChevronUp size={14} />
-                      Show newest release only
-                    </>
-                  ) : (
-                    <>
-                      <ChevronDown size={14} />
-                      Show older release history ({versions.length - 1} more)
-                    </>
-                  )}
-                </button>
-              </div>
-            )}
-          </div>
+          <>
+            <h4 className="text-xl font-semibold leading-snug tracking-tight text-foreground">{v.title || `Version ${v.version.replace(/^v/i, '')}`}</h4>
+            {v.sections.map((s, i) => {
+              const Icon = iconFor(s.title);
+              return (
+                <section key={i} className="mt-7">
+                  <h5 className="mb-2 flex items-center gap-2.5 text-base font-semibold text-foreground"><Icon size={20} className="shrink-0 text-bf-primary" /> {s.title}</h5>
+                  {s.intro && <p className="mb-4 mt-3 rounded-lg border border-bf-primary/25 bg-bf-primary/5 px-4 py-3">{richText(s.intro)}</p>}
+                  <ul className="list-disc space-y-1.5 pl-[1.9rem] marker:text-slate-300">
+                    {s.items.map((item, j) => <li key={j}>{richText(item)}</li>)}
+                  </ul>
+                </section>
+              );
+            })}
+          </>
         )}
       </div>
     </Modal>

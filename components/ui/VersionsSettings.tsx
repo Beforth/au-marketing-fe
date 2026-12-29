@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '.
 
 interface SectionFormState {
   title: string;
+  intro?: string | null; // kept as it is; comes from CHANGELOG.md
   items: string[];
 }
 
@@ -21,6 +22,7 @@ export const VersionsSettings: React.FC = () => {
   // Form Fields
   const [formVersion, setFormVersion] = useState('');
   const [formReleaseDate, setFormReleaseDate] = useState('');
+  const [formTitle, setFormTitle] = useState('');
   const [formSections, setFormSections] = useState<SectionFormState[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
@@ -44,6 +46,7 @@ export const VersionsSettings: React.FC = () => {
     setEditingVersion(null);
     setFormVersion('');
     setFormReleaseDate('');
+    setFormTitle('');
     setFormSections([{ title: 'Features', items: [''] }]);
     setIsFormOpen(true);
   };
@@ -52,8 +55,10 @@ export const VersionsSettings: React.FC = () => {
     setEditingVersion(v);
     setFormVersion(v.version);
     setFormReleaseDate(v.release_date);
+    setFormTitle(v.title ?? '');
     setFormSections(v.sections.map(s => ({
       title: s.title,
+      intro: s.intro,
       items: s.items.length > 0 ? [...s.items] : ['']
     })));
     setIsFormOpen(true);
@@ -117,6 +122,7 @@ export const VersionsSettings: React.FC = () => {
     const cleanedSections: ChangelogSection[] = formSections
       .map(s => ({
         title: s.title.trim(),
+        intro: s.intro,
         items: s.items.map(i => i.trim()).filter(i => i.length > 0)
       }))
       .filter(s => s.title.length > 0 && s.items.length > 0);
@@ -129,6 +135,7 @@ export const VersionsSettings: React.FC = () => {
     const payload = {
       version: formVersion.trim(),
       release_date: formReleaseDate.trim(),
+      title: formTitle.trim() || null,
       sections: cleanedSections
     };
 
@@ -205,6 +212,15 @@ export const VersionsSettings: React.FC = () => {
               onChange={e => setFormReleaseDate(e.target.value)}
               placeholder="e.g. June 15, 2026"
               required
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <Label className="text-xs font-semibold text-slate-500 mb-1.5 block">Title</Label>
+            <Input
+              value={formTitle}
+              onChange={e => setFormTitle(e.target.value)}
+              placeholder="e.g. A cleaner, consistent new look"
+              maxLength={255}
             />
           </div>
         </div>

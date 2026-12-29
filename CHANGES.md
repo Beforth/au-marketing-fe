@@ -1449,6 +1449,14 @@ Files: `pages/ReportsPage.tsx`, `lib/marketing-api.ts`, `components/ui/ChartsSec
 
 ## Global UI, Formatting & Bug Fixes
 
+### Rev 17 — 2026-12-29 (v1.6.5) — [Revision]
+- **"What's new" popup redesigned to match the HRMS one:** versions with dates on the left (six at a time, **Show older** adds more), the picked version on the right with its title, an icon per section and larger text. On a phone the versions sit above the text. The "Looks good, thanks!" button is gone; the ✕ closes it. If it cannot load, it offers **Try again**.
+- **Release titles are now saved.** New nullable column `changelog_versions.title`, filled from the CHANGELOG.md heading by `populate_changelog.py`; a version without one shows "Version x.y.z". It can be edited in Settings → Versions. Needs `alembic revision --autogenerate` + `alembic upgrade head`, then the script.
+- **Highlighted box:** a paragraph written above a section's bullets in CHANGELOG.md is saved as the section's `intro` and shown in a blue box.
+- [Issue] The script no longer adds a stray "---" to the last bullet of a version.
+- `Modal` has two new optional props, `description` (larger header with a line under it) and `bodyClassName`; other popups look the same.
+- Files: `components/VersionsModal.tsx`, `components/ui/Modal.tsx`, `components/ui/VersionsSettings.tsx`, `lib/marketing-api.ts`, `au-marketing-api/app/models.py`, `schemas.py`, `routers/whats_new.py`, `au-marketing-api/scripts/populate_changelog.py`
+
 ### Rev 16 — 2026-12-29 (v1.6.3) — [Issue]
 - **Square white corners on list cards:** on some lists (e.g. Events) the table covered the card's rounded corners. The shared card now clips content that touches its edges, so every list has clean corners and sticky table heads still work.
 - Files: `components/ui/Card.tsx`
