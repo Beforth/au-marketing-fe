@@ -21,6 +21,8 @@ import { marketingAPI, PriceBookEntry, PriceBookFile, PriceBookKind, DEFAULT_PAG
 
 const dateText = (d?: string | null) => (d ? new Date(d).toLocaleDateString('en-IN') : '—');
 const rupees = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
+/** A hotel saved on an event as one total has no price per night; it is shown, but edited on the event. */
+const billText = (r: PriceBookEntry) => (r.total_bill ? `Total bill ${rupees(r.total_bill)}` : 'Total bill only');
 const KINDS = [{ value: 'hotel' as PriceBookKind, label: 'Hotels' }, { value: 'gift' as PriceBookKind, label: 'Gifts' }];
 const blank = { name: '', location: '', people: '1', price: '', note: '' };
 
@@ -123,9 +125,11 @@ export const EventPriceBookPage: React.FC = () => {
     { key: 'name', label: hotel ? 'Hotel' : 'Gift', render: (r) => <span className="font-semibold text-slate-900">{r.name}</span> },
     ...(hotel ? [
       { key: 'location', label: 'City / address', render: (r: PriceBookEntry) => <span className="text-slate-600">{r.location || '—'}</span> },
-      { key: 'people', label: 'People in room', align: 'right' as const, render: (r: PriceBookEntry) => <span className="tabular-nums">{r.people}</span> },
+      { key: 'people', label: 'People in room', align: 'right' as const, render: (r: PriceBookEntry) => <span className="tabular-nums">{r.people ?? '—'}</span> },
     ] : []),
-    { key: 'price', label: hotel ? 'Price per night' : 'Price per piece', align: 'right', render: (r) => <span className="font-semibold tabular-nums">{rupees(r.price)}</span> },
+    { key: 'price', label: hotel ? 'Price per night' : 'Price per piece', align: 'right', render: (r) => (r.bill_only
+      ? <span className="block"><span className="font-semibold tabular-nums">{billText(r)}</span><span className="block text-xs text-slate-500">Price per night not entered</span></span>
+      : <span className="font-semibold tabular-nums">{rupees(r.price)}</span>) },
     { key: 'event_date', label: 'Event start date', render: (r) => <span className="tabular-nums text-slate-600">{dateText(r.event_date)}{!r.source_event_id && !r.source_hidden && <span className="text-slate-400"> (added)</span>}</span> },
     ...(hotel ? [{ key: 'files', label: 'Files', align: 'center' as const, render: (r: PriceBookEntry) => (r.files?.length
       ? <span className="inline-flex items-center gap-1 text-blue-600"><Paperclip size={14} />{r.files.length}</span> : <span className="text-slate-300">—</span>) }] : []),
@@ -138,7 +142,7 @@ export const EventPriceBookPage: React.FC = () => {
     },
     ...(canEdit || canDelete ? [{
       key: 'actions', label: '', align: 'right' as const, width: 90,
-      render: (r: PriceBookEntry) => (
+      render: (r: PriceBookEntry) => !r.bill_only && (
         <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
           {canEdit && <Button variant="ghost" size="xs" aria-label="Edit" className="w-8 h-8 p-0 border border-slate-200 bg-white text-blue-600 hover:bg-slate-50" onClick={() => openForm(r)}><Edit size={16} /></Button>}
           {canDelete && <Button variant="ghost" size="xs" aria-label="Delete" className="w-8 h-8 p-0 border border-slate-200 bg-white text-rose-500 hover:bg-slate-50" onClick={() => setRemoveRow(r)}><Trash2 size={16} /></Button>}
@@ -149,7 +153,7 @@ export const EventPriceBookPage: React.FC = () => {
   return (
     <PageLayout
       title="Price Book"
-      description="Hotel room and gift prices, added automatically when an event is saved. Hotel prices are per room per night, by how many people share the room. The date is the start date of the event the price came from; each event keeps its own row and invoices. Open a row to see its invoice files."
+      description="Hotel room and gift prices, added automatically when an event is saved. Hotel prices are per room per night, by how many people share the room. A hotel entered as one total shows its total bill. The date is the start date of the event the price came from; each event keeps its own row and invoices. Open a row to see its invoice files."
       breadcrumbs={crumbs}
       actions={canCreate && (
         <div className="flex items-center gap-2">
@@ -184,8 +188,9 @@ export const EventPriceBookPage: React.FC = () => {
         title={viewRow?.name || ''}
         subtitle={viewRow?.kind === 'hotel' ? 'Hotel room price' : 'Gift price'}
         fields={viewRow ? [
-          { label: viewRow.kind === 'hotel' ? 'Price per night' : 'Price per piece', section: 'Price', value: rupees(viewRow.price) },
-          { label: 'People in room', section: 'Price', value: viewRow.kind === 'hotel' ? viewRow.people : undefined },
+          { label: viewRow.kind === 'hotel' ? 'Price per night' : 'Price per piece', section: 'Price', value: viewRow.bill_only ? 'Not entered' : rupees(viewRow.price) },
+          { label: 'Total bill', section: 'Price', value: viewRow.bill_only ? (viewRow.total_bill ? rupees(viewRow.total_bill) : 'Hidden: needs permission to see event amounts') : undefined },
+          { label: 'People in room', section: 'Price', value: viewRow.kind === 'hotel' && !viewRow.bill_only ? viewRow.people : undefined },
           { label: 'City / address', section: 'Price', value: viewRow.location },
           { label: 'Note', section: 'Price', value: viewRow.note },
           { label: 'Source', section: 'Added', value: viewRow.source_event_id ? viewRow.source_event_name || `Event #${viewRow.source_event_id}` : viewRow.source_hidden ? 'Another event' : 'Added manually', href: viewRow.source_event_id ? `/events/${viewRow.source_event_id}` : undefined },
@@ -193,7 +198,7 @@ export const EventPriceBookPage: React.FC = () => {
           { label: 'Added on', section: 'Added', value: viewRow.created_at ? new Date(viewRow.created_at).toLocaleDateString('en-IN') : '' },
           { label: 'Last changed', section: 'Added', value: viewRow.updated_at ? new Date(viewRow.updated_at).toLocaleDateString('en-IN') : '' },
         ] : []}
-        footer={viewRow && (canEdit || canDelete) && (
+        footer={viewRow && !viewRow.bill_only && (canEdit || canDelete) && (
           <>
             {canEdit && <Button variant="outline" className="flex-1" leftIcon={<Edit size={15} />} onClick={() => { openForm(viewRow); setViewRow(null); }}>Edit</Button>}
             {canDelete && <Button variant="outline" className="flex-1 text-rose-600" leftIcon={<Trash2 size={15} />} onClick={() => { setRemoveRow(viewRow); setViewRow(null); }}>Delete</Button>}
@@ -224,8 +229,8 @@ export const EventPriceBookPage: React.FC = () => {
               <dl className="rounded-xl border border-slate-200 divide-y divide-slate-100">
                 {same.map((r) => (
                   <div key={r.id} className={`flex justify-between gap-4 px-4 py-2.5 text-sm ${r.id === viewRow.id ? 'bg-blue-50/60' : ''}`}>
-                    <dt className="text-slate-500">{r.kind === 'hotel' ? `${r.people} ${r.people === 1 ? 'person' : 'people'}` : 'Per piece'}{r.source_event_name ? ` · ${r.source_event_name}` : ''}</dt>
-                    <dd className="font-medium tabular-nums text-slate-900">{rupees(r.price)}</dd>
+                    <dt className="text-slate-500">{r.bill_only ? 'Whole stay' : r.kind === 'hotel' ? `${r.people} ${r.people === 1 ? 'person' : 'people'}` : 'Per piece'}{r.source_event_name ? ` · ${r.source_event_name}` : ''}</dt>
+                    <dd className="font-medium tabular-nums text-slate-900">{r.bill_only ? billText(r) : rupees(r.price)}</dd>
                   </div>
                 ))}
               </dl>

@@ -40,6 +40,8 @@ export const EventsListPage: React.FC = () => {
   const hasBudgetReport = useAppSelector(selectHasPermission('marketing.create_event_budget_report'));
   const canMakeBudgetReport = hasBudgetReport && showMoney; // the report is all amounts
 
+  const hasAllBudget = useAppSelector(selectHasPermission('marketing.view_all_events_budget'));
+
   const [eventType, setEventType] = useRestorableState<EventType>('events:eventType', 'exhibition');
   const [allEvents, setAllEvents] = useState<ExhibitionEvent[]>([]);
   // sessionStorage: the year and ticks survive a refresh and coming back from the budget preview
@@ -115,6 +117,13 @@ export const EventsListPage: React.FC = () => {
   const totalPages = Math.ceil(total / pageSize) || 1;
   const shownPage = Math.min(page, totalPages);
   const data = filtered.slice((shownPage - 1) * pageSize, shownPage * pageSize);
+  const typeWord = `${EVENT_TYPE_LABEL[eventType].toLowerCase()}${total === 1 ? '' : 's'}`;
+  const tickedHere = filtered.filter((e) => selected.includes(e.id)).length;
+  const allTicked = total > 0 && tickedHere === total;
+  const toggleAll = () => setSelected((ids) => {
+    const here = filtered.map((e) => e.id);
+    return allTicked ? ids.filter((id) => !here.includes(id)) : Array.from(new Set([...ids, ...here]));
+  });
   const toggle = (id: number) => setSelected((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
 
   const allColumns: Column<ExhibitionEvent>[] = [
@@ -261,6 +270,11 @@ export const EventsListPage: React.FC = () => {
       breadcrumbs={[{ label: 'Events' }]}
       actions={
         <div className="flex items-center gap-2">
+          {hasAllBudget && showMoney && (
+            <Button size="sm" variant="outline" onClick={() => navigate(`/events/all-budget${year ? `?year=${year}` : ''}`)} leftIcon={<FileText size={14} />}>
+              Budget for all events
+            </Button>
+          )}
           {canViewPrices && (
             <Button size="sm" variant="outline" onClick={() => navigate('/events/price-book')} leftIcon={<BookOpen size={14} />}>
               Price Book
@@ -295,12 +309,13 @@ export const EventsListPage: React.FC = () => {
 
         {canMakeBudgetReport && filtered.length > 0 && (
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-blue-100 bg-blue-50/50 px-4 py-2">
+            <label htmlFor="select-all-events" className="inline-flex min-h-9 cursor-pointer items-center gap-2.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-900 hover:border-slate-400">
+              <Checkbox id="select-all-events" checked={allTicked} onCheckedChange={toggleAll} />
+              Select all {total} {typeWord}
+            </label>
             <p className="text-sm text-slate-700" aria-live="polite">
-              {selected.length ? `${selected.length} selected` : `Tick ${EVENT_TYPE_LABEL[eventType].toLowerCase()}s to create one combined budget`}
+              {selected.length ? <><strong className="text-slate-900">{tickedHere} of {total}</strong> selected{selected.length > tickedHere && `, and ${selected.length - tickedHere} not shown by this search`}</> : 'or tick them one by one for a combined budget'}
             </p>
-            <Button variant="ghost" size="xs" onClick={() => setSelected(Array.from(new Set([...selected, ...filtered.map((e) => e.id)])))}>
-              Select all ({filtered.length})
-            </Button>
             {selected.length > 0 && <Button variant="ghost" size="xs" onClick={() => setSelected([])}>Clear</Button>}
             <Button size="sm" className="ml-auto" leftIcon={<FileText size={14} />} disabled={!selected.length}
               onClick={() => {

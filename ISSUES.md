@@ -49,6 +49,13 @@
 
 ## Events & Exhibitions
 
+### 2026-12-30 — Price Book empty although a hotel was filled in on the event
+- **Reported:** Shiva Associates was entered on an event with a final bill of ₹1,50,000, but the Price Book showed no hotels.
+- **Cause:** the Price Book only took rooms that had both a price per night and guests. A hotel entered as one total was skipped without a message, and "Fill from events" skipped it too. Found from the code and the screenshot (room total ₹0); the saved record itself was not checked.
+- **Fix:** such hotels are now listed with their total bill and "Price per night not entered".
+- **Edge cases:** the total is never offered as a nightly price. People without "view event amounts" see the hotel but not the total. To correct a row, edit the hotel on its event. Once a room has a price and guests, the normal price row replaces it.
+- **Existing records:** nothing to repair; hotels already saved appear by themselves.
+
 ### 2026-12-29 — Event totals visible without the amounts permission
 - **Found:** a person without "view event amounts" could still see the totals on the combined budget page, in its Excel and in the Budget Plan Excel.
 - **Cause:** those pages and buttons did not check the permission.

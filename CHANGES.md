@@ -37,7 +37,7 @@ This file complements, and does **not** replace, the `CHANGELOG.md` conventions 
 - [Tooling & Scripts](#tooling--scripts) — rev 1.2.1, 1.2.6, 1.4.8, 1.4.9, 1.4.2, 1.4.5
 - [Design System Documentation](#design-system-documentation) — rev 1.2.6
 - [External Visiting Card Integration](#external-visiting-card-integration) — rev 1.3.0, 1.4.10
-- [Events & Exhibitions](#events--exhibitions) — rev 1.3.0, 1.5.3, 1.6.3
+- [Events & Exhibitions](#events--exhibitions) — rev 1.3.0, 1.5.3, 1.6.3, 1.6.6
 - [API Reference Documentation](#api-reference-documentation) — rev 1.3.0
 - [Intranet SSO](#intranet-sso) — rev 1.3.1
 - [HRMS Daily Service Reports & Expenses](#hrms-daily-service-reports--expenses) — rev 1.4.2, 1.4.5, 1.4.7
@@ -1643,6 +1643,13 @@ Moved the app from Tailwind 3 (loaded from a CDN link, no build) to Tailwind 4 (
 ---
 
 ## Events & Exhibitions
+
+### Rev 34 — 2026-12-30 (v1.6.6) — [Issue] / [Revision]
+- **[Issue] Price Book was empty for hotels entered as one total.** A hotel with only a final bill (or rooms without a price or guests) was skipped. It is now listed as "Total bill ₹…, price per night not entered", linked to its event, with its invoices. Read-only, not stored, and never suggested as a nightly price. The amount needs `view_event_amounts`. Events outside a person's scope are left out.
+- **[Revision] Budget for all events.** New page `/events/all-budget` (button on the Events page): every exhibition, roadshow and seminar of one financial year. Excel has Summary, Exhibitions, Roadshows and Seminars tabs, with the Summary linked by formulas; the PDF has the overview and sign-off on page 1, then a section per type. New permissions: `marketing.view_all_events_budget` (open the page) and `marketing.create_all_events_budget` (download Excel and PDF). Both also need `view_event_amounts`. Exports are in the audit log. As with the other reports, the files are built in the browser.
+- **[Revision] New look for the budget PDF and Excel.** Key figures on top, lighter lines, wider event names, a highlighted Total column and quarter subtotals for every cost item. Events without a budget move to a "Budget pending" list. Cost columns with no amounts stay, on request. The event cost report and budget plan PDFs share the lighter style.
+- **[Revision] Clearer "Select all"** on the Events page: a labelled checkbox ("Select all 9 exhibitions") with "3 of 9 selected".
+- Files: `lib/event-costs.ts`, `lib/marketing-api.ts`, `pages/EventBudgetReportPage.tsx`, `pages/EventsListPage.tsx`, `pages/EventPriceBookPage.tsx`, `App.tsx`, `src/test/event-costs.test.ts`, `au-marketing-api/app/event_budget.py`, `au-marketing-api/app/schemas.py`, `au-marketing-api/app/routers/events.py`, `au-marketing-api/app/routers/price_book.py`, `au-marketing-api/tests/test_price_book.py`, `au-marketing-api/tests/test_event_budget.py`
 
 ### Rev 33 — 2026-12-29 (v1.6.4) — [Issue]
 - **Event totals no longer show in the budget files to people who may not see them.** The combined budget page, its Excel / PDF and the export buttons on the Budget Plan now need `marketing.view_event_amounts` (or `marketing.admin`), like the other totals.

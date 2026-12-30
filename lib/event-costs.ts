@@ -137,7 +137,8 @@ export interface ReportDoc {
   excelGraphs?: Graph[]; // Excel only: beside a narrow table, on a Graphs tab for a wide one
   eventSheets?: ReportDoc[]; // Excel: one more tab per event, after the main one
   sheets?: boolean; // Excel: Summary, Graphs and Details tabs, landscape
-  audit?: { report: 'combined' | 'plan' | 'report'; event_ids: number[] }; // recorded when exported
+  tabs?: { name: string; doc: ReportDoc }[]; // one Excel tab and one PDF section each, after the overview
+  audit?: { report: 'combined' | 'all' | 'plan' | 'report'; event_ids: number[] }; // recorded when exported
 }
 
 /** Horizontal bars: one per series for each row. */
@@ -265,8 +266,12 @@ export const eventBudget = (ev: ExhibitionEvent) =>
 /** One combined budget for the selected exhibitions, for sharing. */
 export function yearlyBudgetDoc(events: ExhibitionEvent[], type: EventType = 'exhibition'): ReportDoc {
   const typeName = EVENT_TYPE_LABEL[type];
-  const list = [...events].sort((a, b) => a.start_date.localeCompare(b.start_date));
-  const yearList = Array.from(new Set(list.map((e) => fyOf(e.start_date))));
+  const everyone = [...events].sort((a, b) => a.start_date.localeCompare(b.start_date));
+  const yearList = Array.from(new Set(everyone.map((e) => fyOf(e.start_date))));
+  // events without a budget get their own short list; when none has a budget they stay in the main table
+  const budgeted = everyone.filter((e) => eventBudget(e) > 0);
+  const list = budgeted.length ? budgeted : everyone;
+  const pending = budgeted.length ? everyone.filter((e) => !eventBudget(e)) : [];
   const years = yearList.map((y) => `FY ${y}`).join(', ');
   const itemLabels = plannedCategories(type, {}).map((c) => c.label);
   const total = sum(list.map(eventBudget));
@@ -289,19 +294,22 @@ export function yearlyBudgetDoc(events: ExhibitionEvent[], type: EventType = 'ex
       : eventBudget(e) || 'Not set',
   ]);
 
-  const missing = list.filter((e) => !eventBudget(e));
   const unsplit = list.filter((e) => !hasBudgetPlan(e) && eventBudget(e) > 0);
   const names = (l: ExhibitionEvent[]) => l.map((e) => e.name).join(', ');
   const notes = [
-    ...(missing.length ? [`${missing.length} ${typeName.toLowerCase()}(s) with no budget yet, not included in the total: ${names(missing)}.`] : []),
     ...(unsplit.length ? [`Budget entered as a single figure (no item breakdown): ${names(unsplit)}.`] : []),
   ];
 
   return {
     title: `${typeName} Budget: ${years}`,
-    audit: { report: 'combined', event_ids: list.map((e) => e.id) },
+    audit: { report: 'combined', event_ids: everyone.map((e) => e.id) },
     fileName: `${typeName}_Budget_${years.replace(/[^\w-]+/g, '_')}`,
-    meta: [['Prepared on', today()], [`${typeName}s`, String(list.length)]],
+    meta: [['Prepared on', today()]],
+    summary: [
+      ['Total budget', { formula: `${letter(totalCol)}{total0}`, result: total }],
+      [`${typeName}s`, String(everyone.length)],
+      ['Budget pending', String(everyone.length - budgeted.length)],
+    ],
     tables: [
       {
         columns: ['No.', 'Quarter', typeName, 'Location', 'From', 'To', ...itemLabels, 'Total'],
@@ -309,20 +317,26 @@ export function yearlyBudgetDoc(events: ExhibitionEvent[], type: EventType = 'ex
         rows,
         total: ['', '', 'Grand Total', '', '', '', ...itemTotals.map((v, i) => colSum(firstItem + i, v)), colSum(totalCol, total)],
         hide: [1, 3, 4, 5],
-        sub: { col: 2, lines: list.map((e) => `${dates(e)} · ${e.location || '—'}`) },
-        groups: { keys, headings, labelCol: 2, sumCols: [totalCol] },
+        sub: { col: 2, lines: list.map((e) => `${dates(e)} · ${(e.location || '—').replace(/\s+,/g, ',')}`) },
+        groups: { keys, headings, labelCol: 2, sumCols: [...itemLabels, 'Total'].map((_, i) => firstItem + i) },
       },
       {
         title: 'Quarterly Summary',
-        columns: ['Quarter', 'Budget'],
-        money: [1],
+        // starts at column C, so every cost item sits right under its column in the main table
+        columns: ['Quarter', 'With budget', '', '', ...itemLabels, 'Total'],
+        money: [1, ...[...itemLabels, 'Total'].map((_, i) => firstItem - 2 + i)],
         at: 2,
         excelOnly: true, // the PDF shows these as subtotals inside the main table
-        rows: Object.keys(headings).map((k) => [k, {
-          formula: `SUMIF($B$\{first0}:$B$\{last0},C{r},$${letter(totalCol)}$\{first0}:$${letter(totalCol)}$\{last0})`,
-          result: sum(list.filter((_, i) => keys[i] === k).map(eventBudget)),
-        }]),
-        total: ['Total', colSum(3, total)],
+        rows: Object.keys(headings).map((k) => {
+          const inQuarter = list.map((_, i) => i).filter((i) => keys[i] === k);
+          const sumIf = (col: number, result: number): Formula => ({
+            formula: `SUMIF($B$\{first0}:$B$\{last0},$C{r},${letter(col)}$\{first0}:${letter(col)}$\{last0})`, result,
+          });
+          return [k, { formula: 'COUNTIF($B${first0}:$B${last0},$C{r})', result: inQuarter.length }, '', '',
+            ...itemLabels.map((_, j) => sumIf(firstItem + j, sum(inQuarter.map((i) => items[i]?.[j] || 0)))),
+            sumIf(totalCol, sum(inQuarter.map((i) => eventBudget(list[i]))))];
+        }),
+        total: ['Total', colSum(3, list.length), '', '', ...itemTotals.map((v, i) => colSum(firstItem + i, v)), colSum(totalCol, total)],
       },
       {
         title: 'Budget by cost item',
@@ -338,6 +352,13 @@ export function yearlyBudgetDoc(events: ExhibitionEvent[], type: EventType = 'ex
           { formula: `IF(${letter(totalCol)}{total0}=0,0,D{r}/${letter(totalCol)}{total0})`, result: total ? amount / total : 0 }]),
         total: ['Total', colSum(3, total), colSum(4, total ? 1 : 0)],
       },
+      ...(pending.length ? [{
+        title: `Budget pending: ${pending.length} ${typeName.toLowerCase()}${pending.length === 1 ? '' : 's'}, not in the total`,
+        columns: [typeName, 'Location', 'From', 'To'],
+        money: [],
+        at: 2,
+        rows: pending.map((e): Cell[] => [e.name, e.location || '—', excelDate(e.start_date), excelDate(e.end_date)]),
+      }] : []),
     ],
     excelGraphs: [
       ...amountGraph(`Budget by ${typeName.toLowerCase()}`, undefined, list.map((e) => ({ label: e.name, amount: eventBudget(e) }))),
@@ -350,6 +371,92 @@ export function yearlyBudgetDoc(events: ExhibitionEvent[], type: EventType = 'ex
       ...itemLabels.map((label, i) => ({ label, amount: itemTotals[i] })),
       { label: 'No breakdown', amount: sum(unsplit.map(eventBudget)) },
     ]),
+  };
+}
+
+const ALL_TYPES: EventType[] = ['exhibition', 'roadshow', 'seminar'];
+
+/** One financial year's budget of exhibitions, roadshows and seminars: an overview, then one tab (Excel) or section (PDF) per type. */
+export function allEventsBudgetDoc(events: ExhibitionEvent[], fy: string): ReportDoc {
+  const inYear = events.filter((e) => fyOf(e.start_date) === fy);
+  const parts = ALL_TYPES.map((type) => {
+    const list = inYear.filter((e) => e.type === type);
+    const tab = `${EVENT_TYPE_LABEL[type]}s`;
+    // lines that only differ in name by type share one row in the overview
+    const items = plannedCategories(type, {}).map((c) => (c.label === bookingLabel(type) ? 'Space / table / venue' : c.label === suppliesLabel(type) ? 'Event supplies' : c.label));
+    const planned = list.filter(hasBudgetPlan).map((e) => plannedCategories(type, e.budget_plan || {}));
+    return {
+      type, tab, list, items,
+      total: sum(list.map(eventBudget)),
+      withBudget: list.filter((e) => eventBudget(e) > 0).length,
+      itemTotal: (item: string) => sum(planned.map((p) => p[items.indexOf(item)]?.amount || 0)),
+      totalCol: letter(6 + items.length), // same layout as yearlyBudgetDoc
+    };
+  });
+  type Part = (typeof parts)[number];
+  // live links to the tab of that type; a type with no events has no tab
+  const link = (p: Part, col: string, match: string, key: string, result: number): Cell =>
+    (p.list.length ? { formula: `SUMIF(${p.tab}!$${match}:$${match},${key},${p.tab}!$${col}:$${col})`, result } : 0);
+  const total = sum(parts.map((p) => p.total));
+  const withBudget = sum(parts.map((p) => p.withBudget));
+  const share = (amount: number): Cell => ({ formula: 'IF(F{total0}=0,0,F{r}/F{total0})', result: total ? amount / total : 0 });
+  const quarters = Array.from(new Map(inYear.map((e) => [quarterOf(e.start_date).n, quarterOf(e.start_date).span]))).sort((a, b) => a[0] - b[0]);
+  const itemNames = Array.from(new Set(parts.flatMap((p) => p.items)));
+  itemNames.push(...itemNames.splice(itemNames.indexOf('Other Expense'), 1)); // always last
+  const noSplit = parts.map((p) => sum(p.list.filter((e) => !hasBudgetPlan(e)).map(eventBudget)));
+  const byType = (cells: Cell[], amounts: number[]): Cell[] => [...cells, { formula: 'SUM(C{r}:E{r})', result: sum(amounts) }];
+  const typeTotals = (label: string): Cell[] => [label, ...parts.map((p, i) => colSum(2 + i, p.total)), colSum(5, total)];
+
+  return {
+    title: `Events Budget: FY ${fy}`,
+    audit: { report: 'all', event_ids: inYear.map((e) => e.id) },
+    fileName: `Events_Budget_FY_${fy}`,
+    meta: [['Prepared on', today()]],
+    summary: [
+      ['Total budget', { formula: 'F{total0}', result: total }],
+      ['Events', String(inYear.length)],
+      ['Budget pending', String(inYear.length - withBudget)],
+    ],
+    tables: [
+      {
+        columns: ['No.', 'Event type', 'Events', 'With budget', 'Budget pending', 'Budget', 'Share'],
+        money: [2, 3, 4, 5],
+        percent: [6],
+        rows: parts.map((p, i) => [i + 1, p.tab, p.list.length, p.withBudget, p.list.length - p.withBudget, link(p, p.totalCol, 'C', '"Grand Total"', p.total), share(p.total)]),
+        total: ['', 'Total', colSum(2, inYear.length), colSum(3, withBudget), colSum(4, inYear.length - withBudget), colSum(5, total), colSum(6, total ? 1 : 0)],
+      },
+      {
+        title: 'By quarter',
+        columns: ['Quarter', ...parts.map((p) => p.tab), 'Total'],
+        money: [1, 2, 3, 4],
+        at: 1,
+        rows: quarters.map(([n, span]) => {
+          const amounts = parts.map((p) => sum(p.list.filter((e) => quarterOf(e.start_date).n === n).map(eventBudget)));
+          return byType([`Q${n} (${span})`, ...parts.map((p, i) => link(p, p.totalCol, 'B', `"Q${n}"`, amounts[i]))], amounts);
+        }),
+        total: typeTotals('Total'),
+      },
+      {
+        title: 'By cost item',
+        columns: ['Cost item', ...parts.map((p) => p.tab), 'Total'],
+        money: [1, 2, 3, 4],
+        at: 1,
+        rows: [
+          ...itemNames.map((item) => {
+            const amounts = parts.map((p) => p.itemTotal(item));
+            return byType([item, ...parts.map((p, i) => (p.items.includes(item) ? link(p, letter(6 + p.items.indexOf(item)), 'C', '"Grand Total"', amounts[i]) : null))], amounts);
+          }),
+          ...(sum(noSplit) ? [byType(['No breakdown', ...noSplit], noSplit)] : []),
+        ],
+        total: typeTotals('Total'),
+      },
+    ],
+    excelGraphs: [
+      ...amountGraph('Share of budget by event type', 'pie', parts.map((p) => ({ label: p.tab, amount: p.total })), 640),
+      ...amountGraph('Budget by cost item', undefined, itemNames.map((item) => ({ label: item, amount: sum(parts.map((p) => p.itemTotal(item))) })), 640),
+    ],
+    tabs: parts.filter((p) => p.list.length).map((p) => ({ name: p.tab, doc: { ...yearlyBudgetDoc(p.list, p.type), excelGraphs: undefined, eventSheets: undefined } })),
+    notes: [],
   };
 }
 
@@ -611,7 +718,7 @@ export async function buildWorkbook(doc: ReportDoc, picture: typeof svgToPng = s
   const wide = main.columns.length > 7;
   const beside = !wide && !doc.sheets && doc.excelGraphs?.length ? doc.excelGraphs : null; // graphs next to the table
   const landscape = !!doc.sheets || wide || !!beside;
-  const thin = { style: 'thin', color: { argb: 'FFBFBFBF' } };
+  const thin = { style: 'thin', color: { argb: 'FFD9DFE8' } };
   const lakh = '[>=10000000]##\\,##\\,##\\,##0;[>=100000]##\\,##\\,##0;##,##0';
   let mainRows = { first: 0, last: 0, total: 0 };
   const places = (r: number, first = 0, last = 0) => ({ r, first, last, first0: mainRows.first, last0: mainRows.last, total0: mainRows.total });
@@ -657,7 +764,7 @@ export async function buildWorkbook(doc: ReportDoc, picture: typeof svgToPng = s
     row.height = 32;
   };
 
-  const ws = newSheet(into?.tab ?? (doc.sheets ? 'Summary' : 'Budget'));
+  const ws = newSheet(into?.tab ?? (doc.sheets || doc.tabs ? 'Summary' : 'Budget'));
   sizeColumns(ws, doc.sheets ? [main] : doc.tables);
   const GRAPH_COLS = 7; // of 13 characters, about 670px: room for a 640px graph
   if (beside) for (let i = 1; i <= GRAPH_COLS; i++) ws.getColumn(main.columns.length + 1 + i).width = 13;
@@ -725,7 +832,8 @@ export async function buildWorkbook(doc: ReportDoc, picture: typeof svgToPng = s
   (doc.sheets ? [main] : doc.tables).forEach((table, index) => writeTable(ws, table, index));
 
   doc.summary?.forEach(([label, c], i) => {
-    const [name, value] = [ws.getCell(summaryRow + i, 2), ws.getCell(summaryRow + i, 3)];
+    // a wide table has its name column third; the narrow Quarter column before it would cut the labels off
+    const [name, value] = [ws.getCell(summaryRow + i, wide ? 3 : 2), ws.getCell(summaryRow + i, wide ? 4 : 3)];
     name.value = label;
     value.value = c && typeof c === 'object' && !(c instanceof Date) ? { formula: fill(c.formula, places(summaryRow + i)), result: c.result } : c;
     value.numFmt = lakh;
@@ -783,6 +891,7 @@ export async function buildWorkbook(doc: ReportDoc, picture: typeof svgToPng = s
   for (const [i, d] of (doc.eventSheets ?? []).entries()) {
     await buildWorkbook(d, picture, { wb, tab: `${i + 1}. ${d.meta[0][1].replace(/[[\]:*?/\\]/g, ' ')}`.slice(0, 31).replace(/['\s]+$/, '') });
   }
+  for (const t of doc.tabs ?? []) await buildWorkbook(t.doc, picture, { wb, tab: t.name });
   if (!into) wb.eachSheet((sheet: any) => sheet.eachRow((row: any) => row.eachCell((c: any) => { c.font = { ...c.font, name: 'Calibri' }; })));
   return wb;
 }
@@ -813,12 +922,19 @@ function tableHtml(t: ReportTable): string {
   const numeric = (i: number) => t.money.includes(i) || !!t.percent?.includes(i);
   const text = (c: Cell, i: number) => {
     const v = cellValue(c);
+    if (!v && numeric(i) && v !== '') return '–'; // nothing planned or spent
+    if (v instanceof Date) return day(v.toISOString());
     if (typeof v === 'number' && t.percent?.includes(i)) return `${Math.round(v * 100)}%`;
     if (typeof v === 'number' && t.money.includes(i)) return inr(v);
-    return v === null && numeric(i) ? '–' : String(v ?? '');
+    return String(v ?? '');
+  };
+  const last = shown[shown.length - 1];
+  const cellClass = (i: number, c: Cell) => {
+    const list = [numeric(i) && 'n', numeric(i) && !cellValue(c) && 'nil', numeric(i) && i === last && 'sum'].filter(Boolean);
+    return list.length ? ` class="${list.join(' ')}"` : '';
   };
   const tr = (cells: Cell[], cls = '', subLine = '') => `<tr${cls ? ` class="${cls}"` : ''}>${shown.map((i) =>
-    `<td${numeric(i) ? ' class="n"' : ''}>${esc(text(cells[i], i))}${subLine && i === t.sub?.col ? `<small>${esc(subLine)}</small>` : ''}</td>`).join('')}</tr>`;
+    `<td${cellClass(i, cells[i])}>${esc(text(cells[i], i))}${subLine && i === t.sub?.col ? `<small>${esc(subLine)}</small>` : ''}</td>`).join('')}</tr>`;
 
   let body = '';
   const g = t.groups;
@@ -834,7 +950,7 @@ function tableHtml(t: ReportTable): string {
     body = t.rows.map((r, i) => tr(r, '', t.sub?.lines[i])).join('');
   }
   const head = shown.map((i) => `<th${numeric(i) ? ' class="n"' : ''}>${esc(t.columns[i])}</th>`).join('');
-  return `${t.title ? `<h2>${esc(t.title)}</h2>` : ''}<table><thead><tr>${head}</tr></thead><tbody>${body}${t.total ? tr(t.total, 'total') : ''}</tbody></table>`;
+  return `${t.title ? `<h2>${esc(t.title)}</h2>` : ''}<table${shown.length > 7 ? ' class="wide"' : ''}><thead><tr>${head}</tr></thead><tbody>${body}${t.total ? tr(t.total, 'total') : ''}</tbody></table>`;
 }
 
 /** Small single-colour bar chart; each bar carries its amount and share, so it reads in black and white. */
@@ -845,33 +961,53 @@ function chartHtml(chart: NonNullable<ReportDoc['chart']>): string {
     `<div class="bar"><span>${esc(b.label)}</span><i><u style="width:${((b.amount / max) * 100).toFixed(1)}%"></u></i><b>${rupees(b.amount)} (${Math.round((b.amount / all) * 100)}%)</b></div>`).join('')}</figure>`;
 }
 
-export function reportHtml(doc: ReportDoc): string {
-  const wide = !!doc.sheets || doc.tables[0].columns.length > 7;
+const SIGN = '<div class="sign"><div>Prepared by</div><div>Approved by</div></div>';
+
+/** Title, key figures, tables and graphs of one report; a report with tabs is several of these, each on its own page. */
+function sectionHtml(doc: ReportDoc): string {
   const tables = doc.tables.filter((t) => !t.excelOnly);
   const figure = (c: Cell) => { const v = cellValue(c); return typeof v === 'number' ? rupees(v) : String(v ?? ''); };
   const summary = doc.summary
     ? `<div class="summary">${doc.summary.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(figure(v))}</b></div>`).join('')}</div>` : '';
   const graphs = (doc.graphs || []).map((g) => `<figure class="graph">${graphSvg(g).svg}</figure>`).join('');
+  const more = tables.slice(1).map(tableHtml);
+  return `<h1>${esc(doc.title)}</h1>
+<div class="head"><dl>${doc.meta.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl><span class="unit">All amounts in ₹</span></div>
+${summary}${tableHtml(tables[0])}
+${graphs && `<div class="page">${graphs}</div>`}
+${doc.sheets && more.length ? '<div class="page"></div>' : ''}${doc.tabs ? `<div class="pair">${more.map((t) => `<div>${t}</div>`).join('')}</div>` : more.join('')}
+${doc.notes.length ? `<ul class="notes">${doc.notes.map((n) => `<li>Note: ${esc(n)}</li>`).join('')}</ul>` : ''}
+${doc.chart ? chartHtml(doc.chart) : ''}`;
+}
+
+export function reportHtml(doc: ReportDoc): string {
+  const wide = !!doc.sheets || !!doc.tabs || doc.tables[0].columns.length > 7;
   return `<!doctype html><meta charset="utf-8"><title>${esc(doc.fileName)}</title>
 <style>
 @page{size:A4${wide ? ' landscape' : ''};margin:14mm 12mm 16mm;@bottom-right{content:"Page " counter(page) " of " counter(pages);font:9px Arial,sans-serif;color:#555}}
 body{font:11px Arial,Helvetica,sans-serif;color:#000;margin:24px auto;max-width:${wide ? 1040 : 720}px;padding:0 12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @media print{body{margin:0;padding:0;max-width:none}}
-h1{font-size:18px;color:#1f3864;margin:0;padding-bottom:6px;border-bottom:2px solid #1f3864}
-.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:8px 0 12px}
+h1{font-size:20px;color:#1f3864;margin:0}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin:3px 0 12px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0}dt{color:#555}dd{margin:0;font-weight:700}
-.unit{color:#555;font-style:italic;white-space:nowrap}
-h2{font-size:12px;color:#1f3864;margin:14px 0 5px;break-after:avoid}
+.unit{color:#555;white-space:nowrap}
+h2{font-size:13px;color:#1f3864;margin:16px 0 6px;break-after:avoid}
 table{width:100%;border-collapse:collapse}
 thead{display:table-header-group}
-th,td{border:1px solid #bfbfbf;padding:4px 7px;text-align:left;vertical-align:top}
-th{background:#1f3864;color:#fff;vertical-align:middle}
+th,td{border-bottom:1px solid #dfe4ec;padding:5px 6px;text-align:left;vertical-align:top}
+th{background:#1f3864;color:#fff;vertical-align:bottom;font-size:${wide ? 9.5 : 11}px;line-height:1.25}
 tr{break-inside:avoid}
-td small{display:block;color:#555;font-size:9.5px;margin-top:2px}
+td small{display:block;color:#555;font-size:9.5px;line-height:1.35;margin-top:2px}
+/* the event name and its date line; the money columns only take what their figures need */
+.wide td:nth-child(2){min-width:210px}
+.wide td.n{white-space:nowrap}
 .n{text-align:right;font-variant-numeric:tabular-nums}
-.group td{font-weight:700;color:#1f3864;background:#f2f2f2;break-after:avoid}
-.subtotal td{font-weight:700}
-.total td{font-weight:700;background:#ededed;border-top:2px solid #000;border-bottom:2px solid #000}
+td.nil{color:#8a93a1}
+td.sum{font-weight:700;background:#f3f6fa}
+.group td{font-weight:700;color:#1f3864;padding-top:12px;border-bottom:1.5px solid #1f3864;break-after:avoid}
+.subtotal td{font-weight:700;background:#f3f6fa}
+.total td,.total td.sum{font-weight:700;background:#dce6f1;border-top:2px solid #1f3864;border-bottom:2px solid #1f3864}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;align-items:start}
 .notes{margin:10px 0 0;padding:0;list-style:none;font-style:italic}
 figure{margin:0;max-width:640px;break-inside:avoid}
 .bar{display:grid;grid-template-columns:120px 1fr 130px;gap:8px;align-items:center;margin:1px 0}
@@ -885,14 +1021,9 @@ figure.graph{max-width:none;margin:0 0 6px;text-align:center}.graph svg{width:68
 .sign{display:flex;justify-content:space-between;padding-top:70px;break-inside:avoid}
 .sign div{width:220px;border-top:1px solid #000;padding-top:4px}
 </style>
-<h1>${esc(doc.title)}</h1>
-<div class="head"><dl>${doc.meta.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl><span class="unit">All amounts in ₹</span></div>
-${summary}${tableHtml(tables[0])}
-${graphs && `<div class="page">${graphs}</div>`}
-${doc.sheets && tables.length > 1 ? '<div class="page"></div>' : ''}${tables.slice(1).map(tableHtml).join('')}
-${doc.notes.length ? `<ul class="notes">${doc.notes.map((n) => `<li>Note: ${esc(n)}</li>`).join('')}</ul>` : ''}
-${doc.chart ? chartHtml(doc.chart) : ''}
-<div class="sign"><div>Prepared by</div><div>Approved by</div></div>`;
+${sectionHtml(doc)}
+${SIGN}
+${(doc.tabs ?? []).map((t) => `<div class="page">${sectionHtml(t.doc)}</div>`).join('')}`;
 }
 
 /** Opens a print-ready page; the user picks "Save as PDF". Returns false if the pop-up was blocked. */

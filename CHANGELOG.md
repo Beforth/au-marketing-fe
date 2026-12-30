@@ -5,6 +5,29 @@ Format: `[Date] — Category: Description`
 
 ---
 
+## [2026-12-30] — One budget for all events (v1.6.6)
+
+### 🖥️ Frontend
+
+#### Budget for all events
+- New **Budget for all events** button on the Events page: exhibitions, roadshows and seminars of one financial year in a single budget.
+- **Excel** has a Summary tab, then a tab each for exhibitions, roadshows and seminars. The Summary shows the total by event type, by quarter and by cost item.
+- **PDF** has the summary and the signature lines on the first page, followed by each event type.
+- Opening this budget and downloading its files are two separate permissions. Both also need the permission to see event amounts.
+
+#### Budget design
+- The budget Excel and PDF are easier to read: key totals on top, lighter lines, more room for event names and a highlighted Total column.
+- Each quarter now shows a subtotal for every cost item.
+- Events without a budget are listed separately under **Budget pending**.
+
+#### Events
+- **Select all** is now a clear checkbox that says how many events it selects, and the page shows how many are selected.
+
+#### Price Book
+- Hotels entered on an event as one total bill, without a price per night, now appear in the Price Book with their total bill and a link to the event. Hotels saved earlier appear too.
+
+---
+
 ## [2026-12-29] — A new What's new box (v1.6.5)
 
 ### 🖥️ Frontend

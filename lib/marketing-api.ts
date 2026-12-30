@@ -3269,7 +3269,7 @@ class MarketingAPIService {
 
   /** Every event matching the filters (the list endpoint caps a page at 100). */
   /** Records a budget/report export in the audit log. */
-  async logEventExport(data: { report: 'combined' | 'plan' | 'report'; format: 'preview' | 'excel' | 'pdf'; event_ids: number[] }): Promise<void> {
+  async logEventExport(data: { report: 'combined' | 'all' | 'plan' | 'report'; format: 'preview' | 'excel' | 'pdf'; event_ids: number[] }): Promise<void> {
     return apiClient.post<void>('/api/events/export-log', data);
   }
 
@@ -4177,7 +4177,7 @@ export type PriceBookKind = 'gift' | 'hotel';
 export interface PriceBookInput { kind: PriceBookKind; name: string; location?: string | null; people?: number | null; price: number; note?: string | null }
 export interface PriceBookFile { id: number; event_id: number; file_name: string }
 export interface PriceSuggestion { id: number; kind: PriceBookKind; name: string; location?: string | null; people?: number | null; price: number }
-export interface PriceBookEntry extends PriceBookInput { id: number; source_hidden?: boolean; event_date?: string | null; files?: PriceBookFile[]; source_event_id?: number | null; source_event_name?: string | null; created_at?: string | null; updated_at?: string | null }
+export interface PriceBookEntry extends PriceBookInput { id: number; bill_only?: boolean; total_bill?: number | null; source_hidden?: boolean; event_date?: string | null; files?: PriceBookFile[]; source_event_id?: number | null; source_event_name?: string | null; created_at?: string | null; updated_at?: string | null }
 
 export interface TravelTrip {
   id?: number; // tickets and invoices point to this

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { eventTotalCost, eventCostCategories, planTotal, differenceText, budgetPlanDoc, eventReportDoc, buildWorkbook, reportHtml, yearlyBudgetDoc, fyOf, quarterOf, cellValue, withEntryIds } from '../../lib/event-costs';
+import { eventTotalCost, eventCostCategories, planTotal, differenceText, budgetPlanDoc, eventReportDoc, buildWorkbook, reportHtml, yearlyBudgetDoc, allEventsBudgetDoc, fyOf, quarterOf, cellValue, withEntryIds } from '../../lib/event-costs';
 
 const base: any = {
   type: 'exhibition', space_booking_amount: 100, travel_cost: 10, hotel_cost: 20, banner_cost: 5,
@@ -138,9 +138,12 @@ describe('yearly exhibition budget', () => {
   it('totals planned budgets only, never actual spend, and notes what is missing', () => {
     expect(doc.title).toBe('Exhibition Budget: FY 2026-27');
     expect(cellValue(doc.tables[0].total![17])).toBe(448110);
-    expect(doc.notes[0]).toContain('Expo 3');
-    expect(doc.notes[1]).toContain('Expo 2');
-    expect(doc.tables[1].rows.map((r) => [r[0], cellValue(r[1])])).toEqual([['Q3', 447110], ['Q4', 1000]]);
+    expect(doc.tables[0].rows.map((r) => r[2])).toEqual(['Expo 1', 'Expo 2']);
+    expect(doc.tables[3].title).toContain('Budget pending: 1 exhibition,');
+    expect(doc.tables[3].rows[0][0]).toBe('Expo 3');
+    expect(doc.audit!.event_ids).toEqual([1, 3, 2]); // the pending one is still part of the export
+    expect(doc.notes[0]).toContain('Expo 2');
+    expect(doc.tables[1].rows.map((r) => [r[0], cellValue(r[1]), cellValue(r[r.length - 1])])).toEqual([['Q3', 1, 447110], ['Q4', 1, 1000]]);
     expect(doc.chart!.bars.reduce((s, b) => s + b.amount, 0)).toBe(448110);
   });
   it('one tab per event with a plan, with safe and unique names', async () => {
@@ -155,12 +158,11 @@ describe('yearly exhibition budget', () => {
     const { ws } = await grid(doc);
     let header = 0;
     ws.eachRow((r: any, n: number) => { if (!header && r.getCell(1).value === 'No.') header = n; });
-    const first = header + 1, last = header + 3;
+    const first = header + 1, last = header + 2;
     expect((ws.getCell(first, 18).value as any).formula).toBe(`SUM(G${first}:Q${first})`);
     expect((ws.getCell(last + 1, 18).value as any).formula).toBe(`SUM(R${first}:R${last})`);
-    expect(ws.getCell(first + 1, 18).value).toBe('Not set');
     const quarter = last + 5; // blank row, title, header, first quarter
-    expect((ws.getCell(quarter, 4).value as any).formula).toBe(`SUMIF($B$${first}:$B$${last},C${quarter},$R$${first}:$R$${last})`);
+    expect((ws.getCell(quarter, 18).value as any).formula).toBe(`SUMIF($B$${first}:$B$${last},$C${quarter},R$${first}:R$${last})`);
     expect(ws.getCell(quarter, 3).value).toBe('Q3');
     expect(ws.pageSetup.printTitlesRow).toBe(`${header}:${header}`);
   });
@@ -179,8 +181,44 @@ describe('yearly exhibition budget', () => {
     const html = reportHtml(doc);
     expect(html).toContain('Q3 (Oct–Dec 2026)');
     expect(html).toContain('Q4 subtotal');
+    expect(html).not.toContain('>0</td>'); // empty amounts are a dash everywhere, totals included
+    expect(html).toMatch(/Q3 subtotal<\/td><td class="n">4,32,000/); // each cost item has its own subtotal
     expect(html).toContain('Approved by');
-    expect(html).not.toContain('<th>From</th>');
+    expect(html.split('Budget pending: ')[0]).not.toContain('<th>From</th>'); // the main table shows dates under the name
+  });
+});
+
+describe('budget of all events', () => {
+  const mk = (id: number, type: string, start: string, extra: object): any => ({ id, name: `Event ${id}`, type, location: 'Pune', start_date: start, end_date: start, budget: 0, ...extra });
+  const events = [
+    mk(1, 'exhibition', '2027-04-10', { budget_plan: { stall: 100, supplies: 20 } }), mk(2, 'exhibition', '2027-07-10', { budget: 50 }), mk(3, 'exhibition', '2027-07-11', {}),
+    mk(4, 'seminar', '2027-07-12', { budget_plan: { seminar_booking: 600, speaker: 400, supplies: 5 } }), mk(5, 'roadshow', '2026-07-12', { budget_plan: { table: 9 } }),
+  ];
+  const doc = allEventsBudgetDoc(events, '2027-28');
+  const total = (t: number) => doc.tables[t].total!.map(cellValue);
+
+  it('adds up the same total by type, quarter and cost item, for one year only', () => {
+    expect(total(0)).toEqual(['', 'Total', 4, 3, 1, 1175, 1]);
+    expect(total(1)).toEqual(['Total', 170, 0, 1005, 1175]);
+    for (const t of [1, 2]) for (const col of [1, 2, 3, 4]) expect(doc.tables[t].rows.reduce((s, r) => s + Number(cellValue(r[col]) || 0), 0)).toBe(total(t)[col]);
+    expect(doc.tables[2].rows.find((r) => r[0] === 'Event supplies')!.map(cellValue)).toEqual(['Event supplies', 20, 0, 5, 25]);
+  });
+  it('Excel: a Summary tab and one tab per type with events; links point at the right columns', async () => {
+    const { wb } = await grid(doc);
+    expect(wb.worksheets.map((w: any) => w.name)).toEqual(['Summary', 'Exhibitions', 'Seminars']);
+    for (const tab of ['Exhibitions', 'Seminars']) {
+      const link = doc.tables[0].rows.find((r) => r[1] === tab)![5] as any;
+      const col = link.formula.match(/!\$([A-Z]+):\$[A-Z]+\)$/)[1];
+      let found: any;
+      wb.getWorksheet(tab).eachRow((r: any) => { if (r.getCell('C').value === 'Grand Total') found = r.getCell(col).value.result; });
+      expect(found).toBe(link.result);
+    }
+  });
+  it('PDF: the overview and its sign-off first, then each type on its own page', () => {
+    const html = reportHtml(doc);
+    const order = ['Events Budget: FY 2027-28</h1>', 'By quarter', 'Approved by', 'Exhibition Budget', 'Seminar Budget'].map((t) => html.indexOf(t));
+    expect(order.every((n, i) => n > (order[i - 1] ?? 0))).toBe(true);
+    expect(html.match(/Approved by/g)).toHaveLength(1);
   });
 });
 
