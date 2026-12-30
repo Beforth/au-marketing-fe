@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { Button } from './Button';
 import { ChangelogText } from './changelog';
 import { Dialog, DialogContent, DialogTitle } from './dialog';
 import { XIcon } from '../befui/icons';
@@ -27,7 +28,7 @@ export interface UpdateBriefProps {
   releases: UpdateRelease[];
   /** Called when the reader gets near the end. Add older releases to `releases`; leave it out when there are no more. */
   onMore?: () => void;
-  /** Shows a close button. */
+  /** Shows the close cross and the Got it button. */
   onClose?: () => void;
   className?: string;
   /** Shown under the releases: a loading skeleton or an error. */
@@ -35,7 +36,7 @@ export interface UpdateBriefProps {
 }
 
 /** What is new, version by version, in a panel that scrolls. The version you are reading stays at the top. For a popup use UpdateBriefDialog. */
-export function UpdateBrief({ title = "What's new", description = 'Newest first', releases, onMore, onClose, className, children }: UpdateBriefProps) {
+export function UpdateBrief({ title = "What's new", description = 'Newest first. Older versions load as you scroll.', releases, onMore, onClose, className, children }: UpdateBriefProps) {
   const box = React.useRef<HTMLDivElement>(null);
   const end = React.useRef<HTMLParagraphElement>(null);
   const more = React.useRef(onMore);
@@ -63,19 +64,19 @@ export function UpdateBrief({ title = "What's new", description = 'Newest first'
         {releases.map((r) => (
           <article key={`${r.version} ${r.date}`} className="border-b pb-8 last:border-b-0">
             <div className="sticky top-0 z-10 flex items-baseline justify-between gap-4 bg-card px-5 pb-2 pt-5 sm:px-8">
-              <h3 className="text-2xl font-semibold tracking-tight text-foreground">{r.version}</h3>
+              <h3 className="text-xl font-bold tracking-tight text-foreground">{r.version}</h3>
               <time className="text-sm text-muted-foreground">{r.date}</time>
             </div>
             <div className="px-5 sm:px-8">
               {r.title && <p className="text-base text-muted-foreground">{r.title}</p>}
               {r.sections.map((s, i) => (
                 <section key={i} className="mt-7">
-                  <h4 className="flex items-center gap-2.5 text-base font-semibold text-primary [&_svg]:size-5 [&_svg]:shrink-0">{s.icon}{s.title}</h4>
-                  {s.note && <div className="mt-3 rounded-lg bg-primary/5 px-4 py-3 text-[15px] leading-relaxed"><ChangelogText>{s.note}</ChangelogText></div>}
+                  <h4 className="flex items-center gap-2.5 text-[13px] font-bold uppercase tracking-[0.08em] text-blue-800 [&_svg]:size-4 [&_svg]:shrink-0">{s.icon}{s.title}</h4>
+                  {s.note && <div className="mt-3 border-s-[3px] border-slate-300 bg-slate-50 px-4 py-2.5 text-[15px] leading-relaxed text-foreground/75"><ChangelogText>{s.note}</ChangelogText></div>}
                   {!!s.items?.length && (
-                    <ul className="mt-3 grid list-disc gap-3 ps-5 marker:text-muted-foreground/60">
+                    <ul className="mt-3 grid list-disc gap-3 ps-5 marker:text-foreground/80">
                       {s.items.map((x, j) => (
-                        <li key={j} className="ps-1 text-[15px] leading-relaxed text-muted-foreground">
+                        <li key={j} className="ps-1 text-[15px] leading-relaxed text-foreground/80">
                           {x.title && <strong className="font-semibold text-foreground">{x.title}</strong>}{x.text && <> <ChangelogText>{x.text}</ChangelogText></>}
                         </li>
                       ))}
@@ -89,6 +90,11 @@ export function UpdateBrief({ title = "What's new", description = 'Newest first'
         {children && <div className="px-5 py-6 sm:px-8">{children}</div>}
         {onMore && <p ref={end} className="pb-6 text-center text-sm text-muted-foreground">Loading older versions</p>}
       </div>
+      {onClose && (
+        <footer className="flex justify-end px-5 py-4 sm:px-8">
+          <Button onClick={onClose} className="px-8">Got it</Button>
+        </footer>
+      )}
     </section>
   );
 }

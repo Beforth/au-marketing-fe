@@ -1480,6 +1480,10 @@ Files: `pages/ReportsPage.tsx`, `lib/marketing-api.ts`, `components/ui/ChartsSec
 
 ## Global UI, Formatting & Bug Fixes
 
+### Rev 21 — 2026-12-30 (v1.6.7) — [Revision]
+- **What's New looks like the one in HRMS**: capital section headings, a grey note with a line on its left, darker text, the full date on both sides of a span ("27 December 2026 – 30 December 2026"), "Older versions load as you scroll" under the title, and a **Got it** button.
+- Files: `components/ui/update-brief.tsx`, `components/VersionsModal.tsx`, `src/test/whats-new.test.tsx`
+
 ### Rev 20 — 2026-12-30 (v1.6.7) — [Revision]
 - **Client changelog: v1.6.2 to v1.6.6 and today's work are now one entry**, v1.6.7, "27 – 30 December 2026". Its What's new section describes the new box only (the v1.6.5 list on the left no longer exists).
 - **A changelog heading can cover several days**: `## [2026-12-27 to 2026-12-30] — Title (vX.Y.Z)`. It is saved as "December 27, 2026 to December 30, 2026" and shown as "27 – 30 December 2026".

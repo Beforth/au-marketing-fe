@@ -26,15 +26,11 @@ const SECTION_ICONS: [RegExp, LucideIcon][] = [
 const iconFor = (title: string) => SECTION_ICONS.find(([word]) => word.test(title))?.[1] ?? Sparkles;
 
 const versionLabel = (v: string) => `v${v.replace(/^v/i, '')}`;
-/** "December 29, 2026" -> "29 December 2026", "… to …" -> "27 – 30 December 2026"; anything that is not a date stays as written */
+/** "December 29, 2026" -> "29 December 2026", "… to …" -> "27 December 2026 – 30 December 2026"; anything that is not a date stays as written */
 const longDate = (text: string) => {
-  const [from, to = from] = text.split(' to ').map((d) => new Date(d));
-  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return text;
-  const words = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en-GB', o);
-  const full = words(to, { day: 'numeric', month: 'long', year: 'numeric' });
-  if (from.getTime() === to.getTime()) return full;
-  const sameYear = from.getFullYear() === to.getFullYear(), sameMonth = sameYear && from.getMonth() === to.getMonth();
-  return `${words(from, { day: 'numeric', ...(!sameMonth && { month: 'long' }), ...(!sameYear && { year: 'numeric' }) })} – ${full}`;
+  const days = text.split(' to ').map((d) => new Date(d));
+  if (days.some((d) => Number.isNaN(d.getTime()))) return text;
+  return days.map((d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })).join(' – ');
 };
 
 /** **bold** and `code` from the changelog text */
