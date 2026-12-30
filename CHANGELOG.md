@@ -26,6 +26,10 @@ Format: `[Date] — Category: Description`
 - **See what people are doing.** It says "Creating a contact" or "Created lead Acme Corp", not only the page. Amounts are never shown.
 - **Updates straight away.** The list changes the moment someone does something, and reconnects by itself if the connection drops.
 
+#### Leads
+- **Simpler "Mark lead as Won".** A wider box with only what you need: closed value, Won date and the PO file.
+- **Saved together.** The value, date and PO file are saved in one go. If the upload fails, the lead is not marked as Won, and the box stays open with what you filled in.
+
 #### Work orders
 - **Print work order.** A new button on AP work orders: a first page with the logo, work order number, dates, jobs, options and packaging, followed by every job. It shows who created and approved it, or "Not yet approved".
 - **Rack quantity fills by itself.** It comes from the standard size on Walk In Humidity, Cold and BOD chambers. Standard sizes now go up to 14,000 Ltr; use Odd size for anything bigger.
