@@ -1618,7 +1618,8 @@ Moved the app from Tailwind 3 (loaded from a CDN link, no build) to Tailwind 4 (
 
 ### Rev 7 — 2026-12-30 (v1.6.7) — [Revision]
 - **Database backup script**: `bash scripts/backup_db.sh` saves a full, compressed backup to `~/marketing-backups/Marketing Backup - 30 Dec 2026, 02.05 PM.sql.gz` (date and India time), makes the folder if missing, and checks that the file is complete. Uploaded files are not included. The restore command is in the script.
-- Files: `au-marketing-api/scripts/backup_db.sh`
+- **Serop buttons** for it: **Backup Database** and **Show Backups**.
+- Files: `au-marketing-api/scripts/backup_db.sh`, `au-marketing-api/.server-operator/backup_database.serop`
 
 ### Rev 6 — 2026-10-03 (v1.4.5) — [Revision]
 - **Demo seed script brought up to date** (`clear_and_seed_india.py`): (1) a demo team — admin as Domestic domain head, 2 region heads, 3 employees, with region assignments (records stored under the user id, region tables under the employee id, like the real app); leads, activities, quotations (one revised) and orders are spread across them with dates relative to today; (2) MIS data — wins / losses / open leads in last month and this month, monthly targets, expected-order reports and OD plans with on-time / late / not-filed mixes, to-do tasks; (3) Service in its current shape — one work order per contract with an approval chain (approved / waiting / sent back), dispatch records, uploaded files, customer part-name aliases, complaints linked to contracts and departments; (4) the clear step now also wipes the 7 newer tables it was missing (work order approvals / dispatches / files, part aliases, reminder log, issue types, visiting-card contacts). Not run against any database.
