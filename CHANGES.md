@@ -443,6 +443,11 @@ New module covering everything after the sale — maintenance contracts, service
 
 ## Leads Kanban
 
+### Rev 26 — 2026-12-30 (v1.6.7) — [Revision]
+- **View lead** button next to Edit lead: a read-only side panel with everything saved on the lead (contact, organization, enquiry, quotation, domain and region, people, notes). Empty fields show a dash. It has an Edit button.
+- People are shown by name. New `GET /api/leads/{id}/people`, because a lead stores employee ids in some columns and login ids in others; a reassigned lead shows the new owner, not the old username still stored on it. No migration.
+- Files: `components/leads/LeadDrawer.tsx`, `pages/LeadFormPage.tsx`, `lib/marketing-api.ts`, `au-marketing-api/app/routers/leads.py`, `au-marketing-api/tests/test_lead_people.py`, `src/test/lead-drawer.test.tsx`
+
 ### Rev 25 — 2026-12-30 (v1.6.7) — [Issue] + [Revision]
 - **[Issue] Mark as Won is all or nothing**: new `POST /api/leads/{id}/won` saves the log entry, the PO, the closed value and the Won date in one transaction, and removes the file it wrote if that fails. Before, these were three separate requests, so a failed upload left "Lead marked as Won" in the log of a lead that was not Won. If saving fails, the popup now stays open with everything filled in.
 - Who's Online says "Won lead Acme Corp" for it.
@@ -572,6 +577,20 @@ Files: `pages/LeadFormPage.tsx`
 ---
 
 ## Quotations & Quote Numbers
+
+### Rev 17 — 2026-12-30 (v1.6.7) — [Revision]
+- **Create Lead, quotation box redesigned (user request):** number, file and value are in one box instead of two grey ones.
+- **Generate quote number button:** solid blue, light sweeps over it on hover, the icon spins while it works, and it turns into a green "Generated" (before, it stayed clickable and gave the same number again). The number rolls like a counter and settles left to right. Also used for "Change" and the first quotation box on the lead page. No motion for people who turned animations off. Still a preview only: the real number is taken on save.
+- **Choose file** is a blue box with a solid icon and turns green with the file name; also in the Won popup, which shares it. The same file can be picked again after removing it. Create Lead now also takes Excel quotations, like the lead page.
+- **Edit value / Add value / Remove** on the lead's quotation and file rows have icons, like the buttons beside them.
+- Files: `components/ui/GenerateNumber.tsx`, `components/ui/FilePicker.tsx`, `pages/LeadFormPage.tsx`, `src/test/one-quotation.test.tsx`
+
+### Rev 16 — 2026-12-30 (v1.6.7) — [Revision]
+- **One lead, one quotation (client request).** A lead gets one quote number; a new price is a revision of it. A second, separate quotation needs a new lead.
+- **Older leads are not changed.** A lead that already had a quotation or a quote number when this went live works exactly as before, including several quotations. It is told apart by when its first quotation was saved (`ONE_QUOTATION_SINCE` in `leads.py`: set it to the go-live time when deploying). No migration.
+- **Server:** every way of adding a number (create lead, upload, revise, number without a file, changing the lead's quote number) refuses a second one with a clear message, also when two people save at the same moment. Until a file is saved, the number can be replaced; the new one takes the place of the old one everywhere on the lead.
+- **Lead page:** Create Lead and the first quotation box take one quotation, with no "Add to list". "Add another quotation" is now "Revise quotation", "Which quotation?" is not asked, and "Change" next to the quote number disappears once the quotation file is saved. The first quotation box now needs the value (the server refused it without one, after the number was already taken).
+- Files: `pages/LeadFormPage.tsx`, `lib/marketing-api.ts`, `src/test/one-quotation.test.tsx`, `au-marketing-api/app/routers/leads.py`, `au-marketing-api/app/schemas.py`, `au-marketing-api/tests/test_one_quotation_per_lead.py`
 
 ### Rev 15 — 2026-12-11 (v1.5.7) — [Issue]
 - **Same quote number on two leads (031 twice) — investigated; no counter bug.** The numbering counter and the Generate button work correctly (tested: two saves at the same time got different numbers). The duplicate came from a number typed in through "Use manual number instead": that saves plain text and never takes a number from the counter, so the counter later handed out the same number. Typing by hand stays allowed (the team backfills older quotes this way), so no block was added.
@@ -1364,6 +1383,20 @@ Files: `pages/ReportsPage.tsx`, `lib/marketing-api.ts`, `components/ui/ChartsSec
 ---
 
 ## Regions, Domains & Employee Sync
+
+### Rev 6 — 2026-12-30 (v1.6.7) — [Revision]
+- **Inactive in HRMS = out of Marketing's domains and regions.** HRMS sends `POST /api/hrms/webhook` (`{"event": "employee.status", ...}`, header `X-HRMS-Secret`) when someone's active state changes. They leave every region and any head/coordinator place, which becomes empty. Leads, orders and quotations are not touched. Active again: nothing is put back, an admin adds them.
+- **Audit log:** one line per person, by "HRMS", with every place they had and why they were removed.
+- **Bell notification** for HRMS super admins and `marketing.admin` holders only: "Rohan Gujarathi was removed from Marketing", with the places they had; a click opens Domains. HRMS's message has no login to look up admins with, so one notice is stored (`user_employee_id = 0`) and each admin gets their own copy when their bell loads (last 30 days). In-app only, no browser push. Not sent for removals made with Sync employees.
+- **Their leads stay visible to the people above them.** The ended assignments are marked `sort_order = -1` (`LEFT_COMPANY`), which `scope.py` still counts; no migration. A normal manual removal works as before (the region head stops seeing that person's leads).
+- **Settings > Sync employees** also lists people who are inactive in HRMS but still have a place here, and removes them after a confirm. Covers people made inactive earlier and missed messages. HRMS is asked again before removing; if it does not answer, nobody is removed.
+- **Settings > HRMS Connection tab** (HRMS super admin only): copy our webhook address into HRMS, paste the secret key HRMS made, then check that its test message arrived. Nothing in `.env`. Only a SHA-256 of the key is kept, in its own `marketing_settings` row (id 2, because row 1 is readable by every logged-in user), so no migration. Saving and disconnecting are in the audit log, without the key. Unknown events are accepted and ignored, so HRMS can add new ones.
+- **Domains page** remembers which domains and regions are closed after a refresh, in that browser only.
+- Files: `au-marketing-api/app/former_employees.py`, `au-marketing-api/app/routers/hrms_events.py`, `au-marketing-api/app/routers/notifications.py`, `au-marketing-api/app/routers/employees.py`, `au-marketing-api/app/scope.py`, `au-marketing-api/app/main.py`, `au-marketing-api/app/schemas.py`, `au-marketing-api/tests/test_former_employees.py`, `components/settings/HrmsConnectionSetting.tsx`, `src/test/hrms-connection.test.tsx`, `components/befui/hierarchy.tsx`, `pages/DomainsPage.tsx`, `pages/SettingsPage.tsx`, `lib/marketing-api.ts`, `src/test/hierarchy-remembers.test.tsx`; HRMS: `employees/marketing_events.py`, `employees/signals.py`
+
+### Rev 5 — 2026-12-30 (v1.6.7) — [Revision]
+- The "Remove from region" popup names the person and the region ("Remove **Rohan Gujarathi** from **W2**?"), on the Domains page and on the region's edit page.
+- Files: `pages/DomainsPage.tsx`, `pages/RegionFormPage.tsx`
 
 ### Rev 4 — 2026-08-14 (v1.2.8)
 - **Fixed "name 'user' is not defined" crash on create/update/delete Domain** — a pre-existing typo (unrelated to this session's scoping work): the audit-log call referenced an undefined `user` variable instead of the endpoint's actual dependency parameter, `user_info`. This blocked assigning a Domain Head/Coordinator entirely, since the update always crashed before saving. Also fixed the same exact typo in `series.py` (numbering series create/update/delete), found doing a full sweep of every router for the same pattern — no other files affected.

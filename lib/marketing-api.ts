@@ -321,6 +321,8 @@ export interface Lead {
   series?: string;
   quote_series_code?: string | null;
   quote_number?: string | null;
+  /** Single-lead endpoints only: false = an older lead that may have several quotations. */
+  one_quotation_only?: boolean | null;
   next_follow_up_at?: string | null;
   /** Server-computed due date from the lead's status-group follow-up interval (e.g. "every 15 days"); null if the group has no interval or the lead is Won/Lost. Not stored — recomputed on every list fetch. */
   auto_follow_up_at?: string | null;
@@ -330,6 +332,9 @@ export interface Lead {
   referred_by_employee_id?: number | null;
   created_by_employee_id: number;
   created_by_username?: string;
+  /** Set when a coordinator added the lead for someone else: the coordinator. */
+  on_behalf_of_by_employee_id?: number | null;
+  on_behalf_of_by_username?: string | null;
   created_at: string;
   updated_at: string;
   expected_closing_date?: string;
@@ -355,6 +360,21 @@ export interface Lead {
   /** An order was already made from this lead (lead list only). */
   has_order?: boolean;
 }
+
+/** Names of the people on a lead (the lead itself stores ids); null when not set or not known. */
+export type LeadPeople = Record<'belongs_to' | 'added_by' | 'owner' | 'referred_by', string | null>;
+
+/** The HRMS webhook as shown in Settings. The key itself is never sent back, only its last 4 characters. */
+export interface HrmsConnection {
+  connected: boolean;
+  secret_end?: string | null;
+  saved_at?: string | null;
+  saved_by?: string | null;
+  last_event?: string | null;
+  last_message_at?: string | null;
+}
+
+export interface InactiveEmployee { employee_id: number; name: string; places: string[] }
 
 /** Activity attachment: either a quotation (trackable) or a general attachment */
 export interface LeadActivityAttachment {
@@ -465,9 +485,8 @@ export interface CreateLeadRequest {
   initial_inquiry_at?: string;
   /** Suppress the auto-created "Inquiry 0" quote-number placeholder — set when a quotation file is being uploaded in this same create flow. */
   skip_quote_placeholder?: boolean;
-  /** Additional quotation numbers (beyond quote_number) with no file yet — become file-less quotation rows on the "Inquiry 0" activity when no files are uploaded in this create flow. For an entry generated from a series (as opposed to typed by hand), leave the matching extra_quote_numbers[i] empty and set extra_quote_series_codes[i] instead — the backend generates a real number for it at save time rather than trusting an earlier on-screen preview. */
-  extra_quote_numbers?: string[];
-  extra_quote_series_codes?: (string | null)[];
+  /** Value of the quotation when it has no file yet. */
+  quote_value?: number;
 }
 
 export interface UpdateLeadRequest extends Partial<CreateLeadRequest> {
@@ -1272,6 +1291,10 @@ class MarketingAPIService {
     return apiClient.get<Lead>(`/api/leads/${id}`);
   }
 
+  async getLeadPeople(id: number): Promise<LeadPeople> {
+    return apiClient.get<LeadPeople>(`/api/leads/${id}/people`);
+  }
+
   /** Lead statuses from DB (for filters, kanban, forms, and CRUD) */
   async getLeadStatuses(params?: { is_active?: boolean }): Promise<LeadStatusOption[]> {
     const q = new URLSearchParams();
@@ -1421,24 +1444,6 @@ class MarketingAPIService {
       `/api/leads/${leadId}/activities/${activityId}/attachments`,
       formData,
       onProgress
-    );
-  }
-
-  /** Create file-less quotation rows (pre-generated quotation numbers with no file yet) on an activity. When seriesCode is given (and no numbers), the next value is generated and committed server-side at save time. */
-  async createLeadQuotationPlaceholders(
-    leadId: number,
-    activityId: number,
-    quotationNumbers: string[],
-    quoteValues?: (number | null)[],
-    seriesCode?: string,
-  ): Promise<LeadActivityAttachment[]> {
-    return apiClient.post<LeadActivityAttachment[]>(
-      `/api/leads/${leadId}/activities/${activityId}/quotations`,
-      {
-        quotation_numbers: quotationNumbers,
-        quote_values: quoteValues,
-        series_code: seriesCode,
-      }
     );
   }
 
@@ -1992,8 +1997,26 @@ class MarketingAPIService {
     skipped: number;
     errors: string[];
     employees: MarketingEmployee[];
+    /** Inactive in HRMS but still in a domain or region here. */
+    inactive: InactiveEmployee[];
   }> {
     return apiClient.post('/api/employees/sync');
+  }
+
+  async getHrmsConnection(): Promise<HrmsConnection> {
+    return apiClient.get('/api/hrms/connection');
+  }
+
+  async saveHrmsConnection(secret: string): Promise<HrmsConnection> {
+    return apiClient.put('/api/hrms/connection', { secret });
+  }
+
+  async removeHrmsConnection(): Promise<HrmsConnection> {
+    return apiClient.delete('/api/hrms/connection');
+  }
+
+  async removeInactiveEmployees(employee_ids: number[]): Promise<{ removed: number }> {
+    return apiClient.post('/api/employees/remove-inactive', { employee_ids });
   }
 
   // Regions

@@ -1748,6 +1748,7 @@ export const DomainsPage: React.FC = () => {
                         <Hierarchy
                           aria-label={domain.name}
                           nodes={[tree]}
+                          rememberAs={`domains-tree-closed-${domain.id}`}
                           movable={(n) => canReorderRegions && /^r\d+$/.test(n.id)}
                           onMove={({ id, index }) => {
                             // "before the sibling at index" → the region whose place it takes
@@ -2064,7 +2065,12 @@ export const DomainsPage: React.FC = () => {
         onClose={() => setRemoveAssignmentId(null)}
         onConfirm={handleConfirmRemoveAssignment}
         title="Remove from region"
-        message="Remove this employee from the region? They will no longer have access."
+        message={(() => {
+          const a = reviewAssignments.find((x) => x.id === removeAssignmentId);
+          if (!a) return null;
+          const region = reviewRegions.find((r) => r.id === a.region_id)?.name;
+          return <>Remove <b className="font-semibold text-slate-900">{a.employee_name || a.employee_email || `Employee #${a.employee_id}`}</b> from {region ? <b className="font-semibold text-slate-900">{region}</b> : 'the region'}? They will no longer have access.</>;
+        })()}
         confirmLabel="Remove"
         cancelLabel="Cancel"
         variant="danger"

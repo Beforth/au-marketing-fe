@@ -45,11 +45,14 @@ import { getStoredMarketingScope } from '../lib/marketing-scope';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { Modal } from '../components/ui/Modal';
 import { PdfPreviewModal } from '../components/ui/PdfPreviewModal';
+import { FilePicker } from '../components/ui/FilePicker';
+import { GenerateNumberButton, RollingNumber } from '../components/ui/GenerateNumber';
 import { DeleteButton } from '../components/ui/DeleteButton';
 import { Tooltip } from '../UI/Tooltip';
 import { ArrowLeft, ArrowRight, Clock, ChevronDown, ChevronRight, Globe, User, Building2, FileText, History, Edit2, Trash2, Paperclip, Download, Plus, Upload, X, Package, Search, Network, Info, Mail, List, Factory, MessageSquare, Eye, AlertTriangle, Sparkles, Phone, Briefcase, Megaphone, UserPlus, MapPin, Tag, UserCheck, UserCog, Hash } from 'lucide-react';
 import { Segmented } from '../components/befui/segmented';
 import { Fact, LeadHeader } from '../components/leads/LeadSummary';
+import { LeadDrawer } from '../components/leads/LeadDrawer';
 import { cn } from '../lib/utils';
 
 interface LeadFormData extends Partial<Lead> {
@@ -197,7 +200,6 @@ export const LeadFormPage: React.FC = () => {
   const [systemQuoteDraft, setSystemQuoteDraft] = useState<{ file: File | null; seriesCode: string; number: string; generating: boolean; quoteValue: string }>({
     file: null, seriesCode: '', number: '', generating: false, quoteValue: '',
   });
-  const [systemQuoteList, setSystemQuoteList] = useState<{ id: string; file: File; number: string; quoteValue: string; seriesCode?: string }[]>([]);
   const [systemQuoteSubmitting, setSystemQuoteSubmitting] = useState(false);
   const [editActivityForm, setEditActivityForm] = useState({
     activity_type: 'call',
@@ -226,11 +228,9 @@ export const LeadFormPage: React.FC = () => {
   const [editingAttachmentValueId, setEditingAttachmentValueId] = useState<number | null>(null);
   const [editingAttachmentValue, setEditingAttachmentValue] = useState('');
   const reattachInputRefs = useRef<Map<number, HTMLInputElement>>(new Map());
-  /** When creating lead: multiple quotations added one at a time */
-  const [createQuotations, setCreateQuotations] = useState<{ id: string; file: File | null; value: string; number: string; seriesCode?: string | null }[]>([]);
+  /** When creating a lead: its one quotation */
   const [createQuoteFile, setCreateQuoteFile] = useState<File | null>(null);
   const [createQuoteValue, setCreateQuoteValue] = useState('');
-  const [createQuoteNumber, setCreateQuoteNumber] = useState('');
   /** Create flow: optional backdated enquiry date/time (local datetime-local value). */
   const [initialInquiryReceivedAtLocal, setInitialInquiryReceivedAtLocal] = useState('');
   /** Quick add quotation (edit mode, enquiry tab): one file → one enquiry with auto title/description. */
@@ -275,6 +275,8 @@ export const LeadFormPage: React.FC = () => {
   const [showPlantInline, setShowPlantInline] = useState(false);
   const [savingModal, setSavingModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showViewDrawer, setShowViewDrawer] = useState(false);
+  const closeViewDrawer = useCallback(() => setShowViewDrawer(false), []);
   const [currentLead, setCurrentLead] = useState<Lead | null>(null);
   // Inquiry 0 "Add another quotation": the quote numbers a file can go under — the lead's own
   // Quote No. first (if it has no row yet), then every quotation already on the lead.
@@ -282,6 +284,10 @@ export const LeadFormPage: React.FC = () => {
     const own = currentLead?.quote_number?.trim();
     return own && !existingBaseQuotations.includes(own) ? [own, ...existingBaseQuotations] : existingBaseQuotations;
   }, [currentLead?.quote_number, existingBaseQuotations]);
+  // A lead has one quotation, so nothing asks which one. Older leads may have several (one_quotation_only is false).
+  const oneQuotation = !!currentLead?.one_quotation_only;
+  const onlyQuotation = oneQuotation ? quoteZeroTargets[0] || '' : '';
+  const quotationHasFile = activities.some((a) => a.attachments?.some((att) => att.is_quotation && att.file_name));
 
   // Announce which record is open so the Who's Online panel can show
   // "Editing Lead — Acme Corp" instead of just "Editing Lead". Cleared on unmount.
@@ -1341,11 +1347,10 @@ export const LeadFormPage: React.FC = () => {
     const orgLinked = selectedOrganization?.id || inlineContactForm.organization_id;
     if (!formData.contact_id && !formData.customer_id && !orgLinked && orgNameTyped && canCreateOrg && !inlineNewPlantForm.plant_name?.trim()) missingItems.push({ key: 'plant', label: 'Plant name', target: 'lf-org' });
     if (!formData.lead_through_id) missingItems.push({ key: 'through', label: 'Through', target: 'lf-enquiry' });
-    if ((createQuoteFile && !createQuoteValue.trim()) || createQuotations.some(q => q.file && (!q.value || !q.value.trim()))) missingItems.push({ key: 'quote', label: 'Quote value', target: 'lf-quote' });
+    if (createQuoteFile && !createQuoteValue.trim()) missingItems.push({ key: 'quote', label: 'Quote value', target: 'lf-quote' });
     if (!formData.domain_id) missingItems.push({ key: 'domain', label: 'Domain', target: 'lf-domain' });
     if (isExportDomain && !selectedCountryCode) missingItems.push({ key: 'country', label: 'Region (Country)', target: 'lf-domain' });
   }
-  const canAddQuotation = !!((createQuoteFile && createQuoteValue) || (!createQuoteFile && (createQuoteNumber.trim() || generatedQuoteNumber)));
   const jumpToSection = (id: string) => {
     if (id === 'lf-domain') setDomainRegionCollapsed(false);
     setTimeout(() => {
@@ -1378,8 +1383,12 @@ export const LeadFormPage: React.FC = () => {
         showToast('Quote value is mandatory. Please enter a value before submitting.', 'error');
         return;
       }
-      if (!isEdit && createQuotations.some(q => q.file && (!q.value || !q.value.trim()))) {
-        showToast('Quote value is mandatory for quotations with a file.', 'error');
+      if (!isEdit && createFormQuoteSeriesCode.trim() && !generatedQuoteNumber) {
+        showToast('Click "Generate quote number", or set the quotation series back to None.', 'error');
+        return;
+      }
+      if (!isEdit && createQuoteValue.trim() && !createQuoteFile && !generatedQuoteNumber && !customCreateQuoteNumber.trim()) {
+        showToast('Add a quote number or a file for this quote value, or clear the value.', 'error');
         return;
       }
       let effectiveContactId = formData.contact_id ?? undefined;
@@ -1585,64 +1594,23 @@ export const LeadFormPage: React.FC = () => {
         const assigned = (window.localStorage.getItem(DEFAULT_LEAD_SERIES_STORAGE_KEY) || '').trim();
         if (assigned) (payload as any).series_code = assigned;
       }
-      const filelessEntries = !isEdit ? createQuotations.filter(q => !q.file) : [];
-      const numberOnlyNumbers = filelessEntries.map(q => q.number.trim()).filter(Boolean);
-      const hasFileRows = !isEdit && createQuotations.some(q => q.file);
-      const generatedFileless = filelessEntries.filter(q => q.seriesCode);
-      const filelessValue = (n: string): number | null => {
-        const entry = filelessEntries.find(q => q.number.trim() === n);
-        return entry && entry.value.trim() ? Number(entry.value) : null;
-      };
-      // Quote number (separate from lead number): generated (series + number) or manual text only.
-      // When quotation files are attached in this same create flow, ALL numbers (file rows and file-less
-      // rows) are committed by the file path below — so skip this payload entirely to avoid generating
-      // the same series twice (once for lead.quote_number, once for the placeholder).
-      if (!isEdit && !hasFileRows && (generatedFileless.length > 0 || numberOnlyNumbers.length > 0 || generatedQuoteSeriesCode || customCreateQuoteNumber.trim())) {
-        if (generatedFileless.length > 0) {
-          // The first file-less entry becomes the lead's primary quote number — pass just its
-          // series so the backend generates and commits the real next value once, at save.
-          // Every OTHER file-less entry becomes an "extra". For entries that were also
-          // series-generated, send the series code (not the earlier on-screen preview number) so
-          // the backend generates a real, current number for it in the same request as the
-          // primary — generating everything together, only at save, is what keeps two generated
-          // numbers from ever colliding, instead of trusting a preview that can go stale by the
-          // time the lead is actually saved. Manually-typed entries still go through as literal text.
-          const primaryEntry = generatedFileless[0];
-          (payload as any).quote_series_code = primaryEntry.seriesCode;
-          const remainingEntries = filelessEntries.filter(q => q.id !== primaryEntry.id);
-          if (remainingEntries.length > 0) {
-            (payload as any).extra_quote_numbers = remainingEntries.map(q => (q.seriesCode ? '' : q.number.trim()));
-            (payload as any).extra_quote_series_codes = remainingEntries.map(q => q.seriesCode || null);
-            (payload as any).extra_quote_values = remainingEntries.map(q => (q.value.trim() ? Number(q.value) : null));
-          }
-          const generatedValue = filelessValue(primaryEntry.number.trim());
-          if (generatedValue != null) {
-            (payload as any).quote_value = generatedValue;
-          }
-        } else if (numberOnlyNumbers.length > 0) {
-          // Multiple pre-generated numbers with no files: first becomes the lead's quote number,
-          // the rest become file-less quotation rows on the "Inquiry 0" activity (backend).
-          (payload as any).quote_number = numberOnlyNumbers[0];
-          const primaryValue = filelessValue(numberOnlyNumbers[0]);
-          if (primaryValue != null) {
-            (payload as any).quote_value = primaryValue;
-          }
-          if (numberOnlyNumbers.length > 1) {
-            (payload as any).extra_quote_numbers = numberOnlyNumbers.slice(1);
-            (payload as any).extra_quote_values = numberOnlyNumbers.slice(1).map(n => filelessValue(n));
-          }
-        } else if (generatedQuoteSeriesCode && generatedQuoteNumber) {
-          // Generated number is a preview only — pass just the series so the backend
-          // generates and commits the real next value once, when the lead is saved.
-          (payload as any).quote_series_code = generatedQuoteSeriesCode;
-        } else if (customCreateQuoteNumber.trim()) {
-          (payload as any).quote_number = customCreateQuoteNumber.trim();
-        }
-      }
-      // A quotation file is being attached in this same create flow, so the "Added quotation" activity
-      // below already covers the quote number — skip the auto "Inquiry 0" placeholder.
-      if (hasFileRows) {
+      // A lead has one quotation. A generated number is only a preview: send its series, and the server takes the
+      // real number once, when it saves.
+      const quoteSeries = !isEdit && generatedQuoteNumber ? generatedQuoteSeriesCode || '' : '';
+      const manualQuoteNumber = !isEdit && !quoteSeries ? customCreateQuoteNumber.trim() : '';
+      const quoteValue = createQuoteValue.trim() ? Number(createQuoteValue) : undefined;
+      if (!isEdit && createQuoteFile) {
+        // The file upload below saves the number, so no "Inquiry 0" placeholder is needed.
         (payload as any).skip_quote_placeholder = true;
+      } else if (quoteSeries || manualQuoteNumber) {
+        if (quoteSeries) (payload as any).quote_series_code = quoteSeries;
+        else (payload as any).quote_number = manualQuoteNumber;
+        if (quoteValue != null) (payload as any).quote_value = quoteValue;
+      }
+      if (isEdit && currentLead?.one_quotation_only) {
+        // The number is changed only with "Change"; this form's copy can be out of date.
+        delete (payload as any).quote_number;
+        delete (payload as any).quote_series_code;
       }
 
       const initialInquiryIso =
@@ -1651,7 +1619,7 @@ export const LeadFormPage: React.FC = () => {
           !Number.isNaN(new Date(initialInquiryReceivedAtLocal).getTime())
           ? new Date(initialInquiryReceivedAtLocal).toISOString()
           : undefined;
-      if (!isEdit && initialInquiryIso && createQuotations.length === 0) {
+      if (!isEdit && initialInquiryIso && !createQuoteFile && !quoteSeries && !manualQuoteNumber) {
         (payload as any).initial_inquiry_at = initialInquiryIso;
       }
 
@@ -1684,8 +1652,7 @@ export const LeadFormPage: React.FC = () => {
           loadActivities();
         } else {
           const lead = await marketingAPI.createLead(payload as any);
-          const fileRows = createQuotations.filter(q => q.file);
-          if (fileRows.length > 0) {
+          if (createQuoteFile) {
             let createdActivity: LeadActivity | null = null;
             try {
               createdActivity = await marketingAPI.createLeadActivity(lead.id, {
@@ -1695,66 +1662,18 @@ export const LeadFormPage: React.FC = () => {
                 ...(initialInquiryIso ? { activity_date: initialInquiryIso } : {}),
               });
               setCreateLeadUploadProgress(0);
-              // Generated vs manual numbers must be uploaded separately: with series_code the backend
-              // generates + commits real numbers (base, then rev2/rev3 per file in the call) and ignores
-              // literals; without it the literal quotation_numbers are stored as-is. Preview numbers are
-              // never sent — only the series, so the counter advances exactly once at save time.
-              const generatedRows = fileRows.filter(q => q.seriesCode);
-              const manualRows = fileRows.filter(q => !q.seriesCode);
-              const uploadBatch = async (rows: typeof fileRows, seriesCode?: string): Promise<LeadActivityAttachment[]> => {
-                const files = rows.map(q => q.file!);
-                return marketingAPI.uploadLeadActivityAttachments(
-                  lead.id,
-                  createdActivity!.id,
-                  files,
-                  files.map(() => 'quotation' as const),
-                  seriesCode ? undefined : rows.map(q => q.number.trim() || undefined),
-                  undefined,
-                  seriesCode || undefined,
-                  false,
-                  rows.map(q => q.value.trim() ? Number(q.value) : undefined),
-                  setCreateLeadUploadProgress
-                );
-              };
-              const generatedBySeries = new Map<string, typeof fileRows>();
-              for (const r of generatedRows) {
-                const code = r.seriesCode || '';
-                const arr = generatedBySeries.get(code) || [];
-                arr.push(r);
-                generatedBySeries.set(code, arr);
-              }
-              for (const [code, rows] of generatedBySeries) {
-                await uploadBatch(rows, code);
-              }
-              if (manualRows.length > 0) {
-                await uploadBatch(manualRows);
-              }
-              // File-less quotation numbers become placeholder rows. Generated ones go through
-              // series_code (committed once each) — never the preview literal. Each generated file-less
-              // row is a distinct quotation and gets its own real value from its series, so the counter
-              // advances once per row (no duplicates, no drops).
-              const generatedFilelessNums = new Set(generatedFileless.map(q => q.number.trim()));
-              const manualPlaceholderNums = numberOnlyNumbers.filter(n => !generatedFilelessNums.has(n));
-              for (const r of generatedFileless) {
-                const code = r.seriesCode || '';
-                if (!code) continue;
-                const val = filelessValue(r.number.trim());
-                await marketingAPI.createLeadQuotationPlaceholders(
-                  lead.id,
-                  createdActivity.id,
-                  [],
-                  val != null ? [val] : [null],
-                  code
-                );
-              }
-              if (manualPlaceholderNums.length > 0) {
-                await marketingAPI.createLeadQuotationPlaceholders(
-                  lead.id,
-                  createdActivity.id,
-                  manualPlaceholderNums,
-                  manualPlaceholderNums.map(n => filelessValue(n))
-                );
-              }
+              await marketingAPI.uploadLeadActivityAttachments(
+                lead.id,
+                createdActivity.id,
+                [createQuoteFile],
+                ['quotation'],
+                quoteSeries ? undefined : [manualQuoteNumber || undefined],
+                undefined,
+                quoteSeries || undefined,
+                false,
+                [quoteValue],
+                setCreateLeadUploadProgress
+              );
               showToast('Lead and enquiry created successfully', 'success');
               navigate(`/leads/${lead.id}/edit`);
               return;
@@ -1930,94 +1849,30 @@ export const LeadFormPage: React.FC = () => {
     }
   };
 
-  /** Moves the current draft (file + number required) into the review list — nothing is sent to
-   * the server until "Save quotation" is clicked, so you can review/remove entries first. A number
-   * that came from "Generate" is only a preview at this point (its seriesCode is carried along so
-   * the real number gets reserved fresh, atomically, only at Save — never this stale preview text). */
-  const handleAddSystemQuoteToList = () => {
-    const number = systemQuoteDraft.number.trim();
-    if (!systemQuoteDraft.file || !number) {
-      showToast('Add a file and a quote number (generated or manual) before adding to the list', 'error');
-      return;
-    }
-    if (systemQuoteList.some((r) => r.number === number)) {
-      showToast('Quote number already exists in the list', 'error');
-      return;
-    }
-    setSystemQuoteList((prev) => [...prev, { id: crypto.randomUUID(), file: systemQuoteDraft.file!, number, quoteValue: systemQuoteDraft.quoteValue, seriesCode: systemQuoteDraft.seriesCode.trim() || undefined }]);
-    setSystemQuoteDraft({ file: null, seriesCode: '', number: '', generating: false, quoteValue: '' });
-  };
-
-  const removeSystemQuoteListItem = (id: string) => {
-    setSystemQuoteList((prev) => prev.filter((r) => r.id !== id));
-  };
-
-  /** Creates the first quotation(s) directly, no separate activity needed: sets the lead's own
-   * quote number (which the backend auto-creates the real Inquiry 0 entry for, since none exists
-   * yet), then attaches every listed entry's file + number to that entry in one upload. Every
-   * entry that came from "Generate" gets its real, current number reserved right here — atomically,
-   * in this same save — never the stale on-screen preview, so nothing can go stale or collide. */
+  /** Saves the lead's first quotation: sets its quote number (the backend makes the "Inquiry 0" entry for it), then
+   * uploads the file under that number. A generated number is taken only here, never the on-screen preview. */
   const handleCreateSystemQuote = async () => {
-    if (!isValidId) return;
-    if (systemQuoteList.length === 0) {
-      showToast('Add at least one quotation to the list first', 'error');
-      return;
-    }
+    const { file, number, seriesCode, quoteValue } = systemQuoteDraft;
+    if (!isValidId || !file || !number.trim() || !quoteValue) return;
     setSystemQuoteSubmitting(true);
+    let updatedLead: Lead | null = null;
     try {
-      const [primaryEntry] = systemQuoteList;
-      const updatedLead = primaryEntry.seriesCode
-        ? await marketingAPI.updateLead(leadId!, { quote_series_code: primaryEntry.seriesCode })
-        : await marketingAPI.updateLead(leadId!, { quote_number: primaryEntry.number });
-      setCurrentLead(updatedLead);
-      const freshActivities = await marketingAPI.getLeadActivities(leadId!);
-      const inquiryZero = freshActivities.find((a) => a.inquiry_number === 0);
+      updatedLead = await marketingAPI.updateLead(leadId!, seriesCode ? { quote_series_code: seriesCode } : { quote_number: number.trim() });
+      const inquiryZero = (await marketingAPI.getLeadActivities(leadId!)).find((a) => a.inquiry_number === 0);
       if (!inquiryZero) {
         throw new Error('Could not find the newly created Inquiry 0 entry — please refresh and try again.');
       }
-      // The primary's real number was already resolved above (by the backend, if generated) —
-      // use that literal value here rather than regenerating it a second time, which would
-      // otherwise burn a second number and leave lead.quote_number mismatched with its own file.
-      const primaryRealNumber = (updatedLead.quote_number || '').trim() || primaryEntry.number;
-      const resolvedEntries = systemQuoteList.map((entry, idx) =>
-        idx === 0 ? { ...entry, number: primaryRealNumber, seriesCode: undefined } : entry
+      await marketingAPI.uploadLeadActivityAttachments(
+        leadId!, inquiryZero.id, [file], ['quotation'], [updatedLead.quote_number?.trim() || number.trim()],
+        undefined, undefined, false, [Number(quoteValue)],
       );
-      const generatedRows = resolvedEntries.filter((r) => r.seriesCode);
-      const manualRows = resolvedEntries.filter((r) => !r.seriesCode);
-      const uploadBatch = (rows: typeof resolvedEntries, seriesCode?: string) => {
-        const files = rows.map((r) => r.file);
-        return marketingAPI.uploadLeadActivityAttachments(
-          leadId!,
-          inquiryZero.id,
-          files,
-          files.map(() => 'quotation' as const),
-          seriesCode ? undefined : rows.map((r) => r.number),
-          rows.map(() => undefined),
-          seriesCode || undefined,
-          false,
-          rows.map((r) => (r.quoteValue ? Number(r.quoteValue) : undefined)),
-        );
-      };
-      const generatedBySeries = new Map<string, typeof resolvedEntries>();
-      for (const r of generatedRows) {
-        const code = r.seriesCode!;
-        const arr = generatedBySeries.get(code) || [];
-        arr.push(r);
-        generatedBySeries.set(code, arr);
-      }
-      for (const [code, rows] of generatedBySeries) {
-        await uploadBatch(rows, code);
-      }
-      if (manualRows.length > 0) {
-        await uploadBatch(manualRows);
-      }
       showToast('Quotation added', 'success');
-      setSystemQuoteList([]);
       setSystemQuoteDraft({ file: null, seriesCode: '', number: '', generating: false, quoteValue: '' });
-      await loadActivities();
     } catch (e: any) {
       showToast(e?.message || 'Failed to create quotation', 'error');
     } finally {
+      if (updatedLead) setCurrentLead(updatedLead);
+      await loadActivities(); // also after a failed upload: the number is on the lead, and its entry takes the file
       setSystemQuoteSubmitting(false);
     }
   };
@@ -2068,6 +1923,7 @@ export const LeadFormPage: React.FC = () => {
       setEditQuoteSeriesCode('');
       setQuoteNumberWidgetOpen(false);
       showToast('Quote number saved', 'success');
+      loadActivities();
     } catch (e: any) {
       showToast(e?.message || 'Failed to save quote number', 'error');
     } finally {
@@ -2131,6 +1987,11 @@ export const LeadFormPage: React.FC = () => {
           >
             Back
           </Button>
+          {isEdit && currentLead && (
+            <Button variant="outline" size="sm" onClick={() => setShowViewDrawer(true)} leftIcon={<Eye size={14} />}>
+              View lead
+            </Button>
+          )}
           {isEdit && (
             <Button size="sm" onClick={() => setShowEditModal(true)} leftIcon={<Edit2 size={14} />}>
               Edit lead
@@ -2180,8 +2041,8 @@ export const LeadFormPage: React.FC = () => {
           <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3">
             <Fact label="Lead No."><span className="tabular-nums">{formData.series?.trim() || '—'}</span></Fact>
             <Fact label="Quote No.">
-              <span className="tabular-nums">{currentLead?.quote_number?.trim() || '—'}</span>
-              {!viewMode && canEdit && isValidId && (
+              <span className="tabular-nums">{currentLead?.quote_number?.trim() || onlyQuotation || '—'}</span>
+              {!viewMode && canEdit && isValidId && !(oneQuotation && quotationHasFile) && (
                 <button
                   type="button"
                   onClick={() => setQuoteNumberWidgetOpen((v) => !v)}
@@ -2251,7 +2112,7 @@ export const LeadFormPage: React.FC = () => {
             <Fact label="Phone">{currentLead ? leadDisplayPhone(currentLead) || '—' : '—'}</Fact>
             <Fact label="Domain · Region">{domains.find(d => d.id === formData.domain_id)?.name ?? '—'}{formData.region_id ? ` · ${regions.find(r => r.id === formData.region_id)?.name ?? ''}` : ''}</Fact>
           </div>
-          {!viewMode && canEdit && isValidId && quoteNumberWidgetOpen && (
+          {!viewMode && canEdit && isValidId && quoteNumberWidgetOpen && !(oneQuotation && quotationHasFile) && (
             <div className="mt-3 pt-3 border-t border-slate-200 space-y-2">
               <p className="text-xs font-semibold text-slate-700">Quote number — generate from a series or type manually. No attachment needed.</p>
               <div className="flex flex-wrap items-end gap-2">
@@ -2270,21 +2131,13 @@ export const LeadFormPage: React.FC = () => {
                     searchable={seriesList.length > 8}
                   />
                 </div>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={generatingQuoteNumberInEdit || !editQuoteSeriesCode.trim() || !!editCustomQuoteNumber.trim()}
-                  onClick={handleGenerateQuoteNumberInEdit}
-                >
-                  {generatingQuoteNumberInEdit ? 'Generating…' : 'Generate quote number'}
-                </Button>
+                <GenerateNumberButton busy={generatingQuoteNumberInEdit} done={!!editGeneratedQuoteNumber} disabled={!editQuoteSeriesCode.trim() || !!editCustomQuoteNumber.trim()} onClick={handleGenerateQuoteNumberInEdit} />
               </div>
               {editGeneratedQuoteNumber ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm text-slate-800">
                     <span className="font-medium text-slate-500">New quote number:</span>{' '}
-                    <span className="tabular-nums">{editGeneratedQuoteNumber}</span>
+                    <RollingNumber value={editGeneratedQuoteNumber} className="tabular-nums" />
                   </p>
                   <button
                     type="button"
@@ -2949,174 +2802,91 @@ export const LeadFormPage: React.FC = () => {
                 <p className="text-xs text-bf-muted-foreground">Sets the date/time the enquiry came in.</p>
                 </div>
                 <div>
-                  <label className="mb-1.5 block text-[13px] font-medium leading-none text-bf-foreground">Add Quotation</label>
+                  <label className="mb-1.5 block text-[13px] font-medium leading-none text-bf-foreground">Quotation (optional)</label>
                   <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-4">
-                    <div className="rounded-lg bg-slate-50 p-4 space-y-3">
-                        <p className="text-[13px] font-medium leading-none text-bf-foreground">Quote number (optional)</p>
-                        <div>
-                          <SegmentToggle
-                            className="w-full [&_button]:px-2 [&_span]:text-[13px] [&_span]:font-semibold [&_span]:normal-case [&_span]:tracking-normal"
-                            layoutId="create-quote-mode"
-                            value={createQuoteMode}
-                            onChange={(m) => {
-                              setCreateQuoteMode(m);
-                              if (m === 'manual') {
-                                setCreateFormQuoteSeriesCode(''); setGeneratedQuoteNumber(null); setGeneratedQuoteSeriesCode(null);
-                              } else {
-                                setCustomCreateQuoteNumber(''); setCreateQuoteNumber('');
-                              }
-                            }}
+                    <SegmentToggle
+                      className="w-fit [&_button]:px-4 [&_span]:text-[13px] [&_span]:font-semibold [&_span]:normal-case [&_span]:tracking-normal"
+                      layoutId="create-quote-mode"
+                      value={createQuoteMode}
+                      onChange={(m) => {
+                        setCreateQuoteMode(m);
+                        if (m === 'manual') {
+                          setCreateFormQuoteSeriesCode(''); setGeneratedQuoteNumber(null); setGeneratedQuoteSeriesCode(null);
+                        } else {
+                          setCustomCreateQuoteNumber('');
+                        }
+                      }}
+                      options={[
+                        { value: 'generate', label: 'New quote' },
+                        { value: 'manual', label: 'Backdated' },
+                      ]}
+                    />
+                    {createQuoteMode === 'generate' ? (
+                      <div className="flex flex-wrap items-end gap-3">
+                        <div className="min-w-[200px] flex-1">
+                          <Select
+                            label="Quotation series" icon={<Hash />}
                             options={[
-                              { value: 'generate', label: 'New quote' },
-                              { value: 'manual', label: 'Backdated' },
+                              { value: '', label: '— None —' },
+                              ...seriesList
+                                .filter((s) => (s.entity_type ?? '').toLowerCase() === 'lead' || !s.entity_type || (s.code ?? '').includes('quote'))
+                                .map((s) => ({ value: s.code, label: `${s.name} (${s.code})` })),
                             ]}
+                            value={createFormQuoteSeriesCode}
+                            onChange={(v) => { setCreateFormQuoteSeriesCode(v != null ? String(v) : ''); setGeneratedQuoteNumber(null); setGeneratedQuoteSeriesCode(null); setCustomCreateQuoteNumber(''); }}
+                            placeholder="Series"
+                            searchable={seriesList.length > 8}
                           />
                         </div>
-                        {createQuoteMode === 'generate' ? (
-                          <>
-                            <div className="flex flex-wrap items-end gap-2">
-                              <div className="min-w-[200px] flex-1">
-                                <Select
-                                  label="Quotation series" icon={<Hash />}
-                                  options={[
-                                    { value: '', label: '— None —' },
-                                    ...seriesList
-                                      .filter((s) => (s.entity_type ?? '').toLowerCase() === 'lead' || !s.entity_type || (s.code ?? '').includes('quote'))
-                                      .map((s) => ({ value: s.code, label: `${s.name} (${s.code})` })),
-                                  ]}
-                                  value={createFormQuoteSeriesCode}
-                                  onChange={(v) => { setCreateFormQuoteSeriesCode(v != null ? String(v) : ''); setGeneratedQuoteNumber(null); setGeneratedQuoteSeriesCode(null); setCustomCreateQuoteNumber(''); }}
-                                  placeholder="Series"
-                                  searchable={seriesList.length > 8}
-                                />
-                              </div>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="md"
-                                className="w-full shrink-0 !text-xs sm:w-auto"
-                                leftIcon={<Sparkles size={14} className="text-blue-600" />}
-                                disabled={generatingQuoteNumberOnCreate || !createFormQuoteSeriesCode.trim()}
-                                onClick={handleGenerateQuoteNumberOnCreate}
-                              >
-                                {generatingQuoteNumberOnCreate ? 'Generating…' : 'Generate quote number'}
-                              </Button>
-                            </div>
-                            {generatedQuoteNumber && (
-                              <div className="rounded-lg border border-blue-200 bg-blue-50/60 px-3 py-2">
-                                <p className="text-[10px] font-bold uppercase tracking-wide text-blue-700">Sample number (not final)</p>
-                                <p className="text-sm tabular-nums text-slate-900 break-all">{generatedQuoteNumber}</p>
-                                <p className="mt-0.5 text-xs text-slate-600">Not reserved yet. If someone else saves a quote first, you get the next number. The final number is shown after you click Create Lead.</p>
-                              </div>
-                            )}
-                          </>
-                        ) : (
-                          <>
-                            <Input
-                              label="Quote number" icon={<Hash />}
-                              value={customCreateQuoteNumber}
-                              onChange={(e) => { setCustomCreateQuoteNumber(e.target.value); setGeneratedQuoteNumber(null); setGeneratedQuoteSeriesCode(null); setCreateQuoteNumber(e.target.value); }}
-                              placeholder="e.g. AP/QUOTE-N/001"
-                            />
-                            <p className="text-xs font-bold text-slate-800">Type the number only for backdated (older) quotes. For new quotes, switch to “New quote” and use Generate.</p>
-                          </>
-                        )}
-                    </div>
-                    <div className="space-y-3 rounded-lg bg-slate-50 p-4">
-                      <p className="text-[13px] font-medium leading-none text-bf-foreground">File and value (optional)</p>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label className={cn(
-                        "flex h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-medium shrink-0 min-w-[130px] justify-center",
-                        createQuoteFile ? "border-blue-400 bg-blue-50 text-blue-700" : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                      )}>
-                        <Upload size={14} className={createQuoteFile ? "text-blue-600" : "text-slate-400"} />
-                        <span className="truncate max-w-[110px]">{createQuoteFile ? createQuoteFile.name : 'Choose file'}</span>
-                        <input
-                          type="file"
-                          accept=".pdf,.doc,.docx,image/*"
-                          className="hidden"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0] ?? null;
-                            setCreateQuoteFile(f);
-                            // Keep the generated/manual quote number visible when a file is picked —
-                            // only the value needs re-entering per file.
-                            if (f) {
-                              setCreateQuoteValue('');
-                            }
-                            e.target.value = '';
-                          }}
+                        <GenerateNumberButton
+                          className="w-full shrink-0 sm:w-auto"
+                          busy={generatingQuoteNumberOnCreate}
+                          done={!!generatedQuoteNumber}
+                          disabled={!createFormQuoteSeriesCode.trim()}
+                          onClick={handleGenerateQuoteNumberOnCreate}
                         />
-                      </label>
-                      {createQuoteFile && (
-                        <DeleteButton
-                          onClick={() => setCreateQuoteFile(null)}
-                          tooltip="Remove file"
+                      </div>
+                    ) : (
+                      <div>
+                        <Input
+                          label="Quote number" icon={<Hash />}
+                          value={customCreateQuoteNumber}
+                          onChange={(e) => { setCustomCreateQuoteNumber(e.target.value); setGeneratedQuoteNumber(null); setGeneratedQuoteSeriesCode(null); }}
+                          placeholder="e.g. AP/QUOTE-N/001"
                         />
-                      )}
-                      <CurrencyInput
-                        placeholder="Quote value (₹)"
-                        value={createQuoteValue}
-                        onChange={setCreateQuoteValue}
-                        inputSize="md"
-                        containerClassName="min-w-[160px] flex-1 !space-y-0"
-                      />
-                    </div>
-                      <p className={cn('text-xs', createQuoteFile && !createQuoteValue ? 'font-medium text-bf-destructive' : 'text-slate-600')}>If you attach a file, its value is required.</p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                    <BefButton
-                      variant="soft"
-                      type="button"
-                      disabled={!canAddQuotation}
-                      onClick={() => {
-                        const effectiveNumber = (createQuoteNumber.trim() || generatedQuoteNumber || '').trim();
-                        const hasFile = !!createQuoteFile;
-                        if (!hasFile && !effectiveNumber) return;
-                        if (effectiveNumber && createQuotations.some(q => q.number.trim() === effectiveNumber)) {
-                          showToast('Quote number already exists in the list', 'error');
-                          return;
-                        }
-                        setCreateQuotations(prev => [...prev, { id: crypto.randomUUID(), file: createQuoteFile, value: createQuoteValue, number: effectiveNumber, seriesCode: generatedQuoteSeriesCode }]);
-                        setCreateQuoteFile(null);
-                        setCreateQuoteValue('');
-                        setCreateQuoteNumber('');
-                        setCreateFormQuoteSeriesCode('');
-                        setCustomCreateQuoteNumber('');
-                        setGeneratedQuoteNumber(null);
-                        setGeneratedQuoteSeriesCode(null);
-                      }}
-                    >
-                      <BefPlusIcon />Add to list
-                    </BefButton>
-                    {!canAddQuotation && <p className="text-xs text-slate-600">Generate or type a quote number, or attach a file with its value.</p>}
+                        <p className="mt-1.5 text-xs font-medium text-slate-700">Type the number only for backdated (older) quotes. For new quotes, switch to “New quote” and use Generate.</p>
+                      </div>
+                    )}
+                    {createQuoteMode === 'generate' && generatedQuoteNumber && (
+                      <div className="rounded-lg border border-blue-200 bg-blue-50/60 px-4 py-3 motion-safe:animate-bf-pop">
+                        <p className="text-xs font-medium text-blue-700">Sample number (not final)</p>
+                        <RollingNumber value={generatedQuoteNumber} className="mt-0.5 block break-all text-base font-semibold tabular-nums text-slate-900" />
+                        <p className="mt-1 text-xs text-slate-600">Not reserved yet. If someone else saves a quote first, you get the next number. The final number is shown after you click Create Lead.</p>
+                      </div>
+                    )}
+                    <div className="grid items-start gap-3 sm:grid-cols-2">
+                      <div>
+                        <span className="mb-1.5 block text-[13px] font-medium leading-none text-bf-foreground">Quotation file</span>
+                        <div className="flex items-center gap-2">
+                          <div className="min-w-0 flex-1">
+                            <FilePicker aria-label="Quotation file" file={createQuoteFile} onPick={setCreateQuoteFile} accept=".pdf,.doc,.docx,.xls,.xlsx,image/*" />
+                          </div>
+                          {createQuoteFile && <DeleteButton onClick={() => setCreateQuoteFile(null)} tooltip="Remove file" />}
+                        </div>
+                      </div>
+                      <div>
+                        <span className="mb-1.5 block text-[13px] font-medium leading-none text-bf-foreground">Quote value{createQuoteFile && ' *'}</span>
+                        <CurrencyInput
+                          aria-label="Quote value"
+                          placeholder="e.g. 5,00,000"
+                          value={createQuoteValue}
+                          onChange={setCreateQuoteValue}
+                          className="!h-11 !text-sm"
+                        />
+                        {createQuoteFile && !createQuoteValue && <p className="mt-1.5 text-xs font-medium text-bf-destructive">Enter the value of this quotation.</p>}
+                      </div>
                     </div>
                   </div>
-                  {createQuotations.length > 0 && (
-                    <div className="mt-4 space-y-2 border-t border-slate-200 pt-4">
-                      <p className="flex items-center gap-2 text-[13px] font-medium text-bf-foreground">
-                        Added quotations <BefBadge variant="info">{createQuotations.length}</BefBadge>
-                      </p>
-                      {createQuotations.map((q) => (
-                        <div key={q.id} className="rounded-bf-lg border border-bf-border bg-white p-3 shadow-bf-xs">
-                          <div className="flex items-center gap-3">
-                            <span className="grid size-9 shrink-0 place-items-center rounded-bf-md bg-bf-primary-soft text-bf-primary">
-                              <FileText size={18} />
-                            </span>
-                            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-                              <span className="break-words text-sm font-medium text-bf-foreground">{q.file?.name || (q.number ? 'Quote number only' : 'File')}</span>
-                              {!q.file && q.number && <BefBadge variant="warning">No file yet</BefBadge>}
-                            </div>
-                            {q.value && <span className="shrink-0 text-sm font-semibold tabular-nums text-bf-foreground">₹{Number(q.value).toLocaleString('en-IN')}</span>}
-                            <DeleteButton
-                              onClick={() => setCreateQuotations(prev => prev.filter(r => r.id !== q.id))}
-                              tooltip="Remove quotation"
-                            />
-                          </div>
-                          {q.number && <p className="mt-2 break-all rounded-bf-md bg-slate-50 px-2.5 py-1.5 text-xs text-bf-muted-foreground">{q.number}</p>}
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </div>
               </div>
             </div>
@@ -3267,7 +3037,7 @@ export const LeadFormPage: React.FC = () => {
                           ['Contact', (selectedPrimaryContact ? contactDisplayName(selectedPrimaryContact) : [inlineContactForm.first_name, inlineContactForm.last_name].filter(Boolean).join(' ')) || leadSearchName],
                           ['Source', leadThroughOptions.find(t => t.id === formData.lead_through_id)?.label],
                           ['Domain', [domains.find(d => d.id === formData.domain_id)?.name, isExportDomain && selectedCountryCode ? (countryOptions.find(o => o.value === selectedCountryCode)?.name ?? selectedCountryCode) : regions.find(r => r.id === formData.region_id)?.name].filter(Boolean).join(' · ')],
-                          ['Quotations', createQuotations.length ? String(createQuotations.length) : ''],
+                          ['Quotation', generatedQuoteNumber || customCreateQuoteNumber.trim() || createQuoteFile?.name || ''],
                         ].filter(([, v]) => v).map(([k, v]) => (
                           <BefBadge key={k} variant="success" className="max-w-full"><span className="font-normal">{k}:</span> <span className="truncate">{v}</span></BefBadge>
                         ))}
@@ -3432,7 +3202,7 @@ export const LeadFormPage: React.FC = () => {
                                 searchable={false}
                               />
                             </div>
-                            {activityAttachmentMode === 'revise-quotation' && existingBaseQuotations.length > 0 && (
+                            {activityAttachmentMode === 'revise-quotation' && existingBaseQuotations.length > 0 && !oneQuotation && (
                               <div className="w-44 shrink-0 [&_button]:!h-9 [&_button]:!min-h-0 [&_button]:!py-0">
                                 <Select
                                   options={existingBaseQuotations.map((q) => ({ value: q, label: q }))}
@@ -3572,18 +3342,18 @@ export const LeadFormPage: React.FC = () => {
                             disabled={
                               !activityDraftFile ||
                               (activityAttachmentMode !== 'attachment' && !activityDraftValue) ||
-                              (activityAttachmentMode === 'revise-quotation' && existingBaseQuotations.length > 0 && !activityReviseTargetQuotation)
+                              (activityAttachmentMode === 'revise-quotation' && existingBaseQuotations.length > 0 && !oneQuotation && !activityReviseTargetQuotation)
                             }
                             className="active:scale-[0.98]"
                             onClick={() => {
                               if (!activityDraftFile) return;
-                              if (activityAttachmentMode === 'revise-quotation' && existingBaseQuotations.length > 0 && !activityReviseTargetQuotation) return;
+                              if (activityAttachmentMode === 'revise-quotation' && existingBaseQuotations.length > 0 && !oneQuotation && !activityReviseTargetQuotation) return;
                               const isRevise = activityAttachmentMode === 'revise-quotation';
                               const isNewQuotation = activityAttachmentMode === 'new-quotation';
                               if (!isRevise && activityAttachmentMode !== 'attachment' && !activityDraftValue) return;
                               const isAttachment = activityAttachmentMode === 'attachment';
                               const effectiveNumber = isRevise
-                                ? activityReviseTargetQuotation
+                                ? (onlyQuotation || activityReviseTargetQuotation)
                                 : isNewQuotation
                                   ? (activityDraftNumber.trim() || activityDraftGeneratedNumber || activityDraftCustomNumber.trim() || currentLead?.quote_number?.trim() || '')
                                   : '';
@@ -3653,7 +3423,7 @@ export const LeadFormPage: React.FC = () => {
                 <span>·</span>
                 <span className="font-medium">System Quote</span>
               </div>
-              <p className="text-xs text-slate-500 mb-3">Generate or type this lead's first quotation number and attach the file, then add it to the list below — nothing is saved until you click "Save quotation".</p>
+              <p className="text-xs text-slate-500 mb-3">Generate or type this lead's quotation number, attach the file and enter its value. Nothing is saved until you click "Save quotation". A lead has one quotation; if the price changes later, revise it.</p>
               <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
                 <div className="flex flex-wrap items-end gap-2">
                   <div className="min-w-[200px] flex-1">
@@ -3668,22 +3438,13 @@ export const LeadFormPage: React.FC = () => {
                       searchable={seriesList.length > 8}
                     />
                   </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="!h-9"
-                    leftIcon={<Sparkles size={14} />}
-                    disabled={systemQuoteDraft.generating || !systemQuoteDraft.seriesCode.trim() || !!systemQuoteDraft.number.trim()}
-                    onClick={handleGenerateSystemQuoteDraftNumber}
-                  >
-                    {systemQuoteDraft.generating ? 'Generating…' : 'Generate quote number'}
-                  </Button>
+                  <GenerateNumberButton busy={systemQuoteDraft.generating} done={!!(systemQuoteDraft.seriesCode && systemQuoteDraft.number)} disabled={!systemQuoteDraft.seriesCode.trim()} onClick={handleGenerateSystemQuoteDraftNumber} />
                 </div>
                 {/* a series plus a number means it came from Generate; typing by hand clears the series */}
                 {systemQuoteDraft.seriesCode && systemQuoteDraft.number && (
                   <div className="flex flex-wrap items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1 motion-safe:animate-bf-pop">
                     <span className="text-xs font-medium text-slate-500">New quote number:</span>
-                    <span className="text-sm font-bold tabular-nums text-blue-800">{systemQuoteDraft.number}</span>
+                    <RollingNumber value={systemQuoteDraft.number} className="text-sm font-bold tabular-nums text-blue-800" />
                     <button type="button" className="ml-auto text-xs font-semibold text-blue-600 hover:text-blue-800" onClick={() => updateSystemQuoteDraft({ number: '' })}>
                       Use manual number instead
                     </button>
@@ -3741,44 +3502,13 @@ export const LeadFormPage: React.FC = () => {
                       />
                     </div>
                   </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="!h-9"
-                    disabled={!systemQuoteDraft.file || !systemQuoteDraft.number.trim()}
-                    onClick={handleAddSystemQuoteToList}
-                  >
-                    + Add to list
-                  </Button>
                 </div>
               </div>
-              {systemQuoteList.length > 0 && (
-                <div className="mt-3 space-y-1.5">
-                  <p className="text-xs font-semibold text-slate-500">Added quotations ({systemQuoteList.length})</p>
-                  {systemQuoteList.map((r) => (
-                    <div key={r.id} className="flex items-center gap-2 border border-slate-200 rounded-lg px-3 py-2 bg-white">
-                      <FileText size={14} className="text-slate-400 shrink-0" />
-                      <span className="text-sm font-medium text-slate-700 truncate flex-1">{r.file.name}</span>
-                      <span className="text-xs text-slate-500 shrink-0">{r.number}</span>
-                      {r.seriesCode && (
-                        <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wide shrink-0" title="Only a preview — the real number is reserved when you click Save quotation">
-                          Preview
-                        </span>
-                      )}
-                      {r.quoteValue && <span className="text-sm font-semibold text-slate-900 shrink-0">₹{Number(r.quoteValue).toLocaleString('en-IN')}</span>}
-                      <DeleteButton
-                        onClick={() => removeSystemQuoteListItem(r.id)}
-                        tooltip="Remove quotation"
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
               <div className="flex items-center justify-end gap-2 mt-2">
                 <Button
                   size="sm"
                   className="!h-9"
-                  disabled={systemQuoteSubmitting || systemQuoteList.length === 0}
+                  disabled={systemQuoteSubmitting || !systemQuoteDraft.file || !systemQuoteDraft.number.trim() || !systemQuoteDraft.quoteValue}
                   onClick={handleCreateSystemQuote}
                 >
                   {systemQuoteSubmitting ? 'Saving…' : 'Save quotation'}
@@ -4093,7 +3823,7 @@ export const LeadFormPage: React.FC = () => {
                                                   }}
                                                   className="text-blue-600 hover:underline"
                                                 >
-                                                  {att.quote_value != null ? 'Edit value' : 'Add value'}
+                                                  {att.quote_value != null ? <Edit2 size={12} /> : <Plus size={12} />} {att.quote_value != null ? 'Edit value' : 'Add value'}
                                                 </button>
                                               </>
                                             )}
@@ -4105,7 +3835,7 @@ export const LeadFormPage: React.FC = () => {
                                             onClick={() => setRemoveAttachmentTarget({ activityId: a.id, att })}
                                             className="ml-auto text-rose-600 hover:!bg-rose-50"
                                           >
-                                            Remove
+                                            <Trash2 size={12} /> Remove
                                           </button>
                                         )}
                                       </li>
@@ -4176,7 +3906,7 @@ export const LeadFormPage: React.FC = () => {
                                             onClick={() => setRemoveAttachmentTarget({ activityId: a.id, att })}
                                             className="ml-auto text-rose-600 hover:!bg-rose-50"
                                           >
-                                            Remove
+                                            <Trash2 size={12} /> Remove
                                           </button>
                                         )}
                                       </li>
@@ -4202,12 +3932,12 @@ export const LeadFormPage: React.FC = () => {
                                 }}
                                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 border border-dashed border-blue-300 rounded-lg px-3 py-1.5 hover:bg-blue-50"
                               >
-                                <Plus size={12} /> {a.inquiry_number !== 0 ? 'Add attachments' : (a.attachments || []).some((att) => att.is_quotation && att.media_exists !== false) ? 'Add another quotation' : 'Attach quotation file'}
+                                <Plus size={12} /> {a.inquiry_number !== 0 ? 'Add attachments' : (a.attachments || []).some((att) => att.is_quotation && att.media_exists !== false) ? (oneQuotation ? 'Revise quotation' : 'Add another quotation') : 'Attach quotation file'}
                               </button>
                             ) : (
                               <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-2">
                                 <div className="flex items-center justify-between flex-wrap gap-2">
-                                  <span className="text-xs font-semibold text-slate-700">{a.inquiry_number !== 0 ? 'Add attachments' : (a.attachments || []).some((att) => att.is_quotation && att.media_exists !== false) ? 'Add another quotation' : 'Attach quotation file'}</span>
+                                  <span className="text-xs font-semibold text-slate-700">{a.inquiry_number !== 0 ? 'Add attachments' : (a.attachments || []).some((att) => att.is_quotation && att.media_exists !== false) ? (oneQuotation ? 'Revise quotation' : 'Add another quotation') : 'Attach quotation file'}</span>
                                   <div className="flex items-center gap-2">
                                     <button
                                       type="button"
@@ -4237,7 +3967,7 @@ export const LeadFormPage: React.FC = () => {
                                         onChange={(val) => {
                                           const mode = (val || 'attachment') as typeof addAttachmentMode;
                                           setAddAttachmentMode(mode);
-                                          setReviseTargetQuotation('');
+                                          setReviseTargetQuotation(mode === 'revise-quotation' ? onlyQuotation : '');
                                           setAddAttachmentRows([{ id: crypto.randomUUID(), kind: mode === 'attachment' ? 'attachment' as const : 'quotation' as const, file: null, quotationNumber: '', title: '', quoteValue: '' }]);
                                         }}
                                         className="w-full"
@@ -4245,7 +3975,7 @@ export const LeadFormPage: React.FC = () => {
                                       />
                                     </div>
                                   )}
-                                  {(a.inquiry_number === 0 && quoteZeroTargets.length > 0) && (
+                                  {(a.inquiry_number === 0 && quoteZeroTargets.length > 0) && !oneQuotation && (
                                     <div className="flex items-center gap-1.5 shrink-0">
                                       <span className="text-xs text-slate-600">This file is for:</span>
                                       <div className="w-64 [&_button]:!h-8 [&_button]:!min-h-0 [&_button]:!py-0">
@@ -4260,7 +3990,7 @@ export const LeadFormPage: React.FC = () => {
                                       </div>
                                     </div>
                                   )}
-                                  {addAttachmentMode === 'revise-quotation' && existingBaseQuotations.length > 0 && (
+                                  {addAttachmentMode === 'revise-quotation' && existingBaseQuotations.length > 0 && !oneQuotation && (
                                     <div className="w-44 shrink-0 [&_button]:!h-8 [&_button]:!min-h-0 [&_button]:!py-0">
                                       <Select
                                         options={existingBaseQuotations.map((q) => ({ value: q, label: q }))}
@@ -4749,6 +4479,14 @@ export const LeadFormPage: React.FC = () => {
       )}
 
 
+      <LeadDrawer
+        lead={currentLead}
+        activities={activities}
+        statusLabel={currentLead?.status_option?.label}
+        open={showViewDrawer}
+        onClose={closeViewDrawer}
+        onEdit={() => { closeViewDrawer(); setShowEditModal(true); }}
+      />
       {isEdit && showEditModal && (
         <Modal
           isOpen={showEditModal}

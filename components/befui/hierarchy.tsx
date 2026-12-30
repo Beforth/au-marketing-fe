@@ -33,14 +33,24 @@ interface Row {
   guides: boolean[];
 }
 
-export function Hierarchy({ nodes, movable, onMove, 'aria-label': label, className }: {
+/** Ids of the closed branches, kept in this browser under `key`. */
+function readClosed(key?: string): Set<string> {
+  try { return new Set(JSON.parse((key && localStorage.getItem(key)) || '[]')); } catch { return new Set(); }
+}
+
+export function Hierarchy({ nodes, movable, onMove, rememberAs, 'aria-label': label, className }: {
   nodes: HierarchyNode[];
+  /** Keep what is open or closed after a refresh, under this name. */
+  rememberAs?: string;
   movable?: (node: HierarchyNode) => boolean;
   onMove?: (move: HierarchyMove) => void;
   'aria-label': string;
   className?: string;
 }) {
-  const [closed, setClosed] = React.useState(() => new Set<string>());
+  const [closed, setClosed] = React.useState(() => readClosed(rememberAs));
+  React.useEffect(() => {
+    if (rememberAs) try { localStorage.setItem(rememberAs, JSON.stringify([...closed])); } catch { /* storage full or blocked: just not remembered */ }
+  }, [closed, rememberAs]);
   const [focus, setFocus] = React.useState<string>();
   const root = React.useRef<HTMLUListElement>(null);
 

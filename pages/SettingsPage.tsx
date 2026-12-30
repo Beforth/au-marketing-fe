@@ -1,5 +1,7 @@
 import { Checkbox } from '../components/befui/checkbox';
 import React, { useState, useEffect } from 'react';
+import { ConfirmModal } from '../components/ui/ConfirmModal';
+import { HrmsConnectionSetting } from '../components/settings/HrmsConnectionSetting';
 import { useSearchParams } from 'react-router-dom';
 import { useRestorableState } from '../hooks/useListMemory';
 import {
@@ -57,14 +59,14 @@ import { Alert } from '../components/befui/alert';
 
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { refreshUserInfo, selectUser, selectEmployee, selectHasPermission } from '../store/slices/authSlice';
-import { marketingAPI, MarketingEmployee, MarketingSettingsPayload } from '../lib/marketing-api';
+import { marketingAPI, InactiveEmployee, MarketingEmployee, MarketingSettingsPayload } from '../lib/marketing-api';
 import { resolveHrmsMediaUrl } from '../lib/hrms-rbac';
 import { Avatar } from '../components/ui/Avatar';
 import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/befui/table';
 
-type SettingsTab = 'Profile' | 'Audit Logs' | 'Versions' | 'Visibility' | 'Approvals' | 'Work Order Formats';
+type SettingsTab = 'Profile' | 'Audit Logs' | 'Versions' | 'Visibility' | 'Approvals' | 'Work Order Formats' | 'HRMS Connection';
 
 const TAB_DESCRIPTIONS: Record<SettingsTab, string> = {
   Profile: 'Your account and connected services.',
@@ -73,6 +75,7 @@ const TAB_DESCRIPTIONS: Record<SettingsTab, string> = {
   Visibility: 'Who can see past-quarter progress.',
   Approvals: 'Which approvals are needed on orders and work orders.',
   'Work Order Formats': 'The standard work order for each equipment: lines, usual values, documentation and sign-off.',
+  'HRMS Connection': 'Our webhook address, and the secret key from HRMS.',
 };
 
 /** Tab colours (full class names so Tailwind sees them). */
@@ -83,6 +86,7 @@ const TAB_COLOR: Record<SettingsTab, { line: string; tint: string }> = {
   'Visibility': { line: 'border-teal-500', tint: 'bg-teal-50/60' },
   'Approvals': { line: 'border-rose-500', tint: 'bg-rose-50/60' },
   'Work Order Formats': { line: 'border-orange-500', tint: 'bg-orange-50/60' },
+  'HRMS Connection': { line: 'border-sky-500', tint: 'bg-sky-50/60' },
 };
 
 /** One settings row: icon, title + one line, actions on the right. */
@@ -165,6 +169,7 @@ export const SettingsPage: React.FC = () => {
     synced: number;
   } | null>(null);
   const [syncResultsOpen, setSyncResultsOpen] = useState(true);
+  const [inactiveEmployees, setInactiveEmployees] = useState<InactiveEmployee[]>([]);
   const canSyncHRMS = useAppSelector(selectHasPermission('marketing.admin'));
 
   // Visibility settings state
@@ -400,7 +405,7 @@ return (
                 </SettingRow>
 
                 {canSyncHRMS && (
-                  <SettingRow icon={<Users />} title="HRMS employees" desc="Refresh employee details for marketing team members.">
+                  <SettingRow icon={<Users />} title="HRMS employees" desc="Refresh employee details, and find people who are inactive in HRMS but still in a region.">
                     <BefButton
                       variant="outline"
                       size="sm"
@@ -423,6 +428,7 @@ return (
                           });
                         }
                         setSyncResultsOpen(true);
+                        setInactiveEmployees(result.inactive ?? []);
                         showToast(`Synced ${result.synced} employees (${result.created} new, ${result.updated} updated)`, 'success');
                       } catch (err: any) {
                         showToast(err.message || 'HRMS sync failed', 'error');
@@ -515,6 +521,9 @@ return (
 
       case 'Work Order Formats':
         return canManageFormats ? <WorkOrderFormatsSettings /> : null;
+
+      case 'HRMS Connection':
+        return user?.is_superuser ? <HrmsConnectionSetting /> : null;
 
       case 'Versions':
         return (
@@ -770,6 +779,7 @@ return (
     { label: 'Visibility', icon: Eye },
     { label: 'Approvals', icon: Shield },
     { label: 'Work Order Formats', icon: FileText },
+    { label: 'HRMS Connection', icon: Link2 },
   ];
 
   const breadcrumbs: BreadcrumbItem[] = [
@@ -787,7 +797,7 @@ return (
         {/* Tabs: each has its own colour, the open one is underlined */}
         <div role="tablist" aria-label="Settings sections" className="no-scrollbar flex max-w-full gap-1 overflow-x-auto border-b border-bf-border">
           {tabs
-            .filter(t => (t.label !== 'Audit Logs' || canViewAuditLogs) && (t.label !== 'Versions' || canSyncHRMS) && ((t.label !== 'Visibility' && t.label !== 'Approvals') || canManageVisibility) && (t.label !== 'Work Order Formats' || canManageFormats))
+            .filter(t => (t.label !== 'Audit Logs' || canViewAuditLogs) && (t.label !== 'Versions' || canSyncHRMS) && ((t.label !== 'Visibility' && t.label !== 'Approvals') || canManageVisibility) && (t.label !== 'Work Order Formats' || canManageFormats) && (t.label !== 'HRMS Connection' || user?.is_superuser))
             .map(t => {
               const on = activeTab === t.label;
               const c = TAB_COLOR[t.label];
@@ -812,6 +822,35 @@ return (
           )}
         </main>
       </div>
+      <ConfirmModal
+        isOpen={inactiveEmployees.length > 0}
+        onClose={() => setInactiveEmployees([])}
+        onConfirm={async () => {
+          try {
+            const { removed } = await marketingAPI.removeInactiveEmployees(inactiveEmployees.map((e) => e.employee_id));
+            showToast(`Removed ${removed} ${removed === 1 ? 'person' : 'people'} from their domains and regions`, 'success');
+            setInactiveEmployees([]);
+          } catch (err: any) {
+            showToast(err.message || 'Could not remove them', 'error');
+          }
+        }}
+        title="Inactive in HRMS"
+        message={(
+          <>
+            <p>These people are inactive in HRMS but still have a place here. Remove them? Their leads, orders and quotations stay.</p>
+            <ul className="mt-3 max-h-60 space-y-2 overflow-y-auto text-left">
+              {inactiveEmployees.map((e) => (
+                <li key={e.employee_id} className="rounded-bf-md border border-slate-200 px-3 py-2">
+                  <b className="font-semibold text-slate-900">{e.name}</b>
+                  <span className="block text-xs">{e.places.join(', ')}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        confirmLabel={`Remove ${inactiveEmployees.length}`}
+        variant="danger"
+      />
     </PageLayout>
   );
 };

@@ -569,7 +569,10 @@ export const RegionFormPage: React.FC = () => {
         onClose={() => setRemoveAssignmentId(null)}
         onConfirm={handleConfirmRemoveAssignment}
         title="Remove from region"
-        message="Are you sure you want to remove this employee from the region?"
+        message={(() => {
+          const a = assignments.find((x) => x.id === removeAssignmentId);
+          return a && <>Remove <b className="font-semibold text-slate-900">{a.employee_name || a.employee_email || `Employee #${a.employee_id}`}</b> from <b className="font-semibold text-slate-900">{formData.name || 'the region'}</b>? They will no longer have access.</>;
+        })()}
         confirmLabel={removeSubmitting ? 'Removing...' : 'Remove'}
         cancelLabel="Cancel"
         variant="danger"
