@@ -1618,6 +1618,7 @@ Moved the app from Tailwind 3 (loaded from a CDN link, no build) to Tailwind 4 (
 
 ### Rev 7 — 2026-12-30 (v1.6.7) — [Revision]
 - **Database backup script**: `bash scripts/backup_db.sh` saves a full, compressed backup to `~/marketing-backups/Marketing Backup - 30 Dec 2026, 02.05 PM.sql.gz` (date and India time), makes the folder if missing, and checks that the file is complete. Uploaded files are not included. The restore command is in the script.
+- While it runs it shows a live line with the time and the file size.
 - **Serop buttons** for it: **Backup Database** and **Show Backups**.
 - Files: `au-marketing-api/scripts/backup_db.sh`, `au-marketing-api/.server-operator/backup_database.serop`
 
