@@ -1620,6 +1620,11 @@ Moved the app from Tailwind 3 (loaded from a CDN link, no build) to Tailwind 4 (
 
 ## Tooling & Scripts
 
+### Rev 8 — 2026-12-30 (v1.6.7) — [Revision]
+- **"Seed Production Dashboards" no longer overwrites anything**: it only adds saved dashboards that are missing. It was clicked by accident on the live server and reset the saved Domain Head dashboard (not visible to anyone: the current Dashboard page does not use saved dashboards). The demo data seed still resets them.
+- "Clear and Seed India Demo Data" Serop button removed from the backend's `main` branch, kept in `staging`: it wipes the data.
+- Files: `au-marketing-api/scripts/seed_production_dashboards.py`, `au-marketing-api/scripts/seed_demo_data.py`, `au-marketing-api/tests/test_seed_dashboards.py`
+
 ### Rev 7 — 2026-12-30 (v1.6.7) — [Revision]
 - **Database backup script**: `bash scripts/backup_db.sh` saves a full, compressed backup to `~/marketing-backups/Marketing Backup - 30 Dec 2026, 02.05 PM.sql.gz` (date and India time), makes the folder if missing, and checks that the file is complete. Uploaded files are not included. The restore command is in the script.
 - While it runs it shows a live line with the time and the file size.
