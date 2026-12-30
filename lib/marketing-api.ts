@@ -1,6 +1,7 @@
 /**
  * Marketing API Service
  */
+import { announceSave } from './activity';
 import { apiClient } from './api';
 
 // HRMS Employee (from HRMS via marketing-api proxy)
@@ -396,6 +397,14 @@ export interface LeadActivity {
   created_by_email?: string;
   created_at: string;
 }
+
+/** Quotation numbers on a lead, each once, without "(revN)" */
+export const quotationBases = (activities: LeadActivity[]): string[] => Array.from(new Set(
+  activities.flatMap((a) => a.attachments ?? [])
+    .filter((att) => att.is_quotation && att.quotation_number)
+    .map((att) => att.quotation_number!.replace(/\(rev\d+\)\s*$/, '').trim())
+    .filter(Boolean)
+));
 
 /** One of the current user's own lead logs for a day (GET /api/leads/activities/mine) —
  *  used by the HRMS DSR "Fill from lead activity" button. */
@@ -1358,6 +1367,23 @@ class MarketingAPIService {
     }
   ): Promise<LeadActivity> {
     return apiClient.post<LeadActivity>(`/api/leads/${leadId}/activities/`, data);
+  }
+
+  /** Mark a lead Won with its PO file in one request: everything is saved, or nothing is. */
+  async markLeadWon(
+    leadId: number,
+    data: { statusId: number; closedValue: number; closedAt?: string; po: File },
+    onProgress?: (percent: number) => void,
+  ): Promise<Lead> {
+    const formData = new FormData();
+    formData.append('status_id', String(data.statusId));
+    formData.append('closed_value', String(data.closedValue));
+    if (data.closedAt) formData.append('closed_at', data.closedAt);
+    formData.append('file', data.po);
+    const path = `/api/leads/${leadId}/won`;
+    const lead = await apiClient.postFormDataWithProgress<Lead>(path, formData, onProgress);
+    announceSave('POST', path, lead); // file uploads are not announced by themselves
+    return lead;
   }
 
   /** Upload files as quotations or attachments. If seriesCode is set, first quotation gets number from series (with lead context), rest get base(rev2), base(rev3). */
@@ -3231,12 +3257,9 @@ class MarketingAPIService {
   }
 
   // User presence (in-memory, nothing persisted)
-  async pingPresence(page: string, label?: string, idleSeconds = 0): Promise<void> {
-    return apiClient.post('/api/presence/ping', { page, label, idle_seconds: idleSeconds });
-  }
-
-  async getActiveUsers(): Promise<PresenceActiveResponse> {
-    return apiClient.get<PresenceActiveResponse>('/api/presence/active');
+  /** One-minute pass for opening the Who's Online WebSocket (lib/presence-socket.ts). */
+  async getPresenceTicket(): Promise<{ ticket: string }> {
+    return apiClient.post<{ ticket: string }>('/api/presence/ws-ticket');
   }
 
   // Visibility Settings
@@ -3868,11 +3891,6 @@ export interface PresenceUser {
   /** active = used it in the last 3 min, idle = 3 to 15 min, away = tab open but unattended for longer. */
   status?: 'active' | 'idle' | 'away';
   profile_picture?: string | null;
-}
-
-export interface PresenceActiveResponse {
-  active_seconds: number;
-  users: PresenceUser[];
 }
 
 /** Quotation stats: region-wise counts per period label (month/quarter/all-time). */

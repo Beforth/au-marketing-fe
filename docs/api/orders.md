@@ -15,7 +15,7 @@ Every request needs `Authorization: Bearer <JWT>` (the token from HRMS login) un
 
 List orders (same permission as leads).
 
-**Permission:** `marketing.view_lead`
+**Permission:** _no explicit check — public or token-only_
 
 **Path parameters:** _none_
 
@@ -339,7 +339,7 @@ Create an order (typically from a won lead). Lead must exist and be accessible.
 
 Get one order by ID.
 
-**Permission:** `marketing.view_lead`
+**Permission:** _no explicit check — public or token-only_
 
 **Path parameters:**
 
@@ -408,7 +408,7 @@ Delete an order (fails if it has activities).
 
 **List Order Activities**
 
-**Permission:** `marketing.view_lead`
+**Permission:** _no explicit check — public or token-only_
 
 **Path parameters:**
 

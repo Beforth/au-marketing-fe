@@ -5,107 +5,52 @@ Format: `[Date] — Category: Description`
 
 ---
 
-## [2026-12-30] — One budget for all events (v1.6.6)
+## [2026-12-27 to 2026-12-30] — A whole new look for S&M Hub (v1.6.7)
 
 ### 🖥️ Frontend
 
-#### Budget for all events
-- New **Budget for all events** button on the Events page: exhibitions, roadshows and seminars of one financial year in a single budget.
-- **Excel** has a Summary tab, then a tab each for exhibitions, roadshows and seminars. The Summary shows the total by event type, by quarter and by cost item.
-- **PDF** has the summary and the signature lines on the first page, followed by each event type.
-- Opening this budget and downloading its files are two separate permissions. Both also need the permission to see event amounts.
-
-#### Budget design
-- The budget Excel and PDF are easier to read: key totals on top, lighter lines, more room for event names and a highlighted Total column.
-- Each quarter now shows a subtotal for every cost item.
-- Events without a budget are listed separately under **Budget pending**.
-
-#### Events
-- **Select all** is now a clear checkbox that says how many events it selects, and the page shows how many are selected.
-
-#### Price Book
-- Hotels entered on an event as one total bill, without a price per night, now appear in the Price Book with their total bill and a link to the event. Hotels saved earlier appear too.
-
----
-
-## [2026-12-29] — A new What's new box (v1.6.5)
-
-### 🖥️ Frontend
+#### The new look
+**The whole app now shares one look, the same as HRMS.** Your fields, buttons and steps work the way they did before, and the Leads board keeps its layout.
+- **One look everywhere.** The same menu, page headings, cards, tables, page numbers, search boxes, popups and side panel on every screen.
+- **Softer colours.** Warmer page background, text and borders.
+- **Matching fields.** Dropdowns, text boxes, date boxes, checkboxes and buttons look alike and share one height.
+- **Clear confirmations.** Delete and remove actions ask in the app's own popup instead of the browser's grey box.
+- **Tidier dashboard greeting.** The month's numbers and buttons stay beside the greeting, and the card keeps its size when the daily line changes.
+- **Calendars and dropdowns open on top.** They no longer open behind a popup.
 
 #### What's new
-- **Pick a version.** Versions and their dates are on the left, and the one you pick opens on the right. **Show older** lists earlier ones.
-- **Easier to read.** Each version has a title, an icon for every section and larger text.
-- **Works on a phone.** The versions sit in a row above the text.
+- **One list, newest first.** Every version in one box that you scroll. The version you are reading stays at the top.
+- **Easier to read.** Each version has a title, dates in words, and an icon for every section.
 
----
+#### Who's Online
+- **See what people are doing.** It says "Creating a contact" or "Created lead Acme Corp", not only the page. Amounts are never shown.
+- **Updates straight away.** The list changes the moment someone does something, and reconnects by itself if the connection drops.
 
-## [2026-12-29] — Clearer access for work orders, approvals and event totals (v1.6.4)
+#### Work orders
+- **Print work order.** A new button on AP work orders: a first page with the logo, work order number, dates, jobs, options and packaging, followed by every job. It shows who created and approved it, or "Not yet approved".
+- **Rack quantity fills by itself.** It comes from the standard size on Walk In Humidity, Cold and BOD chambers. Standard sizes now go up to 14,000 Ltr; use Odd size for anything bigger.
+- **PQ protocol.** Enter how many set points to validate and what they are, and choose a single compressor or both on machines where it applies.
+- **RHS system is asked once.** It is now only under Technology integration.
+- **Access without leads.** People who have only the work order permissions can open **Orders**. The lead, order value, terms and files stay hidden from them.
 
-### 🖥️ Frontend
+#### Orders and approvals
+- **Simpler New Order page.** Pick the won lead, check the value and create. It shows the order number the system will give.
+- **Move to Orders.** A new button on won leads that do not have an order yet. Orders come only from won leads, one order per lead.
+- **Approvers always get in.** The person whose turn it is can open that order, even if it is not one of their team's. Only the approver or a super admin can approve order terms and production work orders.
+- **Clearer messages.** Order pages show a loading outline, offer **Try again** if Order setup cannot load, and say why an order cannot be deleted.
 
-#### Work orders — access
-- People who have only the work order permissions can now open **Orders** without access to leads. They see the orders that have a work order, and, if they can create work orders, the orders that are ready for one. The lead, order value, terms and files stay hidden from them.
-
-#### Approvals
-- The person whose turn it is to approve can always open that order, even if it is not one of their team's orders.
-- Only the approver or a super admin can approve order terms and production work orders.
-
-#### Orders
-- Orders can be created only from won leads, with one order per lead.
-- The **New Order** button shows only to people who can create orders.
-- Clearer messages when an order cannot be deleted.
-
-#### Events
-- The combined budget page and the budget Excel and PDF files now need the permission to see event amounts. Amounts filled in on each entry stay visible to everyone who can view the event.
-
----
-
-## [2026-12-29] — Work order print, detailed budget Excel and simpler orders (v1.6.3)
-
-### 🖥️ Frontend
-
-#### Work orders — print
-- New **Print work order** button on AP work orders: a first page with the logo, work order number, dates, jobs, options and packaging, followed by every job.
-- The print shows **Created by** and **Approved by**. Until the work order is approved it says "Not yet approved".
-- Job details print in the same order as the form. The revision number is no longer printed, and options and packaging are on the first page only.
-
-#### Work orders — form updates
-- **Rack quantity** fills by itself from the standard size on Walk In Humidity, Cold and BOD chambers.
-- Standard sizes for these three chambers now go up to 14,000 Ltr. Use Odd size for anything bigger.
-- **RHS system** is asked only once, under Technology integration.
-- **PQ protocol:** enter how many set points to validate and what they are, as given by the customer.
-- **PQ protocol:** choose validation with a single compressor or both compressors, on machines where it applies.
-
-#### Orders
-- The **New Order** page is simpler: pick the won lead, check the value and create. It shows the order number the system will give.
-- New **Move to Orders** button on won leads that do not have an order yet.
-- Order pages show a loading outline while they open. If Order setup cannot load, it says so and offers **Try again**.
-
-#### Events — budget Excel
-- **One event:** a summary, a group and description for every cost item, totals by group, and graphs.
-- **Many events:** the combined list, totals by quarter and by cost item, a Graphs tab, and a detailed tab for each event with a budget plan.
-- A cleaner look for the budget and event cost report files.
-
-#### Look
-- Cards with lists now have clean rounded corners.
+#### Events and budgets
+- **Budget for all events.** A new button on the Events page puts the exhibitions, roadshows and seminars of one financial year in a single budget, as Excel and PDF. Opening it and downloading its files are two separate permissions.
+- **Detailed Excel.** One event has a summary, a group and description for every cost item, and graphs. Many events have totals by quarter and by cost item, and a detailed tab for each event with a budget plan.
+- **Easier to read.** Key totals on top, a subtotal for every cost item in each quarter, and events without a budget listed under **Budget pending**.
+- **Amounts stay private.** The combined budget page and all budget files need the permission to see event amounts.
+- **Select all.** A clear checkbox that says how many events it selects.
+- **Price Book.** Hotels entered as one total bill now appear, with a link to the event. Hotels saved earlier appear too.
 
 ### ⚙️ Backend
 
 #### Numbering
-- Dates and the financial year in new numbers now follow India time.
-
----
-
-## [2026-12-27] — A cleaner, consistent new look (v1.6.2)
-
-### 🖥️ Frontend
-
-#### New look across the app
-- Screens now share one style: the same menu, page headings, cards, tables, page numbers, search boxes, popups and side panel.
-- Softer warm page colours, text and borders.
-- Dropdowns, text boxes, date boxes, checkboxes and buttons look alike everywhere and share one height.
-- Delete and remove actions ask for confirmation in the app's own popup instead of the browser's grey box.
-- Your fields, buttons and steps work the way they did before, and the Leads board is unchanged.
+- **India time.** Dates and the financial year in new numbers now follow India time.
 
 ---
 

@@ -1,3 +1,5 @@
+import { announceSave } from './activity';
+
 /**
  * Error thrown by API client when response is not ok. Callers can check status (e.g. 403) to avoid retries.
  */
@@ -134,14 +136,11 @@ class APIClient {
       }
 
       // 204 No Content has no body — do not parse as JSON
-      if (response.status === 204) {
-        return undefined as T;
-      }
-      const text = await response.text();
-      if (!text || text.trim() === '') {
-        return undefined as T;
-      }
-      return JSON.parse(text) as T;
+      const text = response.status === 204 ? '' : await response.text();
+      const result = (text.trim() ? JSON.parse(text) : undefined) as T;
+      // Tell Who's Online what was saved ("Created lead Acme Corp")
+      if (options.method && options.method !== 'GET') announceSave(options.method, endpoint, result);
+      return result;
     } catch (error) {
       if (error instanceof Error) {
         const msg = error.message || '';

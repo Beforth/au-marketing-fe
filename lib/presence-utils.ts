@@ -51,11 +51,13 @@ const PAGE_LABELS: [RegExp, string][] = [
   [/^\/numbering-series/, 'Numbering Series'],
   [/^\/roles/, 'Roles'],
   [/^\/live-activity/, 'Live Activity'],
+  [/^\/socket-test/, 'Socket Test'],
   [/^\/support/, 'Support & Tickets'],
   [/^\/settings/, 'Settings'],
 ];
 
 export function presencePageLabel(page: string): string {
+  if (page && !page.startsWith('/')) return page; // already words, e.g. "Created lead Acme Corp" (lib/activity.ts)
   for (const [re, label] of PAGE_LABELS) {
     if (re.test(page)) return label;
   }

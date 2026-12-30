@@ -39,14 +39,14 @@ Everything in `docs/api/` except `generate_api_docs.py` and `openapi.json` is ge
 | Employees | 7 | [employees.md](./employees.md) |
 | Events | 9 | [events.md](./events.md) |
 | Exhibitions | 1 | [exhibitions.md](./exhibitions.md) |
-| Leads | 33 | [leads.md](./leads.md) |
+| Leads | 34 | [leads.md](./leads.md) |
 | Marketing Settings | 2 | [marketing-settings.md](./marketing-settings.md) |
 | Notifications | 8 | [notifications.md](./notifications.md) |
 | Orders | 22 | [orders.md](./orders.md) |
 | Organizations | 9 | [organizations.md](./organizations.md) |
 | Other | 2 | [other.md](./other.md) |
 | Plants | 1 | [plants.md](./plants.md) |
-| Presence | 2 | [presence.md](./presence.md) |
+| Presence | 1 | [presence.md](./presence.md) |
 | Quotations | 3 | [quotations.md](./quotations.md) |
 | Regions | 12 | [regions.md](./regions.md) |
 | Report Templates | 9 | [report-templates.md](./report-templates.md) |
@@ -186,6 +186,7 @@ Everything in `docs/api/` except `generate_api_docs.py` and `openapi.json` is ge
 - `POST /api/leads/{lead_id}/activities/{activity_id}/quotations` — Create Quotation Placeholders  ·  [details](./leads.md#post-api-leads-lead-id-activities-activity-id-quotations)
 - `PATCH /api/leads/{lead_id}/follow-up` — Schedule Lead Follow Up  ·  [details](./leads.md#patch-api-leads-lead-id-follow-up)
 - `PATCH /api/leads/{lead_id}/series` — Update Lead Series  ·  [details](./leads.md#patch-api-leads-lead-id-series)
+- `POST /api/leads/{lead_id}/won` — Mark Lead Won  ·  [details](./leads.md#post-api-leads-lead-id-won)
 
 ### Marketing Settings
 
@@ -251,8 +252,7 @@ Everything in `docs/api/` except `generate_api_docs.py` and `openapi.json` is ge
 
 ### Presence
 
-- `GET /api/presence/active` — Get Presence Active  ·  [details](./presence.md#get-api-presence-active)
-- `POST /api/presence/ping` — Ping Presence  ·  [details](./presence.md#post-api-presence-ping)
+- `POST /api/presence/ws-ticket` — Create Ws Ticket  ·  [details](./presence.md#post-api-presence-ws-ticket)
 
 ### Quotations
 

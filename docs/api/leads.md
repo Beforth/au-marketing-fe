@@ -2,7 +2,7 @@
 
 # Leads API
 
-33 endpoint(s). Base URL: `${VITE_API_BASE_URL}` (dev: `http://localhost:8003`).
+34 endpoint(s). Base URL: `${VITE_API_BASE_URL}` (dev: `http://localhost:8003`).
 
 Every request needs `Authorization: Bearer <JWT>` (the token from HRMS login) unless noted otherwise. Response shapes are in [Models](#models) at the bottom. See [README.md](./README.md) for conventions.
 
@@ -1067,6 +1067,37 @@ When the lead already has a number: requires marketing.admin to change it.
 ```json
 {
   "series_code": "string"
+}
+```
+
+**Response** `200` — [`LeadResponse`](#leadresponse)
+
+---
+
+<a id="post-api-leads-lead-id-won"></a>
+## `POST /api/leads/{lead_id}/won`
+
+**Mark Lead Won**
+
+Mark a lead Won with its PO file, all or nothing: the log entry, the PO and the lead are saved in
+one transaction (the commit inside update_lead), and the file is removed if it fails.
+
+**Permission:** `marketing.edit_lead`
+
+**Path parameters:**
+
+| name | type | required | description |
+|---|---|---|---|
+| `lead_id` | integer | yes |  |
+
+**Request body** (`Body_mark_lead_won_api_leads__lead_id__won_post`):
+
+```json
+{
+  "status_id": 1,
+  "closed_value": 100000,
+  "closed_at": "2026-01-31T09:30:00Z",
+  "file": "string"
 }
 ```
 

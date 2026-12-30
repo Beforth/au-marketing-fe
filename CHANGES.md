@@ -22,19 +22,19 @@ This file complements, and does **not** replace, the `CHANGELOG.md` conventions 
 ## Feature index
 
 - [List Pages — Back-Navigation Memory](#list-pages--back-navigation-memory) — rev 1.4.8
-- [Leads Kanban](#leads-kanban) — rev 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.7, 1.2.10, 1.4.1, 1.4.2, 1.6.3
+- [Leads Kanban](#leads-kanban) — rev 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.7, 1.2.10, 1.4.1, 1.4.2, 1.6.3, 1.6.7
 - [Quotations & Quote Numbers](#quotations--quote-numbers) — rev 1.5.1 (3 times), 1.2.3, 1.2.5, 1.2.6, 1.2.8, 1.4.2
 - [Orders (Inquiry Log)](#orders-inquiry-log) — rev 1.2.2, 1.2.3, 1.2.7, 1.4.6, 1.4.7, 1.5.9, 1.6.0, 1.6.1, 1.6.2, 1.6.3
 - [Database — Contacts & Customers Scoping](#database--contacts--customers-scoping) — rev 1.5.1, 1.2.7
-- [Dashboard, Reports & Performance Leaderboard](#dashboard-reports--performance-leaderboard) — rev 1.4.9, 1.4.8, 1.2.0, 1.2.1, 1.2.5, 1.2.9, 1.4.2, 1.4.3, 1.4.5
-- [Who's Online / Presence](#whos-online--presence) — rev 1.4.9, 1.2.0, 1.2.1
+- [Dashboard, Reports & Performance Leaderboard](#dashboard-reports--performance-leaderboard) — rev 1.6.7, 1.4.9, 1.4.8, 1.2.0, 1.2.1, 1.2.5, 1.2.9, 1.4.2, 1.4.3, 1.4.5
+- [Who's Online / Presence](#whos-online--presence) — rev 1.6.7, 1.4.9, 1.2.0, 1.2.1
 - [Regions, Domains & Employee Sync](#regions-domains--employee-sync) — rev 1.2.0, 1.2.4, 1.2.5
 - [Quotations Page (list & filters)](#quotations-page-list--filters) — rev 1.5.1, 1.2.1, 1.2.2
 - [DSR (Daily Status Reports)](#dsr-daily-status-reports) — rev 1.2.7
 - [Audit Log](#audit-log) — rev 1.5.1 (4 times), 1.2.7, 1.4.2
 - [Global Search](#global-search) — rev 1.4.2
-- [Global UI, Formatting & Bug Fixes](#global-ui-formatting--bug-fixes) — rev 1.4.9, 1.2.2, 1.2.3, 1.2.5, 1.2.10, 1.4.3, 1.4.5, 1.6.3
-- [Tooling & Scripts](#tooling--scripts) — rev 1.2.1, 1.2.6, 1.4.8, 1.4.9, 1.4.2, 1.4.5
+- [Global UI, Formatting & Bug Fixes](#global-ui-formatting--bug-fixes) — rev 1.6.7, 1.4.9, 1.2.2, 1.2.3, 1.2.5, 1.2.10, 1.4.3, 1.4.5, 1.6.3
+- [Tooling & Scripts](#tooling--scripts) — rev 1.2.1, 1.2.6, 1.4.8, 1.4.9, 1.4.2, 1.4.5, 1.6.7
 - [Design System Documentation](#design-system-documentation) — rev 1.2.6
 - [External Visiting Card Integration](#external-visiting-card-integration) — rev 1.3.0, 1.4.10
 - [Events & Exhibitions](#events--exhibitions) — rev 1.3.0, 1.5.3, 1.6.3, 1.6.6
@@ -442,6 +442,13 @@ New module covering everything after the sale — maintenance contracts, service
 ---
 
 ## Leads Kanban
+
+### Rev 25 — 2026-12-30 (v1.6.7) — [Issue] + [Revision]
+- **[Issue] Mark as Won is all or nothing**: new `POST /api/leads/{id}/won` saves the log entry, the PO, the closed value and the Won date in one transaction, and removes the file it wrote if that fails. Before, these were three separate requests, so a failed upload left "Lead marked as Won" in the log of a lead that was not Won. If saving fails, the popup now stays open with everything filled in.
+- Who's Online says "Won lead Acme Corp" for it.
+- The Won popup is wider and simpler (no green banner, one short line of help), and is one component used by the board drag and the Won button.
+- Several PO files per lead, with a quotation ticked for each, was built and **taken out again the same day** at the user's request. It is one PO file per lead, as before, and needs no migration.
+- Files: `components/leads/MarkWonModal.tsx`, `pages/LeadsPage.tsx`, `pages/LeadFormPage.tsx`, `lib/marketing-api.ts`, `src/test/mark-won.test.tsx`, `au-marketing-api/app/routers/leads.py`, `au-marketing-api/tests/test_lead_won.py`, `docs/api/*`, `CLAUDE.md`
 
 ### Rev 24 — 2026-12-29 (v1.6.3) — [Revision]
 - **Move to Orders** button beside Delete on won lead cards (needs the create-lead permission, like creating an order). It opens the New Order page for that lead, and is hidden once the lead has an order. Marking a lead Won still opens that page by itself.
@@ -964,6 +971,10 @@ Files: `components/orders/OrderTermsCard.tsx` (new), `pages/OrderFormPage.tsx`, 
 
 ## Dashboard, Reports & Performance Leaderboard
 
+### Rev 63 — 2026-12-30 (v1.6.7) — [Issue]
+- **Greeting card no longer breaks or changes height.** On a wide card the numbers and buttons stay to the right of the greeting; on a narrow card everything stacks from the left edge. The card keeps one height whichever motivation line is showing. The typing cursor no longer cuts the "!", and short pipeline stages are wider, so "Technical review" fits on a normal laptop width.
+- Files: `components/dashboard/DashboardHero.tsx`
+
 ### Rev 62 — 2026-12-05 (v1.5.6) — [Revision]
 Leads by Region rebuilt from the shared components: `SearchInput`, `DataTable` (dense, click a lead to open it) inside each region, real `Button`s for Expand/Collapse/Clear filters, a "% of won value" bar on every region row, a clear-filters button on the empty state. MIS and this page now share a changing-text loader (`CyclingLoader`) instead of a fixed "Loading…" line.
 Files: `pages/LeadsByRegionPage.tsx`, `components/ui/CyclingLoader.tsx`, `pages/ReportsPage.tsx`
@@ -1308,6 +1319,26 @@ Files: `pages/ReportsPage.tsx`, `lib/marketing-api.ts`, `components/ui/ChartsSec
 
 ## Who's Online / Presence
 
+### Rev 7 — 2026-12-30 (v1.6.7) — [Revision]
+- **Old polling removed from the server**: `POST /api/presence/ping`, `GET /api/presence/active` and `WS /api/presence/ws?token=` are gone, with the code that served them. Tabs still open on the previous version must be refreshed after the deploy. The 25-second "still here" message stays; it goes over the open WebSocket and is how the server knows who left.
+- Files: `au-marketing-api/app/routers/presence.py`, `au-marketing-api/nginx.conf`, `docs/PROJECT_OVERVIEW.md`, `docs/api/*`
+
+### Rev 6 — 2026-12-30 (v1.6.7) — [Revision]
+- **Socket Test page** (`/socket-test`, HRMS super admins only), opened from a new **Test connection** button on Live Activity. Connect, Send ping, Get online list, Disconnect, Clear log, with each step written in plain words, so an old API (404 on the ticket), nginx blocking WebSockets and a missing permission can be told apart.
+- The live socket answers `{"type": "ping"}` with `{"type": "pong"}`.
+- Files: `pages/SocketTestPage.tsx` (new), `App.tsx`, `pages/LiveActivityPage.tsx`, `lib/presence-socket.ts`, `lib/presence-utils.ts`, `au-marketing-api/app/routers/presence.py`, `au-marketing-api/tests/test_presence_live.py`, `src/test/socket-test.test.tsx` (new)
+
+### Rev 5 — 2026-12-30 (v1.6.7) — [Revision]
+- **Works over one WebSocket per tab, same way as HRMS** (`HRMS-ady.edit/docs/LIVE_PRESENCE.md`). The tab reports what its user is doing and receives the list over the same connection. It reports when something changes and every 25 s as "still here". Before, reporting was a normal request every 30 s.
+- **Login token is no longer in the socket address.** The tab first gets a 60-second, single-use ticket (`POST /api/presence/ws-ticket`) and sends it as a WebSocket sub-protocol to `WS /api/presence/live`.
+- **The 15-second REST backup is removed** (as in HRMS): the panel and Live Activity show "Reconnecting…", keep the last list and retry after 1, 2, 4 … up to 30 s. If a network blocks WebSockets, Who's Online does not work there; the rest of the app does.
+- **Shows what people save and which popup is open**: "Created lead Acme Corp" (for 60 s, then the page name returns), "Creating a contact". Names are shown only for leads, contacts, customers, organizations and events; everything else has no detail ("Updated an order", "Updated a DSR"). Amounts are never sent. Only addresses listed in `lib/activity.ts` are announced, so a new save endpoint needs a line there to show up.
+- The page address is sent without its query string (it could carry search text).
+- **nginx**: `/api/presence/live` needs the Upgrade headers, added to `au-marketing-api/nginx.conf`. Deploy nginx and the backend before the frontend.
+- No Redis: people and tickets are kept in memory, so the API must stay on one process.
+- Old `/ping`, `/active` and `/ws?token=` were kept at first and removed in Rev 7.
+- Files: `lib/presence-socket.ts` (new), `lib/activity.ts` (new), `hooks/usePresence.ts`, `hooks/usePresenceFeed.ts`, `lib/presence-label-store.ts`, `lib/presence-utils.ts`, `lib/api.ts`, `lib/hrms-rbac.ts`, `lib/marketing-api.ts`, `components/ui/Modal.tsx`, `components/ui/PresencePanel.tsx`, `pages/LiveActivityPage.tsx`, `au-marketing-api/app/routers/presence.py`, `au-marketing-api/app/presence.py`, `au-marketing-api/nginx.conf`; tests `src/test/activity.test.ts`, `src/test/presence.test.tsx`, `src/test/presence-status.test.tsx`, `au-marketing-api/tests/test_presence_live.py`
+
 ### Rev 4 — 2026-10-21 (v1.4.9) — [Revision]
 - **Active / Idle / Away status.** Each heartbeat now also says how long ago the person last used the screen (mouse, keys, scroll, touch, or coming back to the tab; moving to another screen counts). The server turns that into a status: **active** (used it in the last 3 min), **idle** (3–15 min), **away** (tab open but unattended for over 15 min). Dots: green / amber / grey; away cards are dimmed; text says "Active now", "Idle 7m", "Away 1h". Lists are sorted active → idle → away, and both the side panel and the Live Activity page show "N active · N idle · N away". Coming back after 3+ idle minutes pings at once so the dot turns green immediately. An older server that sends no status is treated as active.
 - **Two tabs / devices of one person no longer flip.** `mark_presence` keeps the page and record label of whichever tab was used most recently (and the latest activity time), instead of letting the last ping win.
@@ -1449,6 +1480,19 @@ Files: `pages/ReportsPage.tsx`, `lib/marketing-api.ts`, `components/ui/ChartsSec
 
 ## Global UI, Formatting & Bug Fixes
 
+### Rev 20 — 2026-12-30 (v1.6.7) — [Revision]
+- **Client changelog: v1.6.2 to v1.6.6 and today's work are now one entry**, v1.6.7, "27 – 30 December 2026". Its What's new section describes the new box only (the v1.6.5 list on the left no longer exists).
+- **A changelog heading can cover several days**: `## [2026-12-27 to 2026-12-30] — Title (vX.Y.Z)`. It is saved as "December 27, 2026 to December 30, 2026" and shown as "27 – 30 December 2026".
+- `populate_changelog.py` now **deletes** saved versions merged into such an entry: older than it, released inside its dates, and no longer in the file. It prints each one. Everything else stays.
+- Files: `CHANGELOG.md`, `au-marketing-api/CHANGELOG.md`, `au-marketing-api/scripts/populate_changelog.py`, `au-marketing-api/tests/test_populate_changelog.py`, `components/VersionsModal.tsx`, `src/test/whats-new.test.tsx`, `package.json`, `components/ui/Sidebar.tsx`, `CLAUDE.md`
+
+### Rev 19 — 2026-12-30 (v1.6.7) — [Issue] and [Revision]
+- **[Issue] Calendars and dropdowns opened behind popups** (seen on the Won date in "Mark lead as Won"). The shared befui popover and select, the older popover and tooltips now open above popups; toast messages show above them too. Layers: popup 120, toast 130, dropdowns, calendars and tooltips 99999.
+- **[Revision] "What's new" now uses the befui update-brief box, the same as HRMS** (HRMS `DESIGN.md` section 10.11): one scrolling list, newest first, the version stays at the top while you read it, six more load near the end. It replaces the version list on the left from Rev 17. Same data and same places it opens from; it still opens by itself once per new version.
+- `update-brief.tsx` and `changelog.tsx` are copied from HRMS. Edits here: import paths, 16px side margin on phones, box 896px wide instead of HRMS's 672px (asked for), `text` accepts formatted text, heading colour set, and the list key includes the date.
+- A section title containing "design" no longer gets the shield icon ("de-sign" matched "sign").
+- Files: `components/ui/update-brief.tsx` (new), `components/ui/changelog.tsx` (new), `components/VersionsModal.tsx`, `components/befui/popover.tsx`, `components/befui/select.tsx`, `components/ui/popover.tsx`, `components/ui/Modal.tsx` (comment only), `components/ui/Toast.tsx`, `UI/Tooltip.tsx`, `src/test/whats-new.test.tsx` (new)
+
 ### Rev 18 — 2026-12-29 (after v1.6.5) — [Revision]
 - **Three out-of-date tests corrected; the app itself is unchanged.** Leads by Region now checks that clicking a row opens the lead (rows stopped being links in v1.5.6). Price Book no longer replaces a helper it stopped using in v1.5.4. Star performer counts up to today instead of the 28th, so it no longer fails at month end.
 - Files: `src/test/leads-by-region-ui.test.tsx`, `au-marketing-api/tests/test_price_book.py`, `au-marketing-api/tests/test_star_performer.py`
@@ -1571,6 +1615,10 @@ Moved the app from Tailwind 3 (loaded from a CDN link, no build) to Tailwind 4 (
 ---
 
 ## Tooling & Scripts
+
+### Rev 7 — 2026-12-30 (v1.6.7) — [Revision]
+- **Database backup script**: `bash scripts/backup_db.sh` saves a full, compressed backup to `~/marketing-backups/Marketing Backup - 30 Dec 2026, 02.05 PM.sql.gz` (date and India time), makes the folder if missing, and checks that the file is complete. Uploaded files are not included. The restore command is in the script.
+- Files: `au-marketing-api/scripts/backup_db.sh`
 
 ### Rev 6 — 2026-10-03 (v1.4.5) — [Revision]
 - **Demo seed script brought up to date** (`clear_and_seed_india.py`): (1) a demo team — admin as Domestic domain head, 2 region heads, 3 employees, with region assignments (records stored under the user id, region tables under the employee id, like the real app); leads, activities, quotations (one revised) and orders are spread across them with dates relative to today; (2) MIS data — wins / losses / open leads in last month and this month, monthly targets, expected-order reports and OD plans with on-time / late / not-filed mixes, to-do tasks; (3) Service in its current shape — one work order per contract with an approval chain (approved / waiting / sent back), dispatch records, uploaded files, customer part-name aliases, complaints linked to contracts and departments; (4) the clear step now also wipes the 7 newer tables it was missing (work order approvals / dispatches / files, part aliases, reminder log, issue types, visiting-card contacts). Not run against any database.

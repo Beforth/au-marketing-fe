@@ -1499,9 +1499,8 @@ stateDiagram-v2
 ### `routers/presence.py` — mount `/api/presence`
 | Method + Path | Purpose | Permission |
 |---|---|---|
-| POST `/ping` | Heartbeat marking caller active | auth only |
-| GET `/active` | REST fallback active-user list | `presence.view_users` |
-| WS `/ws` | Live push of active users | `presence.view_users`, checked inline via query-param token — see §12 for the log-exposure risk this creates |
+| POST `/ws-ticket` | 60-second, single-use pass for `/live` | auth only |
+| WS `/live` | One socket per tab: reports status, receives the list | ticket; `presence.view_users` to receive the list |
 
 ## 9. Environment & Config (Backend)
 <!-- keywords: env vars, environment variables, settings, config -->
@@ -1607,7 +1606,7 @@ docker compose exec -T web python scripts/populate_data.py          # reseeds re
 
 4. **`UPLOAD_DIR=marketing` isn't gitignored** — ongoing leak of uploaded attachment PDFs into git history, still open as of this scan. Full detail in Known Gaps (§13).
 
-5. **WebSocket presence endpoint puts a live bearer token in a URL query string.** `/api/presence/ws` can't use an `Authorization` header (browsers don't support that on WS handshakes), so the token is passed as `?token=...` and validated inline. Unlike the OAuth `email/callback` endpoint's one-time, short-lived `code`/`state` (the same query-string pattern, but lower stakes), this is the user's live, reusable session token — sent on every reconnect, exposed to server access logs, any reverse proxy/CDN logs, and browser history. The REST fallback `/api/presence/active` correctly uses a header-based Bearer token; only the WS path has this exposure.
+5. **WebSocket presence endpoint put a live bearer token in a URL query string — fixed 2026-12-30.** The socket now opens with a 60-second, single-use ticket sent as a sub-protocol (`/api/presence/live`); `/ws?token=`, `/ping` and `/active` were removed.
 
 6. **`PQ_API_KEY` has a real, non-empty default value hardcoded directly in `app/config.py`**, unlike every other secret-shaped setting in that file (all others default to `""`).
 
@@ -1620,7 +1619,7 @@ docker compose exec -T web python scripts/populate_data.py          # reseeds re
 ### 🟢 Confirmed clean / working as intended
 <!-- keywords: confirmed safe, no issue found, verified secure -->
 
-- **No endpoint with write/delete/admin/export capability was found relying on auth-only (no permission check).** Every auth-only endpoint (login, logout, own-profile, own-scope, own-email-connection, OAuth callback, presence ping, `GET /marketing/settings`, changelog read) is legitimately public-to-any-logged-in-user by design, not an oversight — `GET /marketing/settings`'s auth-only access is even explicitly documented as intentional in a code comment.
+- **No endpoint with write/delete/admin/export capability was found relying on auth-only (no permission check).** Every auth-only endpoint (login, logout, own-profile, own-scope, own-email-connection, OAuth callback, presence ticket, `GET /marketing/settings`, changelog read) is legitimately public-to-any-logged-in-user by design, not an oversight — `GET /marketing/settings`'s auth-only access is even explicitly documented as intentional in a code comment.
 - **No `VITE_`-prefixed frontend env var accidentally exposes a backend-only secret.** Grepped for `VITE_.*SECRET/KEY/TOKEN/PASSWORD` — only matches are Firebase web config, which is public-by-design (identifies the project, doesn't authorize privileged access).
 - **Input validation is uniformly Pydantic-based.** No raw `request.json()`/`request.body()`/bare-`dict`-body handling found anywhere in `app/routers/*.py` — 75 `BaseModel` classes in `schemas.py` are the consistent validation layer. One field (`saved_dashboards.py`'s `data_source: Dict[str, Any]`) is looser-typed than the rest, likely intentional for a polymorphic SQL-vs-preset field, worth knowing about but not urgent.
 - **No other hardcoded `password=`/`api_key=`/`secret=`/`token=` literals** found in either repo's source beyond the items above — everything else resolves through `os.getenv(...)` with empty-string defaults.

@@ -3,6 +3,7 @@ import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { openPresencePopup } from '../../lib/presence-label-store';
 
 interface ModalProps {
   isOpen: boolean;
@@ -28,11 +29,15 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children, 
     };
   }, [isOpen]);
 
+  // Who's Online shows "Creating a contact" while an "Add contact" popup is open.
+  useEffect(() => (isOpen ? openPresencePopup(title) : undefined), [isOpen, title]);
+
   return (
     <DialogPrimitive.Root open={isOpen} modal={false}>
       <DialogPrimitive.Portal forceMount>
         <AnimatePresence>
           {isOpen && (
+          // Layers: popup 120, toast 130, dropdowns, calendars and tooltips 99999, so they open above a popup.
           <motion.div
             key="modal"
             className="fixed inset-0 z-[120] flex items-center justify-center p-4 isolate"

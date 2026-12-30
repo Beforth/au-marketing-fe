@@ -15,7 +15,7 @@ import { SearchInput } from '../components/ui/SearchInput';
 import { leadMatchesSearch } from '../lib/lead-search';
 import { MultiCombobox } from '../components/ui/MultiCombobox';
 import { SegmentToggle } from '../components/ui/SegmentToggle';
-import { FilePicker } from '../components/ui/FilePicker';
+import { MarkWonModal } from '../components/leads/MarkWonModal';
 import { EmployeeFilter, filterChip } from '../components/ui/ListFilters';
 import { Popover, PopoverTrigger, PopoverContent } from '../components/ui/popover';
 import { Search, UserPlus, Filter, Edit, Trash2, Eye, X, LayoutGrid, Settings2, Plus, Trophy, XCircle, Calendar, User, ChevronLeft, ChevronRight, Upload, Hash, Phone, Mail, Building2, SlidersHorizontal, EllipsisVertical, Ban, Package } from 'lucide-react';
@@ -29,7 +29,7 @@ import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth, subDays } fro
 import { PageLayout } from '../components/layout/PageLayout';
 
 import { ConfirmModal } from '../components/ui/ConfirmModal';
-import { marketingAPI, Lead, UpdateLeadRequest, LeadStatusOption, LeadStatusGroup, LeadTypeOption, Domain, Region, Contact, Customer, Organization, Plant, Series, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, ReportScopeResponse, leadDisplayName, leadDisplayCompany, leadDisplayEmail, leadDisplayPhone, LeadActivityAttachment } from '../lib/marketing-api';
+import { marketingAPI, quotationBases, Lead, UpdateLeadRequest, LeadStatusOption, LeadStatusGroup, LeadTypeOption, Domain, Region, Contact, Customer, Organization, Plant, Series, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, ReportScopeResponse, leadDisplayName, leadDisplayCompany, leadDisplayEmail, leadDisplayPhone, LeadActivityAttachment } from '../lib/marketing-api';
 import { NAME_PREFIXES, COUNTRY_CODES, DEFAULT_COUNTRY_CODE, getCountryCodeSearchText, DEFAULT_LEAD_SERIES_STORAGE_KEY } from '../constants';
 import { serializeNameWithPrefix, serializePhoneWithCountryCode } from '../lib/name-phone-utils';
 import { Modal } from '../components/ui/Modal';
@@ -68,20 +68,6 @@ function getContrastColor(hex: string): string {
   const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
   return luminance < 0.5 ? '#fff' : '#111';
 }
-
-/** Today's date as a YYYY-MM-DD string, for date input defaults/limits. */
-function getTodayDateInputValue(): string {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-}
-
-/** Combine a YYYY-MM-DD date with the current time-of-day into an ISO datetime string. */
-function combineDateWithCurrentTime(dateStr: string): string {
-  const now = new Date();
-  const [y, m, d] = dateStr.split('-').map(Number);
-  return new Date(y, m - 1, d, now.getHours(), now.getMinutes(), now.getSeconds()).toISOString();
-}
-
 
 export const LeadsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -130,12 +116,7 @@ export const LeadsPage: React.FC = () => {
   const [dragOverStatusId, setDragOverStatusId] = useState<number | null>(null);
   const [updatingLeadId, setUpdatingLeadId] = useState<number | null>(null);
   const [viewingAttachmentLeadId, setViewingAttachmentLeadId] = useState<number | null>(null);
-  const [showWonClosedValueModal, setShowWonClosedValueModal] = useState(false);
-  const [pendingWonLeadId, setPendingWonLeadId] = useState<number | null>(null);
-  const [pendingWonStatusId, setPendingWonStatusId] = useState<number | null>(null);
-  const [closedValueInput, setClosedValueInput] = useState('');
-  const [wonPoFile, setWonPoFile] = useState<File | null>(null);
-  const [wonDateInput, setWonDateInput] = useState('');
+  const [pendingWon, setPendingWon] = useState<{ leadId: number; statusId: number } | null>(null);
   const [leadToMarkLost, setLeadToMarkLost] = useState<number | null>(null);
   const [markLostReason, setMarkLostReason] = useState('');
   const [markLostCompetitor, setMarkLostCompetitor] = useState('');
@@ -153,7 +134,6 @@ export const LeadsPage: React.FC = () => {
   const [statusChangeUploadProgress, setStatusChangeUploadProgress] = useState<number | null>(null);
   const [statusChangeBaseQuotations, setStatusChangeBaseQuotations] = useState<string[]>([]);
   const [statusChangeActivitiesLoading, setStatusChangeActivitiesLoading] = useState(false);
-  const [wonPoUploadProgress, setWonPoUploadProgress] = useState<number | null>(null);
   const [seriesList, setSeriesList] = useState<Series[]>([]);
   const [statusChangeSeriesCode, setStatusChangeSeriesCode] = useState('');
   const [statusChangeGeneratingQuote, setStatusChangeGeneratingQuote] = useState(false);
@@ -765,12 +745,7 @@ export const LeadsPage: React.FC = () => {
     didDragRef.current = true;
     if (currentStatusId === newStatusId) return;
     if (newStatusIsWon(newStatusId)) {
-      setPendingWonLeadId(leadId);
-      setPendingWonStatusId(newStatusId);
-      setClosedValueInput('');
-      setWonPoFile(null);
-      setWonDateInput(getTodayDateInputValue());
-      setShowWonClosedValueModal(true);
+      setPendingWon({ leadId, statusId: newStatusId });
       setDraggedLeadId(null);
       return;
     }
@@ -782,18 +757,7 @@ export const LeadsPage: React.FC = () => {
     setDraggedLeadId(null);
     setStatusChangeActivitiesLoading(true);
     marketingAPI.getLeadActivities(leadId)
-      .then((activities) => {
-        const qns = new Set<string>();
-        for (const a of activities) {
-          for (const att of (a.attachments || [])) {
-            if (att.is_quotation && att.quotation_number) {
-              const base = att.quotation_number.replace(/\(rev\d+\)\s*$/, '').trim();
-              if (base) qns.add(base);
-            }
-          }
-        }
-        setStatusChangeBaseQuotations(Array.from(qns));
-      })
+      .then((activities) => setStatusChangeBaseQuotations(quotationBases(activities)))
       .catch(() => { setStatusChangeBaseQuotations([]); })
       .finally(() => { setStatusChangeActivitiesLoading(false); });
   };
@@ -892,79 +856,12 @@ export const LeadsPage: React.FC = () => {
     }
   };
 
-  const handleWonClosedValueSubmit = async () => {
-    if (pendingWonLeadId == null || pendingWonStatusId == null || !closedValueInput.trim()) return;
-    const value = parseFloat(closedValueInput.replace(/,/g, '').trim());
-    if (Number.isNaN(value) || value < 0) {
-      showToast('Please enter a valid positive number for closed value', 'error');
-      return;
-    }
-    if (!wonPoFile) {
-      showToast('PO file is required to mark lead as Won', 'error');
-      return;
-    }
-    const isBackdated = canCreate && wonDateInput && wonDateInput !== getTodayDateInputValue();
-    if (isBackdated && wonDateInput > getTodayDateInputValue()) {
-      showToast('Won date cannot be in the future', 'error');
-      return;
-    }
-    const backdatedIso = isBackdated ? combineDateWithCurrentTime(wonDateInput) : undefined;
-    setUpdatingLeadId(pendingWonLeadId);
-    setWonPoUploadProgress(0);
-    try {
-      const fromStatusId = leads.find((l) => l.id === pendingWonLeadId)?.status_id;
-      const created = await marketingAPI.createLeadActivity(pendingWonLeadId, {
-        activity_type: 'lead_status_change',
-        title: 'Lead marked as Won',
-        description: `Closed value: ₹${value.toLocaleString()}. PO file attached.${backdatedIso ? ' (Backdated Won date)' : ''}`,
-        from_status_id: fromStatusId ?? undefined,
-        to_status_id: pendingWonStatusId,
-        activity_date: backdatedIso,
-      });
-      await marketingAPI.uploadLeadActivityAttachments(
-        pendingWonLeadId,
-        created.id,
-        [wonPoFile],
-        ['attachment'],
-        undefined,
-        ['PO File'],
-        undefined,
-        undefined,
-        undefined,
-        setWonPoUploadProgress
-      );
-      await marketingAPI.updateLead(pendingWonLeadId, {
-        status_id: pendingWonStatusId,
-        closed_value: value,
-        ...(backdatedIso ? { closed_at: backdatedIso } : {}),
-      } as UpdateLeadRequest);
-      showToast(backdatedIso ? 'Lead marked as Won with a backdated Won date' : 'Lead marked as Won with closed value and PO file', 'success');
-      setLeads((prev) =>
-        prev.map((l) =>
-          l.id === pendingWonLeadId
-            ? { ...l, status_id: pendingWonStatusId, status_option: leadStatuses.find((s) => s.id === pendingWonStatusId) ?? l.status_option, closed_value: value }
-            : l
-        )
-      );
-      setShowWonClosedValueModal(false);
-      setPendingWonLeadId(null);
-      setPendingWonStatusId(null);
-      setClosedValueInput('');
-      setWonPoFile(null);
-      setWonDateInput('');
-      navigate(`/orders/new?lead_id=${pendingWonLeadId}`);
-    } catch (err: any) {
-      showToast(err.message || 'Failed to update lead', 'error');
-    } finally {
-      setUpdatingLeadId(null);
-      setWonPoUploadProgress(null);
-      setShowWonClosedValueModal(false);
-      setPendingWonLeadId(null);
-      setPendingWonStatusId(null);
-      setClosedValueInput('');
-      setWonPoFile(null);
-      setWonDateInput('');
-    }
+  const handleWon = (updated: Lead) => {
+    setLeads((prev) => prev.map((l) => (l.id === updated.id
+      ? { ...l, status_id: updated.status_id, status_option: updated.status_option ?? l.status_option, closed_value: updated.closed_value }
+      : l)));
+    setPendingWon(null);
+    navigate(`/orders/new?lead_id=${updated.id}`);
   };
 
   const confirmDeleteStatus = async () => {
@@ -991,12 +888,7 @@ export const LeadsPage: React.FC = () => {
       showToast('No Won status configured. Add a status marked as Final (Won) in Manage statuses.', 'error');
       return;
     }
-    setPendingWonLeadId(leadId);
-    setPendingWonStatusId(wonStatusId);
-    setClosedValueInput('');
-    setWonPoFile(null);
-    setWonDateInput(getTodayDateInputValue());
-    setShowWonClosedValueModal(true);
+    setPendingWon({ leadId, statusId: wonStatusId });
   };
 
   const handleMarkAsLostConfirm = async () => {
@@ -2148,82 +2040,7 @@ export const LeadsPage: React.FC = () => {
         })()}
       </Modal>
 
-      <Modal
-        isOpen={showWonClosedValueModal}
-        onClose={() => {
-          setShowWonClosedValueModal(false);
-          setPendingWonLeadId(null);
-          setPendingWonStatusId(null);
-          setClosedValueInput('');
-          setWonPoFile(null);
-          setWonDateInput('');
-        }}
-        title="Mark lead as Won"
-        footer={
-          <div className="flex flex-col gap-2 w-full">
-            {updatingLeadId !== null && wonPoUploadProgress !== null && (
-              <div className="w-full bg-slate-100 rounded-full h-1 overflow-hidden">
-                <div className="bg-blue-600 h-1 rounded-full transition-all duration-300 ease-out" style={{ width: `${wonPoUploadProgress}%` }}></div>
-              </div>
-            )}
-            <div className="flex justify-end gap-2 w-full">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setShowWonClosedValueModal(false);
-                  setPendingWonLeadId(null);
-                  setPendingWonStatusId(null);
-                  setClosedValueInput('');
-                  setWonPoFile(null);
-                  setWonDateInput('');
-                }}
-              >
-                Cancel
-              </Button>
-              <Button
-                size="sm"
-                onClick={handleWonClosedValueSubmit}
-                disabled={updatingLeadId !== null || !closedValueInput.trim() || !wonPoFile || (canCreate && wonDateInput > getTodayDateInputValue())}
-              >
-                {updatingLeadId !== null ? (wonPoUploadProgress !== null ? `Uploading (${wonPoUploadProgress}%)...` : 'Submitting...') : 'Submit'}
-              </Button>
-            </div>
-          </div>
-        }
-      >
-        <div className="mb-4 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-emerald-600 text-white motion-safe:animate-bf-pop"><Trophy size={18} /></span>
-          <p className="text-sm text-emerald-900">This status is marked as Won. Enter the actual closed deal value (required).</p>
-        </div>
-        <div className="grid items-start gap-3 sm:grid-cols-2">
-          <CurrencyInput
-            allowDecimal
-            label="Closed value"
-            placeholder="e.g. 50,000"
-            value={closedValueInput}
-            onChange={setClosedValueInput}
-          />
-          {canCreate && (
-            <DatePicker
-              label="Won date"
-              value={wonDateInput}
-              onChange={(v) => setWonDateInput(v || '')}
-              maxDate={getTodayDateInputValue()}
-            />
-          )}
-        </div>
-        {canCreate && (
-          <p className="mt-2 text-xs text-slate-500">
-            Defaults to today. Only change this to backdate an older lead that was actually won earlier, so it counts toward that quarter.
-          </p>
-        )}
-        <div className="mt-4">
-          <span className="mb-1.5 block text-sm font-medium text-slate-700">PO file (required)</span>
-          <FilePicker aria-label="PO file (required)" file={wonPoFile} onPick={setWonPoFile} accept=".pdf,.doc,.docx,.xls,.xlsx,image/*" />
-          {!wonPoFile && <p className="mt-1 text-xs text-slate-500">Upload purchase order file to proceed.</p>}
-        </div>
-      </Modal>
+      {pendingWon && <MarkWonModal {...pendingWon} canBackdate={canCreate} onClose={() => setPendingWon(null)} onWon={handleWon} />}
 
       <Modal
         isOpen={showCreateLeadModal}

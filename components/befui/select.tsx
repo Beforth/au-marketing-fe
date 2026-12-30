@@ -39,7 +39,7 @@ export const SelectContent = React.forwardRef<
       position={position}
       sideOffset={6}
       className={cn(
-        'z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-bf-lg border bg-bf-popover p-1 text-bf-popover-foreground shadow-bf-lg animate-bf-pop data-[state=closed]:animate-bf-pop-out origin-(--radix-select-content-transform-origin)',
+        'z-[99999] max-h-72 min-w-[8rem] overflow-hidden rounded-bf-lg border bg-bf-popover p-1 text-bf-popover-foreground shadow-bf-lg animate-bf-pop data-[state=closed]:animate-bf-pop-out origin-(--radix-select-content-transform-origin)',
         position === 'popper' && 'w-[var(--radix-select-trigger-width)]',
         className,
       )}

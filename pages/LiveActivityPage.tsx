@@ -1,10 +1,14 @@
 
 import React from 'react';
 import { Activity, Radio, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { PageLayout } from '../components/layout/PageLayout';
 import { PresenceUser } from '../lib/marketing-api';
 import { usePresenceFeed } from '../hooks/usePresenceFeed';
 import { Avatar } from '../components/ui/Avatar';
+import { Button } from '../components/ui/Button';
+import { useAppSelector } from '../store/hooks';
+import { selectUser } from '../store/slices/authSlice';
 import { resolveHrmsMediaUrl } from '../lib/hrms-rbac';
 import {
   presenceCounts,
@@ -41,8 +45,9 @@ const PresenceCard: React.FC<{ user: PresenceUser }> = ({ user }) => {
 };
 
 export const LiveActivityPage: React.FC = () => {
-  const { users, loading, error, updatedAt: lastUpdated } = usePresenceFeed(true);
+  const { users, loading, reconnecting, error, updatedAt: lastUpdated } = usePresenceFeed(true);
   const counts = presenceCounts(users);
+  const isSuperAdmin = !!useAppSelector(selectUser)?.is_superuser;
 
   return (
     <PageLayout
@@ -57,8 +62,9 @@ export const LiveActivityPage: React.FC = () => {
           </span>
           <span className="text-[11px] text-slate-500">{counts.idle} idle · {counts.away} away</span>
           <span className="text-[11px] text-slate-400">
-            {lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString()}` : 'Connecting…'}
+            {reconnecting ? 'Reconnecting…' : lastUpdated ? `Updated ${lastUpdated.toLocaleTimeString()}` : 'Connecting…'}
           </span>
+          {isSuperAdmin && <Button variant="outline" size="sm" asChild><Link to="/socket-test">Test connection</Link></Button>}
         </div>
       }
     >

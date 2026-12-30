@@ -40,7 +40,7 @@ List visiting card contacts. Unscoped - every user with view permission sees all
 Create a visiting card contact. This is the endpoint the external system calls
 to push newly scanned/captured cards in.
 
-**Permission:** `marketing.create_visiting_card_contact`
+**Permission:** _no explicit check — public or token-only_
 
 **Path parameters:** _none_
 

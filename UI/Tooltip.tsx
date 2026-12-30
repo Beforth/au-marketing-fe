@@ -32,7 +32,7 @@ export function Tooltip({
           align={align}
           sideOffset={6}
           className={cn(
-            'z-[100] px-2.5 py-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg shadow-slate-100/80 animate-in fade-in zoom-in-95 duration-100 data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-1.5 data-[side=left]:slide-in-from-right-1.5 data-[side=right]:slide-in-from-left-1.5 data-[side=top]:slide-in-from-bottom-1.5',
+            'z-[99999] px-2.5 py-1.5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg shadow-slate-100/80 animate-in fade-in zoom-in-95 duration-100 data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-1.5 data-[side=left]:slide-in-from-right-1.5 data-[side=right]:slide-in-from-left-1.5 data-[side=top]:slide-in-from-bottom-1.5',
             className
           )}
         >

@@ -1,6 +1,7 @@
 /**
  * HRMS RBAC API Client
  */
+import { announceSave } from './activity';
 import { API_CONFIG } from './api';
 
 /**
@@ -612,6 +613,7 @@ class HRMSRBACClient {
       const msg = (data.error || data.detail || data.message) as string | undefined;
       throw new Error(msg || `HTTP ${response.status}`);
     }
+    announceSave('POST', path); // Who's Online: "Created a DSR", never its details
     return data;
   }
 

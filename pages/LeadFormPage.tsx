@@ -19,7 +19,7 @@ import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission, selectUser, selectEmployee } from '../store/slices/authSlice';
-import { marketingAPI, Lead, UpdateLeadRequest, LeadStatusOption, LeadThroughOption, LeadActivity, LeadActivityAttachment, Domain, Region, Customer, Contact, Plant, Series, Organization, ReportScopeResponse, leadDisplayName, leadDisplayCompany, leadDisplayEmail, leadDisplayPhone } from '../lib/marketing-api';
+import { marketingAPI, quotationBases, Lead, UpdateLeadRequest, LeadStatusOption, LeadThroughOption, LeadActivity, LeadActivityAttachment, Domain, Region, Customer, Contact, Plant, Series, Organization, ReportScopeResponse, leadDisplayName, leadDisplayCompany, leadDisplayEmail, leadDisplayPhone } from '../lib/marketing-api';
 import { setPresenceLabel } from '../lib/presence-label-store';
 import { NAME_PREFIXES, COUNTRY_CODES, DEFAULT_COUNTRY_CODE, getCountryCodeSearchText, DEFAULT_LEAD_SERIES_STORAGE_KEY, INDIAN_STATES, INDUSTRY_OPTIONS } from '../constants';
 import CountryList from 'country-list-with-dial-code-and-flag';
@@ -133,16 +133,7 @@ export const LeadFormPage: React.FC = () => {
     return activities.some(a => a.attachments?.some(att => att.is_quotation));
   }, [activities]);
   const existingBaseQuotations = useMemo(() => {
-    const qns = new Set<string>();
-    for (const a of activities) {
-      for (const att of (a.attachments || [])) {
-        if (att.is_quotation && att.quotation_number) {
-          const base = att.quotation_number.replace(/\(rev\d+\)\s*$/, '').trim();
-          if (base) qns.add(base);
-        }
-      }
-    }
-    return Array.from(qns);
+    return quotationBases(activities);
   }, [activities]);
   /** Rows on this lead that are `base` or a revision of it. */
   const quotationRowsFor = useCallback((base: string) => {

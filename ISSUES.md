@@ -21,6 +21,7 @@
 ## Feature index
 
 - [Events & Exhibitions](#events--exhibitions)
+- [Dashboard Greeting Card](#dashboard-greeting-card)
 - [Dashboard Follow-ups](#dashboard-follow-ups)
 - [Dashboard Star Performer](#dashboard-star-performer)
 - [List Pages — Back-Navigation Memory](#list-pages--back-navigation-memory)
@@ -114,6 +115,17 @@
 
 ---
 
+## Dashboard Greeting Card
+
+### 2026-12-30 — Empty space in the greeting card, and it grows with a long motivation line
+- **Reported:** half of the card was empty, the numbers box floated in the middle, and the card got bigger when the motivation line was long.
+- **Cause:** the two halves were allowed to wrap, and at a common laptop width they were about 14px too wide together, so the numbers and buttons dropped below. The height followed the line being shown, so a two-line one made the card taller.
+- **Fix:** the halves stay side by side on a wide card and stack from the left on a narrow one. Room is always kept for the longest line. The typing cursor and the narrow pipeline stages were corrected too (`components/dashboard/DashboardHero.tsx`).
+- **Edge cases:** a short line leaves one blank line under it; that is what keeps the height steady. On narrow cards long stage names are still shortened; pointing at a stage shows the full name.
+- **Existing records:** display only, nothing to repair.
+
+---
+
 ## Dashboard Follow-ups
 
 ### 2026-10-21 — Follow-ups Due card empty; automatic follow-ups not shown
@@ -194,6 +206,12 @@
 ---
 
 ## Leads
+
+### 2026-12-30 — Lead log said "Won" when the PO upload had failed
+**What was reported:** found while reworking the Won popup.
+**Root cause:** marking a lead Won was three separate requests: write the log entry, upload the PO, then update the lead. If the second or third failed, the first stayed, so the log said "Lead marked as Won" on a lead that was not Won. Trying again added a second entry.
+**Fix:** one request, `POST /api/leads/{id}/won` (`mark_lead_won` in `au-marketing-api/app/routers/leads.py`), saves everything in one transaction. If anything fails, nothing is saved and the file is removed. A second click while it is saving is refused.
+**Status:** fixed, not yet committed. Wrong log entries made earlier are not removed; delete them by hand on the lead if one is found.
 
 ### 2026-12-28 — Lead showed only part of the name, and "No plant" on many cards
 **What was reported:** after editing a lead's name, the card showed only one part of it; many cards showed no plant.
@@ -480,6 +498,13 @@ Confirmed edge cases handled correctly:
 ---
 
 ## Layout & Navigation
+
+### 2026-12-30 — Calendar opens behind the popup
+- **Reported:** in "Mark lead as Won", the Won date calendar opened behind the popup, so no date could be picked.
+- **Cause:** every popup sits on layer 120, but the shared befui calendar and dropdowns were on layer 50. Tooltips and toast messages (100) were behind popups as well.
+- **Fix:** raised in the shared components (`components/befui/popover.tsx`, `components/befui/select.tsx`, `components/ui/popover.tsx`, `UI/Tooltip.tsx`, `components/ui/Toast.tsx`), so every popup is covered, not only this one.
+- **Edge cases:** a new kind of dropdown must use the same layer (noted in `components/ui/Modal.tsx`).
+- **Existing records:** display only, nothing to repair.
 
 ### 2026-12-29 — "---" at the end of the last bullet in What's new
 - **Found:** while redesigning the popup, the last bullet of each version ended with "---".

@@ -16,7 +16,7 @@ interface PresencePanelProps {
 }
 
 export const PresencePanel: React.FC<PresencePanelProps> = ({ open, onClose }) => {
-  const { users, loading, error } = usePresenceFeed(open);
+  const { users, loading, reconnecting, error } = usePresenceFeed(open);
   const counts = presenceCounts(users);
   const [mounted, setMounted] = useState(open);
   const [closing, setClosing] = useState(false);
@@ -131,7 +131,7 @@ export const PresencePanel: React.FC<PresencePanelProps> = ({ open, onClose }) =
         </div>
 
         <footer className="px-5 py-3 border-t border-slate-100 bg-slate-50/50 text-[10px] text-slate-400 font-medium">
-          Updates live · presence is in-memory only (not stored)
+          {reconnecting ? 'Reconnecting…' : 'Updates live'} · presence is in-memory only (not stored)
         </footer>
       </aside>
     </>

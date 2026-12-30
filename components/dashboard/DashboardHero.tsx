@@ -31,7 +31,7 @@ const Stage: React.FC<{ stage: DashboardStatusCount; color: string; first: boole
   // The pointed-at stage takes more of the row, so the others shrink to make room.
   return (
     <li
-      className="min-w-0 basis-16 @max-2xl:basis-[30%] [flex-grow:var(--grow)] hover:[flex-grow:var(--grown)] focus-within:[flex-grow:var(--grown)] transition-[flex-grow] duration-300 ease-out motion-reduce:transition-none"
+      className="min-w-0 basis-28 @max-2xl:basis-[30%] [flex-grow:var(--grow)] hover:[flex-grow:var(--grown)] focus-within:[flex-grow:var(--grown)] transition-[flex-grow] duration-300 ease-out motion-reduce:transition-none"
       style={{ '--grow': Math.max(stage.count, 1), '--grown': Math.max(stage.count, 1) + boost } as React.CSSProperties}
     >
       <Link
@@ -174,10 +174,10 @@ const Quote: React.FC<{ data?: RoleDashboardSummary }> = ({ data }) => {
       title="Next line"
       className="mt-3 block max-w-xl border-l-4 border-primary/40 pl-4 text-left min-h-16"
     >
-      {/* the hidden full line holds the height, so nothing jumps while typing */}
-      <span className="relative block font-hand text-3xl leading-tight text-primary">
-        <span className="invisible">{line}</span>
-        <span aria-hidden className="absolute inset-0">
+      {/* every line sits hidden in the same spot, so the tallest one sets the height and the card never resizes */}
+      <span className="grid font-hand text-3xl leading-tight text-primary">
+        {deck.map((q) => <span key={q} className="invisible [grid-area:1/1]">{`“${q}”`}</span>)}
+        <span aria-hidden className="[grid-area:1/1]">
           {typed}
           {!done && <span className="dash-caret ml-0.5 inline-block h-[0.8em] w-[2px] translate-y-[0.1em] bg-primary" />}
         </span>
@@ -199,7 +199,7 @@ const MonthGoal: React.FC<{ data?: RoleDashboardSummary }> = ({ data }) => {
     { label: 'Per day', value: formatINRShort(gap / days), tone: 'text-primary' },
   ];
   return (
-    <div className="flex flex-col items-start gap-1 sm:items-end">
+    <div className="flex flex-col items-start gap-1 @5xl:items-end">
       {!data.monthly_target ? (
         <p className="text-sm font-medium text-muted-foreground">No target set for this month yet.</p>
       ) : gap <= 0 ? (
@@ -254,15 +254,20 @@ export const DashboardHero: React.FC<DashboardHeroProps> = ({ actions, data }) =
   const stages = (data?.by_status ?? []).filter((x) => !x.is_lost && x.count > 0).sort((a, b) => rank(a) - rank(b));
   return (
     <div className="@container relative h-full flex flex-col justify-between gap-4 overflow-hidden rounded-2xl border border-border bg-card px-6 py-5 text-foreground shadow-sm">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      {/* wide card: greeting left, numbers and actions right; the quote wraps to the room left. Narrow card: stacked. */}
+      <div className="flex flex-col gap-4 @5xl:flex-row @5xl:items-end @5xl:justify-between @5xl:gap-6">
         <div className="min-w-0">
-          <h1 className="font-hand text-5xl sm:text-6xl font-bold min-h-[3rem]" aria-label={greeting}>
-            <span aria-hidden>{typed}</span>
-            <span aria-hidden className="dash-caret ml-0.5 inline-block w-[2px] h-[0.85em] translate-y-[0.1em] bg-primary" />
+          <h1 className="font-hand text-5xl sm:text-6xl font-bold grid" aria-label={greeting}>
+            <span aria-hidden className="invisible pr-6 [grid-area:1/1]">{greeting}</span>
+            <span aria-hidden className="[grid-area:1/1]">
+              {typed}
+              {/* the handwriting leans past its own edge, so the cursor stands clear of it */}
+              <span className="dash-caret ml-[0.28em] -mr-6 inline-block w-[2px] h-[0.85em] translate-y-[0.1em] bg-primary" />
+            </span>
           </h1>
           <Quote data={data} />
         </div>
-        <div className="flex flex-col items-start gap-3 sm:items-end">
+        <div className="flex flex-col items-start gap-3 @5xl:shrink-0 @5xl:items-end">
           <MonthGoal data={data} />
         {actions.length > 0 && (
           // One action bar: the main action filled, the rest quiet beside it.

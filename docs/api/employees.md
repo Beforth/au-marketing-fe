@@ -16,7 +16,7 @@ Every request needs `Authorization: Bearer <JWT>` (the token from HRMS login) un
 Get paginated list of employees from HRMS (10 per page by default).
 Filters: search, department_id, designation_id, status (all|active|inactive).
 
-**Permission:** `marketing.view_domain`
+**Permission:** `marketing.create_events` **or** `marketing.edit_events` **or** `marketing.view_domain` **or** `service.manage_complaint` **or** `service.manage_visit`
 
 **Path parameters:** _none_
 
@@ -46,7 +46,7 @@ Filters: search, department_id, designation_id, status (all|active|inactive).
 
 Get list of departments from HRMS for filter dropdowns.
 
-**Permission:** `marketing.view_domain`
+**Permission:** `marketing.view_domain` **or** `service.view_departments`
 
 **Path parameters:** _none_
 

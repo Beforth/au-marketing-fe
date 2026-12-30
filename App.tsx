@@ -66,6 +66,7 @@ import { EventPriceBookPage } from './pages/EventPriceBookPage';
 import { EventDetailPage } from './pages/EventDetailPage';
 import { RolesPage } from './pages/RolesPage';
 import { LiveActivityPage } from './pages/LiveActivityPage';
+import { SocketTestPage } from './pages/SocketTestPage';
 import { TooltipProvider } from './UI/Tooltip';
 import { Toast, ToastType } from './components/ui/Toast';
 
@@ -405,6 +406,7 @@ const AppMain: React.FC = () => {
               <Route path="numbering-series/new" element={<Suspense fallback={<div className="p-8 text-center text-slate-500">Loading...</div>}><NumberingSeriesPage /></Suspense>} />
               <Route path="numbering-series/:id/edit" element={<Suspense fallback={<div className="p-8 text-center text-slate-500">Loading...</div>}><NumberingSeriesPage /></Suspense>} />
               <Route path="roles" element={<RolesPage />} />
+              <Route path="socket-test" element={<SocketTestPage />} />
               <Route path="live-activity" element={
                 <ProtectedRoute requiredPermission="presence.view_users">
                   <LiveActivityPage />
