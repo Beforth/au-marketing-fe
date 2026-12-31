@@ -5,6 +5,7 @@ import { Sidebar } from '../ui/Sidebar';
 import Navbar from '../ui/Navbar';
 import { useApp } from '../../App';
 import { Toast } from '../ui/Toast';
+import { ClosedStrip } from '../MaintenanceGate';
 import { usePresence } from '../../hooks/usePresence';
 
 /** Menu open or icon rail, remembered; starts as the rail on screens under 1440px. Below 1024px it is a slide-over. */
@@ -58,6 +59,7 @@ export const DashboardLayout: React.FC = () => {
         <Navbar onToggleMenu={menu.toggle} />
 
         <div className="lg:ml-[var(--side)] flex-1 min-w-0 overflow-x-auto px-[var(--ui-padding)] pt-[1.5625rem] pb-[0.625rem] relative">
+          <ClosedStrip />
           <Outlet />
         </div>
       </main>

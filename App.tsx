@@ -3,6 +3,7 @@ import React, { useState, useMemo, createContext, useContext, useEffect, useCall
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { DashboardLayout } from './components/layout/DashboardLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { MaintenanceGate } from './components/MaintenanceGate';
 import { useAppDispatch, useAppSelector } from './store/hooks';
 import { loadAuthFromStorage, selectToken } from './store/slices/authSlice';
 import { marketingAPI } from './lib/marketing-api';
@@ -267,6 +268,7 @@ const AppMain: React.FC = () => {
     <AppContext.Provider value={contextValue}>
       <TooltipProvider>
         <BrowserRouter>
+          <MaintenanceGate>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
             <Route path="/login-redirect" element={<SSORedirectPage />} />
@@ -416,6 +418,7 @@ const AppMain: React.FC = () => {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
           </Routes>
+          </MaintenanceGate>
         </BrowserRouter>
         {toast && (
           <Toast

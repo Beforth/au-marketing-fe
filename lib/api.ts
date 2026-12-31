@@ -129,6 +129,9 @@ class APIClient {
         throw new Error('Session expired. Please login again.');
       }
 
+      // The app may have been closed for cleaning (components/MaintenanceGate.tsx checks)
+      if (response.status === 423) window.dispatchEvent(new CustomEvent('marketing:closed'));
+
       if (!response.ok) {
         const body = await response.json().catch(() => ({ detail: response.statusText }));
         const message = formatApiError(body, response.status);

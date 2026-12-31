@@ -51,6 +51,13 @@ This file complements, and does **not** replace, the `CHANGELOG.md` conventions 
 
 ## Settings Page
 
+### Rev 4 — 2026-12-31 (after v1.6.9) — [Revision]
+- **Closed for cleaning.** Settings > Maintenance (super admin only) has a checkbox to close the app for everyone else or open it again, with the expected date and time (India time). Every link shows "We're cleaning up our data" with an animated scene (same simple flat style and person as the "HRMS has moved" page: she gasps at a big heap of pages and fat files, carries armfuls to the CRM screen, joins them into one and drops it into the database while the heap shrinks; rests on a bean bag with chai, naps and cheers, with facial expressions; letters only, no real names) and a live countdown, before login too. "Admin sign in" at the bottom leads to the login page.
+- The server refuses everyone except HRMS super admins with 423 while closed (staff and `marketing.admin` do not count), so an open tab cannot save. Reminder jobs wait. HRMS messages are still accepted.
+- It never opens by itself on the expected day; screens that are open notice within 15 seconds.
+- The switch is row 3 of `marketing_settings`, so there is no migration.
+- Files: `au-marketing-api/app/maintenance.py` (new), `au-marketing-api/app/routers/maintenance.py` (new), `au-marketing-api/app/dependencies.py`, `au-marketing-api/app/scheduler.py`, `au-marketing-api/app/main.py`, `components/MaintenanceGate.tsx` (new), `pages/MaintenancePage.tsx` (new), `components/CleaningScene.tsx` (new), `components/settings/MaintenanceSetting.tsx` (new), `lib/maintenance.ts` (new), `lib/api.ts`, `lib/marketing-api.ts`, `App.tsx`, `components/layout/DashboardLayout.tsx`, `pages/SettingsPage.tsx`
+
 ### Rev 3 — 2026-12-23 (after v1.6.0) — [Revision]
 - **New Approvals tab** (only for `marketing.admin`) with two switches, both off by default: **Skip order terms approval** and **Skip work order approval**. Made so people can test the whole order flow without an approver.
 - While a switch is on, "Send for approval" approves straight away: HRMS is not asked and nobody is notified. Required details must still be filled, and it locks after approval as usual. Anything already waiting still needs its approver.

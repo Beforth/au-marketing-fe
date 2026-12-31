@@ -383,6 +383,13 @@ export interface Lead {
 /** Names of the people on a lead (the lead itself stores ids); null when not set or not known. */
 export type LeadPeople = Record<'belongs_to' | 'added_by' | 'owner' | 'referred_by', string | null>;
 
+/** Settings > Maintenance: closed = only super admins get in. India time: back_from is YYYY-MM-DD, back_to is YYYY-MM-DDTHH:mm. */
+export interface Maintenance {
+  closed: boolean;
+  back_from: string | null;
+  back_to: string | null;
+}
+
 /** The HRMS webhook as shown in Settings. The key itself is never sent back, only its last 4 characters. */
 export interface HrmsConnection {
   connected: boolean;
@@ -2027,6 +2034,14 @@ class MarketingAPIService {
     inactive: InactiveEmployee[];
   }> {
     return apiClient.post('/api/employees/sync');
+  }
+
+  async getMaintenance(): Promise<Maintenance> {
+    return apiClient.get('/api/maintenance');
+  }
+
+  async saveMaintenance(data: Maintenance): Promise<Maintenance> {
+    return apiClient.put('/api/maintenance', data);
   }
 
   async getHrmsConnection(): Promise<HrmsConnection> {

@@ -2,6 +2,7 @@ import { Checkbox } from '../components/befui/checkbox';
 import React, { useState, useEffect } from 'react';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { HrmsConnectionSetting } from '../components/settings/HrmsConnectionSetting';
+import { MaintenanceSetting } from '../components/settings/MaintenanceSetting';
 import { useSearchParams } from 'react-router-dom';
 import { useRestorableState } from '../hooks/useListMemory';
 import {
@@ -66,7 +67,7 @@ import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../components/befui/table';
 
-type SettingsTab = 'Profile' | 'Audit Logs' | 'Versions' | 'Visibility' | 'Approvals' | 'Work Order Formats' | 'HRMS Connection';
+type SettingsTab = 'Profile' | 'Audit Logs' | 'Versions' | 'Visibility' | 'Approvals' | 'Work Order Formats' | 'HRMS Connection' | 'Maintenance';
 
 const TAB_DESCRIPTIONS: Record<SettingsTab, string> = {
   Profile: 'Your account and connected services.',
@@ -76,6 +77,7 @@ const TAB_DESCRIPTIONS: Record<SettingsTab, string> = {
   Approvals: 'Which approvals are needed on orders and work orders.',
   'Work Order Formats': 'The standard work order for each equipment: lines, usual values, documentation and sign-off.',
   'HRMS Connection': 'Our webhook address, and the secret key from HRMS.',
+  Maintenance: 'Close the app while data is being cleaned, and open it again.',
 };
 
 /** Tab colours (full class names so Tailwind sees them). */
@@ -87,6 +89,7 @@ const TAB_COLOR: Record<SettingsTab, { line: string; tint: string }> = {
   'Approvals': { line: 'border-rose-500', tint: 'bg-rose-50/60' },
   'Work Order Formats': { line: 'border-orange-500', tint: 'bg-orange-50/60' },
   'HRMS Connection': { line: 'border-sky-500', tint: 'bg-sky-50/60' },
+  'Maintenance': { line: 'border-yellow-500', tint: 'bg-yellow-50/60' },
 };
 
 /** One settings row: icon, title + one line, actions on the right. */
@@ -155,6 +158,12 @@ export const SettingsPage: React.FC = () => {
   const employee = useAppSelector(selectEmployee);
 
   const [activeTab, setActiveTab] = useRestorableState<SettingsTab>('settings:activeTab', 'Profile'); // Back from a lead returns to the same tab
+  // /settings?tab=Maintenance, from the "app is closed" strip
+  useEffect(() => {
+    if (searchParams.get('tab') !== 'Maintenance') return;
+    setActiveTab('Maintenance');
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]); // eslint-disable-line react-hooks/exhaustive-deps
   const [isSaving, setIsSaving] = useState(false);
   const [isRefreshingPermissions, setIsRefreshingPermissions] = useState(false);
   const [emailConnection, setEmailConnection] = useState<{ connected: boolean; email?: string } | null>(null);
@@ -525,6 +534,9 @@ return (
       case 'HRMS Connection':
         return user?.is_superuser ? <HrmsConnectionSetting /> : null;
 
+      case 'Maintenance':
+        return user?.is_superuser ? <MaintenanceSetting /> : null;
+
       case 'Versions':
         return (
           <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
@@ -780,6 +792,7 @@ return (
     { label: 'Approvals', icon: Shield },
     { label: 'Work Order Formats', icon: FileText },
     { label: 'HRMS Connection', icon: Link2 },
+    { label: 'Maintenance', icon: Shield },
   ];
 
   const breadcrumbs: BreadcrumbItem[] = [
@@ -797,7 +810,7 @@ return (
         {/* Tabs: each has its own colour, the open one is underlined */}
         <div role="tablist" aria-label="Settings sections" className="no-scrollbar flex max-w-full gap-1 overflow-x-auto border-b border-bf-border">
           {tabs
-            .filter(t => (t.label !== 'Audit Logs' || canViewAuditLogs) && (t.label !== 'Versions' || canSyncHRMS) && ((t.label !== 'Visibility' && t.label !== 'Approvals') || canManageVisibility) && (t.label !== 'Work Order Formats' || canManageFormats) && (t.label !== 'HRMS Connection' || user?.is_superuser))
+            .filter(t => (t.label !== 'Audit Logs' || canViewAuditLogs) && (t.label !== 'Versions' || canSyncHRMS) && ((t.label !== 'Visibility' && t.label !== 'Approvals') || canManageVisibility) && (t.label !== 'Work Order Formats' || canManageFormats) && ((t.label !== 'HRMS Connection' && t.label !== 'Maintenance') || user?.is_superuser))
             .map(t => {
               const on = activeTab === t.label;
               const c = TAB_COLOR[t.label];
