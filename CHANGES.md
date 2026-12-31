@@ -22,11 +22,11 @@ This file complements, and does **not** replace, the `CHANGELOG.md` conventions 
 ## Feature index
 
 - [List Pages — Back-Navigation Memory](#list-pages--back-navigation-memory) — rev 1.4.8
-- [Leads Kanban](#leads-kanban) — rev 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.7, 1.2.10, 1.4.1, 1.4.2, 1.6.3, 1.6.7
+- [Leads Kanban](#leads-kanban) — rev 1.2.1, 1.2.2, 1.2.3, 1.2.4, 1.2.5, 1.2.7, 1.2.10, 1.4.1, 1.4.2, 1.6.3, 1.6.7, 1.6.8
 - [Quotations & Quote Numbers](#quotations--quote-numbers) — rev 1.5.1 (3 times), 1.2.3, 1.2.5, 1.2.6, 1.2.8, 1.4.2
 - [Orders (Inquiry Log)](#orders-inquiry-log) — rev 1.2.2, 1.2.3, 1.2.7, 1.4.6, 1.4.7, 1.5.9, 1.6.0, 1.6.1, 1.6.2, 1.6.3
 - [Database — Contacts & Customers Scoping](#database--contacts--customers-scoping) — rev 1.5.1, 1.2.7
-- [Dashboard, Reports & Performance Leaderboard](#dashboard-reports--performance-leaderboard) — rev 1.6.7, 1.4.9, 1.4.8, 1.2.0, 1.2.1, 1.2.5, 1.2.9, 1.4.2, 1.4.3, 1.4.5
+- [Dashboard, Reports & Performance Leaderboard](#dashboard-reports--performance-leaderboard) — rev 1.6.8, 1.6.7, 1.4.9, 1.4.8, 1.2.0, 1.2.1, 1.2.5, 1.2.9, 1.4.2, 1.4.3, 1.4.5
 - [Who's Online / Presence](#whos-online--presence) — rev 1.6.7, 1.4.9, 1.2.0, 1.2.1
 - [Regions, Domains & Employee Sync](#regions-domains--employee-sync) — rev 1.2.0, 1.2.4, 1.2.5
 - [Quotations Page (list & filters)](#quotations-page-list--filters) — rev 1.5.1, 1.2.1, 1.2.2
@@ -34,7 +34,7 @@ This file complements, and does **not** replace, the `CHANGELOG.md` conventions 
 - [Audit Log](#audit-log) — rev 1.5.1 (4 times), 1.2.7, 1.4.2
 - [Global Search](#global-search) — rev 1.4.2
 - [Global UI, Formatting & Bug Fixes](#global-ui-formatting--bug-fixes) — rev 1.6.7, 1.4.9, 1.2.2, 1.2.3, 1.2.5, 1.2.10, 1.4.3, 1.4.5, 1.6.3
-- [Tooling & Scripts](#tooling--scripts) — rev 1.2.1, 1.2.6, 1.4.8, 1.4.9, 1.4.2, 1.4.5, 1.6.7
+- [Tooling & Scripts](#tooling--scripts) — rev 1.2.1, 1.2.6, 1.4.8, 1.4.9, 1.4.2, 1.4.5, 1.6.7, 1.6.8
 - [Design System Documentation](#design-system-documentation) — rev 1.2.6
 - [External Visiting Card Integration](#external-visiting-card-integration) — rev 1.3.0, 1.4.10
 - [Events & Exhibitions](#events--exhibitions) — rev 1.3.0, 1.5.3, 1.6.3, 1.6.6
@@ -442,6 +442,16 @@ New module covering everything after the sale — maintenance contracts, service
 ---
 
 ## Leads Kanban
+
+### Rev 28 — 2026-12-31 (v1.6.8) — [Issue]
+- **A lead added on behalf of someone is now visible to that person's managers** (Region Coordinator / Supervisor, Region Head, Domain Coordinator), like any other lead of theirs. The person who added it and the Domain Head still see it. Before, only the submitter, the named person and the Domain Head did, so the Domestic Domain Coordinator saw 90 of 678 leads.
+- Applies to everything that uses the lead rule: kanban, opening a lead, dashboard, reports. Orders, contacts and customers are unchanged, and so is who a coordinator may add a lead for (anyone in their domain).
+- Files: `au-marketing-api/app/scope.py`, `au-marketing-api/tests/test_on_behalf_visibility.py`, `ROLE_SCOPING_RULES.md`
+
+### Rev 27 — 2026-12-31 (v1.6.8) — [Revision]
+- **A won lead shows its PO file and "Won value"** (was "Closed value") at the top of the lead page, with Preview, Download, and Reattach when the file is missing. The View lead panel has the same in a new "Won" section. Won leads without an order had the PO only inside the enquiry log.
+- The PO is the file titled "PO File"; older leads without that title use the files attached when the status changed. The order page now uses the same rule (`leadPoFiles`).
+- Files: `pages/LeadFormPage.tsx`, `components/leads/LeadDrawer.tsx`, `pages/OrderFormPage.tsx`, `lib/marketing-api.ts`, `src/test/lead-drawer.test.tsx`
 
 ### Rev 26 — 2026-12-30 (v1.6.7) — [Revision]
 - **View lead** button next to Edit lead: a read-only side panel with everything saved on the lead (contact, organization, enquiry, quotation, domain and region, people, notes). Empty fields show a dash. It has an Edit button.
@@ -989,6 +999,13 @@ Files: `components/orders/OrderTermsCard.tsx` (new), `pages/OrderFormPage.tsx`, 
 ---
 
 ## Dashboard, Reports & Performance Leaderboard
+
+### Rev 64 — 2026-12-31 (v1.6.8) — [Revision]
+- **Dashboard money uses the real price**: won value for a won lead, else its quotations at the latest price, else the potential value. Applies to Leads by Region (Lead value, Lost), the world map's Open pipeline and Revenue Pipeline; before, they always used the potential value.
+- The part that is only potential value is shown as **PV** (e.g. "₹4.5 L is PV"), with a line saying what PV means.
+- "Committed" removed from Revenue Pipeline: it always equalled Pipeline. The API returns `pipeline_pv` instead of `committed` and `pipeline_quoted`.
+- The quotation total and the event and expected order pages are unchanged.
+- Files: `au-marketing-api/app/quote_values.py` (`lead_money`), `au-marketing-api/app/region_report.py`, `au-marketing-api/app/routers/leads_by_region.py`, `au-marketing-api/app/routers/dashboard.py`, `components/dashboard/LeadsByRegionCard.tsx`, `components/dashboard/RevenuePipelineChart.tsx`, `components/dashboard/WorldMapPanel.tsx`, `lib/region-report.ts`
 
 ### Rev 63 — 2026-12-30 (v1.6.7) — [Issue]
 - **Greeting card no longer breaks or changes height.** On a wide card the numbers and buttons stay to the right of the greeting; on a narrow card everything stacks from the left edge. The card keeps one height whichever motivation line is showing. The typing cursor no longer cuts the "!", and short pipeline stages are wider, so "Technical review" fits on a normal laptop width.
@@ -1652,6 +1669,10 @@ Moved the app from Tailwind 3 (loaded from a CDN link, no build) to Tailwind 4 (
 ---
 
 ## Tooling & Scripts
+
+### Rev 9 — 2026-12-31 (v1.6.8) — [Revision]
+- **Read-only script that lists open leads with two or more quotations**, for the planned split into one lead per quotation: `python scripts/find_leads_with_many_quotes.py`.
+- Files: `au-marketing-api/scripts/find_leads_with_many_quotes.py`
 
 ### Rev 8 — 2026-12-30 (v1.6.7) — [Revision]
 - **"Seed Production Dashboards" no longer overwrites anything**: it only adds saved dashboards that are missing. It was clicked by accident on the live server and reset the saved Domain Head dashboard (not visible to anyone: the current Dashboard page does not use saved dashboards). The demo data seed still resets them.

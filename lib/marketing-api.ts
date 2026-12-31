@@ -503,6 +503,13 @@ export interface UpdateLeadRequest extends Partial<CreateLeadRequest> {
 }
 
 /** Lead display name from contact or customer (person/company data lives there). */
+/** The PO file(s) of a won lead: the ones titled "PO File", else (older leads) the files attached when its status changed. */
+export function leadPoFiles(activities: LeadActivity[]): { att: LeadActivityAttachment; activity: LeadActivity }[] {
+  const files = activities.flatMap((activity) => (activity.attachments ?? []).filter((att) => !att.is_quotation).map((att) => ({ att, activity })));
+  const titled = files.filter(({ att }) => att.title?.trim().toLowerCase() === 'po file');
+  return titled.length ? titled : files.filter(({ activity }) => activity.to_status_id != null);
+}
+
 export function leadDisplayName(lead: Lead): string {
   if (lead.contact) {
     const c = lead.contact;
@@ -3535,9 +3542,11 @@ export interface RegionLeadRow {
 }
 export interface RegionTotals {
   lead_count: number;
-  lead_value?: number; // potential value of the leads counted
+  lead_value?: number; // of the leads counted: won value, else quotations, else potential value
+  lead_value_pv?: number; // the part of lead_value that is only potential value
   lost_count?: number; // leads marked lost in the period
-  lost_value?: number; // potential value of those lost leads
+  lost_value?: number; // of those lost leads: quotations, else potential value
+  lost_value_pv?: number; // the part of lost_value that is only potential value
   quotation_count: number;
   quotation_value: number;
   won_count: number;
@@ -3729,9 +3738,8 @@ export interface DashboardMonthPoint {
 
 export interface DashboardRevenuePipeline {
   achieved: number;
-  committed: number;
-  pipeline: number;
-  pipeline_quoted?: number; // quotation value on the same open leads
+  pipeline: number; // open leads: quotations, else potential value
+  pipeline_pv?: number; // the part of pipeline that is only potential value
 }
 
 export interface DashboardFollowUp {
@@ -3850,6 +3858,7 @@ export interface HeadDashboardSummaryResponse {
 export interface WorldMapRow {
   domain_id: number; domain_name: string; is_export: boolean; region_id: number; region_name: string;
   lead_count: number; open_count: number; won_count: number; won_value: number; pipeline_value: number;
+  pipeline_pv?: number; // the part of pipeline_value that is only potential value
 }
 export interface WorldMapResponse { rows: WorldMapRow[]; no_region_count: number }
 

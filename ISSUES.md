@@ -207,6 +207,14 @@
 
 ## Leads
 
+### 2026-12-31 — Domain Coordinator could not see most leads of the domain
+**What was reported:** the Domestic Domain Coordinator saw 11 won leads in the kanban, while the domain has 53.
+**Root cause:** leads added "on behalf of" someone had their own narrow rule since 2026-08-14: only the person who added it, the person it is for and the Domain Head could see it. Coordinators add most leads this way (576 of 678 in Domestic), so the Domain Coordinator, Region Heads and Region Coordinators missed them.
+**Fix:** such a lead now counts as the lead of the person it is for, and follows the normal chain (`can_access_lead` and `apply_scope_to_lead_query` in `au-marketing-api/app/scope.py`). Whoever added it still sees it.
+**Edge cases:** the Domain Head's own leads stay hidden from the Domain Coordinator. People who are in no region of the domain are in nobody's chain; add them to their region on the Domains page.
+**Related, not a bug:** the Orders page showed only 2 orders because marking a lead Won does not create an order; 49 won Domestic leads had none.
+**Status:** fixed and committed in v1.6.8 (needs a backend deploy, no migration). No records were changed.
+
 ### 2026-12-30 — Lead log said "Won" when the PO upload had failed
 **What was reported:** found while reworking the Won popup.
 **Root cause:** marking a lead Won was three separate requests: write the log entry, upload the PO, then update the lead. If the second or third failed, the first stayed, so the log said "Lead marked as Won" on a lead that was not Won. Trying again added a second entry.

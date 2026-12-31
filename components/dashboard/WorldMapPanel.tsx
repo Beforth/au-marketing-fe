@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import WorldMap, { worldCountryNames } from './WorldMap';
-import { formatINRShort } from '../../lib/region-report';
+import { formatINRShort, PV_NOTE, pvPart } from '../../lib/region-report';
 import type { WorldMapRow } from '../../lib/marketing-api';
 
 export type MapMetric = 'leads' | 'won' | 'pipeline';
@@ -29,13 +29,13 @@ export function countryFor(row: Pick<WorldMapRow, 'is_export' | 'region_name'>, 
 /** Sum the rows per country for the chosen metric. `unplaced` = regions whose name isn't a country on the map. */
 export function aggregateByCountry(rows: WorldMapRow[], metric: MapMetric, names: string[]) {
   const value = (r: WorldMapRow) => (metric === 'leads' ? r.lead_count : metric === 'won' ? r.won_value : r.pipeline_value);
-  const byCountry = new Map<string, { id: string; value: number; leads: number; open: number; won: number }>();
+  const byCountry = new Map<string, { id: string; value: number; pv: number; leads: number; open: number; won: number }>();
   const unplaced: { name: string; leads: number }[] = [];
   for (const r of rows) {
     const c = countryFor(r, names);
     if (!c) { unplaced.push({ name: r.region_name, leads: r.lead_count }); continue; }
-    const cur = byCountry.get(c) ?? { id: c, value: 0, leads: 0, open: 0, won: 0 };
-    cur.value += value(r); cur.leads += r.lead_count; cur.open += r.open_count; cur.won += r.won_count;
+    const cur = byCountry.get(c) ?? { id: c, value: 0, pv: 0, leads: 0, open: 0, won: 0 };
+    cur.value += value(r); cur.pv += metric === 'pipeline' ? r.pipeline_pv ?? 0 : 0; cur.leads += r.lead_count; cur.open += r.open_count; cur.won += r.won_count;
     byCountry.set(c, cur);
   }
   return { countries: [...byCountry.values()].filter((c) => c.value > 0), unplaced };
@@ -50,7 +50,7 @@ const WorldMapPanel: React.FC<{ rows: WorldMapRow[]; metric: MapMetric }> = ({ r
   const data = countries.map((c) => ({
     id: c.id,
     value: c.value,
-    label: `${c.id} — ${c.leads} lead${c.leads === 1 ? '' : 's'} · ${c.open} open · ${c.won} won`,
+    label: `${c.id} — ${c.leads} lead${c.leads === 1 ? '' : 's'} · ${c.open} open · ${c.won} won${c.pv ? ` · ${pvPart(c.pv)}` : ''}`,
   }));
 
   return (
@@ -62,6 +62,7 @@ const WorldMapPanel: React.FC<{ rows: WorldMapRow[]; metric: MapMetric }> = ({ r
           <WorldMap data={data} projection="flat" marker="bar" format={fmt} color="#2563eb" label={`Leads by country (${label})`} />
         </div>
       )}
+      {metric === 'pipeline' && <p className="mt-2 text-[11px] text-slate-500">Quote prices of open leads. {PV_NOTE}</p>}
       {unplaced.length > 0 && (
         <p className="mt-2 text-[11px] text-slate-400">
           Not on the map (region name is not a country): {unplaced.map((u) => `${u.name} (${u.leads})`).join(', ')}

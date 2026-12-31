@@ -19,7 +19,7 @@ import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission, selectUser, selectEmployee } from '../store/slices/authSlice';
-import { marketingAPI, quotationBases, Lead, UpdateLeadRequest, LeadStatusOption, LeadThroughOption, LeadActivity, LeadActivityAttachment, Domain, Region, Customer, Contact, Plant, Series, Organization, ReportScopeResponse, leadDisplayName, leadDisplayCompany, leadDisplayEmail, leadDisplayPhone } from '../lib/marketing-api';
+import { marketingAPI, quotationBases, Lead, UpdateLeadRequest, LeadStatusOption, LeadThroughOption, LeadActivity, LeadActivityAttachment, Domain, Region, Customer, Contact, Plant, Series, Organization, ReportScopeResponse, leadDisplayName, leadDisplayCompany, leadDisplayEmail, leadPoFiles, leadDisplayPhone } from '../lib/marketing-api';
 import { setPresenceLabel } from '../lib/presence-label-store';
 import { NAME_PREFIXES, COUNTRY_CODES, DEFAULT_COUNTRY_CODE, getCountryCodeSearchText, DEFAULT_LEAD_SERIES_STORAGE_KEY, INDIAN_STATES, INDUSTRY_OPTIONS } from '../constants';
 import CountryList from 'country-list-with-dial-code-and-flag';
@@ -1931,6 +1931,8 @@ export const LeadFormPage: React.FC = () => {
     }
   };
 
+  const isWonLead = leadStatuses.some((s) => s.id === formData.status_id && s.is_final && !s.is_lost);
+  const poFiles = useMemo(() => leadPoFiles(activities), [activities]);
   const wonStatusId = useMemo(() => leadStatuses.find((s) => s.is_final && !s.is_lost)?.id ?? null, [leadStatuses]);
 
   const saveFollowUp = async () => {
@@ -2026,7 +2028,7 @@ export const LeadFormPage: React.FC = () => {
             )}
             {formData.closed_value != null && formData.closed_value !== undefined && (
               <div className="border-l border-slate-200 pl-4 text-right">
-                <p className="text-[11px] text-slate-500">Closed value</p>
+                <p className="text-[11px] text-slate-500">{isWonLead ? 'Won value' : 'Closed value'}</p>
                 <p className="text-lg font-bold tabular-nums text-emerald-700">₹{Number(formData.closed_value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                 {formData.closed_at && (
                   <p className="text-xs text-slate-500">
@@ -2106,6 +2108,47 @@ export const LeadFormPage: React.FC = () => {
                     )}
                   </>
                 )}
+              </Fact>
+            )}
+            {isWonLead && (
+              <Fact label="PO file">
+                {poFiles.length === 0 ? <span className="text-slate-500">{activitiesLoading ? 'Loading…' : 'No PO file'}</span> : poFiles.map(({ att, activity }) => (
+                  <div key={att.id} className="flex min-w-0 items-center gap-2">
+                    <span className="min-w-0 truncate font-medium" title={att.file_name || undefined}>{att.file_name || '—'}</span>
+                    {att.media_exists === false ? (
+                      <>
+                        <span className="inline-flex shrink-0 items-center gap-1 px-1.5 py-0.5 rounded-sm text-[10px] font-bold bg-red-50 text-red-600 border border-red-200">
+                          <AlertTriangle size={10} /> Media Missing
+                        </span>
+                        {!viewMode && canEdit && (
+                          <label className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 text-xs font-medium text-amber-600 hover:text-amber-700 focus-within:underline">
+                            <input
+                              type="file"
+                              className="sr-only"
+                              disabled={reattachingId === att.id}
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) handleReattach(activity.id, att.id, file);
+                                e.target.value = '';
+                              }}
+                              accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg,.gif,.csv,.txt"
+                            />
+                            <Upload size={12} /> {reattachingId === att.id ? 'Uploading…' : 'Reattach'}
+                          </label>
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <button type="button" onClick={() => handleViewFile(activity.id, att.id, att.file_name || 'download')} className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-blue-600 hover:text-blue-700">
+                          <Eye size={12} /> Preview
+                        </button>
+                        <button type="button" onClick={() => marketingAPI.downloadLeadActivityAttachment(leadId!, activity.id, att.id, att.file_name || 'download')} className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-blue-600 hover:text-blue-700">
+                          <Download size={12} /> Download
+                        </button>
+                      </>
+                    )}
+                  </div>
+                ))}
               </Fact>
             )}
             <Fact label="Email">{currentLead ? leadDisplayEmail(currentLead) || '—' : '—'}</Fact>
@@ -4485,6 +4528,7 @@ export const LeadFormPage: React.FC = () => {
         statusLabel={currentLead?.status_option?.label}
         open={showViewDrawer}
         onClose={closeViewDrawer}
+        onOpenFile={(activityId, att) => { closeViewDrawer(); handleViewFile(activityId, att.id, att.file_name || 'download'); }}
         onEdit={() => { closeViewDrawer(); setShowEditModal(true); }}
       />
       {isEdit && showEditModal && (

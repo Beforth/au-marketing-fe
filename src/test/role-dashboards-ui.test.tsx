@@ -42,7 +42,7 @@ const data: RoleDashboardSummary = {
   monthly_trend: [{ month: '2026-09', label: 'Sep', lead_count: 5, won_value: 100, order_revenue: 50 }],
   total_orders: 9, total_revenue_month: 0, contacts_count: 0, customers_count: 12,
   monthly_target: 1000000, achieved_this_month: 400000, employee_count: 1, avg_open_lead_age_days: 12,
-  revenue_pipeline: { achieved: 1, committed: 2, pipeline: 3, pipeline_quoted: 2 }, hot_leads_count: 4,
+  revenue_pipeline: { achieved: 1, pipeline: 3, pipeline_pv: 2 }, hot_leads_count: 4,
   follow_ups_due: [
     { id: 1, company: 'Overdue Co', series: 'L-1', next_follow_up_at: '2026-09-20T10:00:00Z', due_label: 'Overdue', source: 'auto' },
     { id: 2, company: 'Today Co', series: 'L-2', next_follow_up_at: '2026-09-28T15:00:00Z', due_label: 'Today', source: 'manual' },

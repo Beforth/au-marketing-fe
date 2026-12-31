@@ -5,6 +5,35 @@ Format: `[Date] — Category: Description`
 
 ---
 
+## [2026-12-30 to 2026-12-31] — Clearer leads and real prices on the dashboard (v1.6.8)
+
+### 🖥️ Frontend
+
+#### Leads
+- **See your whole team's leads.** A lead added on behalf of someone now shows to that person's region coordinator, supervisor, region head and domain coordinator. The person who added it and the domain head still see it.
+- **PO file on won leads.** The top of a won lead shows its PO file, with Preview and Download, or Reattach if the file is missing. The value there is now called **Won value**.
+- **View lead.** A new button that shows everything saved on a lead in a side panel, without opening the edit form. Won leads show their won value and PO file there too.
+
+#### Quotations
+- **One lead, one quotation.** A new price is a revision of the same quotation. A separate quotation needs a new lead. Leads that already had a quotation or quote number keep working as before.
+- **One simple box.** Quote number, file and value are filled in together when you create a lead.
+
+#### Dashboard
+- **Real prices.** A won lead counts at its won value, and other leads at their latest quote price. This applies to Leads by Region, the open pipeline on the world map and Revenue Pipeline.
+- **PV mark.** When a lead has no quote price, its potential value is counted and marked **PV**, so you can tell an estimate from a real price.
+- **Simpler Revenue Pipeline.** "Committed" is gone, because it always showed the same amount as Pipeline.
+
+#### Domains and regions
+- **People who leave.** Someone made inactive in HRMS is taken out of their domains and regions, and admins get a notification. Their leads stay with the team.
+- **Sync employees** lists people who are inactive in HRMS and asks before removing them.
+- **Clearer popup.** Removing someone from a region shows the person's name and the region.
+- **Remembers your view.** The Domains page keeps the domains and regions you closed.
+
+#### Settings
+- **HRMS Connection.** A new tab for super admins to connect HRMS and check that its messages arrive.
+
+---
+
 ## [2026-12-27 to 2026-12-30] — A whole new look for S&M Hub (v1.6.7)
 
 ### 🖥️ Frontend

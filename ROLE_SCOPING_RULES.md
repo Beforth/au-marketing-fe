@@ -87,18 +87,32 @@ Flipped the other way — from each **viewer's** point of view, whose leads they
 
 * *Creation Restriction*: Employees can only select their assigned domain/region when creating a lead (unchanged).
 
-#### On-behalf-of creation — a separate, narrower rule (bypasses the chain above)
+#### On-behalf-of creation — follows the chain of the person the lead is for
 
 Domain/Region Coordinators can create a lead with `created_by_employee_id` set to someone else — scoped to **their domain**, not their region (`leads.py` `create_lead`). A **Region Coordinator can name anyone in their domain**, not just their own region (the old "current region" restriction was removed 2026-08-14) — but still can't reach into a different domain. A **Domain Coordinator** could already name anyone across their whole domain; unchanged. The actual submitter is recorded separately on `Lead.on_behalf_of_by_employee_id` (added specifically for this rule — the coordinator's own employee ID; `null` for normal leads).
 
-**When a lead is created on behalf of someone, it does *not* follow the normal creator-chain table above.** Instead it's visible only to:
-1. The **actual submitter** (the coordinator who filed it) — `on_behalf_of_by_employee_id`.
-2. The **named creator** (who it's for) — `created_by_employee_id`.
-3. The **Head of the lead's own domain** (`Domain.head_employee_id` for `Lead.domain_id`) — regardless of whether that domain head is even in the submitter's or named person's chain.
+**A lead added on behalf of someone counts as that person's lead** and follows the normal creator-chain table above (changed 2026-12-31). It is visible to:
+1. The **person it is for** (`created_by_employee_id`) and **everyone above them**: their Region Coordinator / Supervisor, Region Head, Domain Coordinator and Domain Head.
+2. The **person who added it** (`on_behalf_of_by_employee_id`), but not that person's own managers.
+3. The **Head of the lead's own domain**, even when the person it is for is in no region of the domain.
 
-Nobody else — not the domain coordinator's peers, not the region head, not anyone else who would normally see a chain-based lead — can see it. This is deliberately narrower than the standard chain: e.g. a Region Coordinator filing on behalf of an Employee skips the Region Head and Domain Coordinator entirely, jumping straight to the Domain Head. The assignee override (`assigned_to_employee_id`) still applies on top of this, same as always.
+Example: Ritika (coordinator) adds a lead for Dnyaneshwar (employee in North).
 
-Implemented in `can_access_lead` / `apply_scope_to_lead_query` ([app/scope.py](file:///Users/ady/Documents/au-marketing-fe/au-marketing-api/app/scope.py)) — this on-behalf-of branch is Lead-specific and does not affect Orders/Contacts/Customers.
+| Who | Sees it? |
+| :--- | :--- |
+| Dnyaneshwar, North's Region Coordinator / Supervisor, North's Region Head | ✅ |
+| Domain Coordinator, Domain Head | ✅ |
+| Ritika (added it) | ✅ |
+| Ritika's own Region Head, when Ritika is in another region | ❌ |
+| North's other employees, other regions, other domains | ❌ |
+
+- What counts is the **person's** region, not the region written on the lead.
+- A person who is in no region of the domain is in nobody's chain, so their normal leads are hidden even from the Domain Head. Fix: add them to a region on the Domains page.
+- The assignee and super admins see it as always.
+
+From 2026-08-14 to 2026-12-31 only the submitter, the named person and the Domain Head could see these leads; that hid 576 of 678 Domestic leads from the Domain Coordinator.
+
+Implemented in `can_access_lead` / `apply_scope_to_lead_query` ([app/scope.py](file:///Users/ady/Documents/au-marketing-fe/au-marketing-api/app/scope.py)) — the submitter and domain-head additions are Lead-specific and this does not affect Orders/Contacts/Customers.
 
 > [!NOTE]
 > `on_behalf_of_by_employee_id`/`on_behalf_of_by_username` are new columns on `Lead` — requires an `alembic revision --autogenerate` + `alembic upgrade head` on the server before this takes effect (per the migration workflow in `CLAUDE.md`).
@@ -260,7 +274,17 @@ Rules governing what each role sees on the Home/Dashboard page ([DashboardPage.t
 1. **Widget visibility** — which widgets a role may add (Add Widget catalog) and have rendered in their layout. Widgets a user is not privileged to see are **removed entirely** from their view (they do not appear in the rendered layout or the Add Widget picker).
 2. **Data scoping** — the numbers inside each widget are filtered server-side to the user's scope (same `get_user_scope` used everywhere else).
 
-### Widget visibility by role
+### Cards on the live dashboards (`pages/dashboards/`)
+
+The home page uses one fixed dashboard per role (`RoleDashboardRouter`). Cards that differ by role and show money:
+
+| Card | Super Admin | Domain Head / Coordinator | Region Head / Coordinator / Supervisor | Employee |
+| :--- | :--: | :--: | :--: | :--: |
+| Leads by Region | ✅ | ✅ | ✅ | ❌ |
+| World map | ✅ | ✅ with an Export domain | ❌ | ❌ |
+| Revenue Pipeline | ❌ | ✅ | ❌ | ❌ |
+
+### Widget visibility by role (old `DashboardPage.tsx`, no longer routed)
 
 | Widget | Super Admin | Domain Head / Coordinator | Region Head / Coordinator / Supervisor | Employee |
 | :--- | :--: | :--: | :--: | :--: |
@@ -274,6 +298,12 @@ Rules governing what each role sees on the Home/Dashboard page ([DashboardPage.t
 - **Head-only widgets** (`head-summary`, `leads-by-region`, `quotation-submitted-chart`) render only when the dashboard role is `domain_head`/`super_admin` or `is_domain_coordinator === true` (frontend `isHeadRole`).
 - **Audit Logs** renders only for users holding `marketing.admin` or `marketing.view_reports` — mirroring the backend gate in `audit_logs.py` (the widget would otherwise 403 into an empty state).
 - **Dashboard role resolution**: `supervisor` and `region_coordinator` are presented as `region_head` (regional view, no head widgets); `domain_coordinator` is presented as `domain_head` with `is_domain_coordinator = true` (domain-wide view including head widgets).
+
+### Which price a lead counts at
+Used by Leads by Region (Lead value, Lost), Revenue Pipeline and the world map's Open pipeline (`lead_money` in `app/quote_values.py`, since 2026-12-31):
+1. **Won**: the won value.
+2. **Has a quote price**: its quotations, at the latest revision.
+3. **No quote price**: the potential value, marked **PV** on screen.
 
 ### Data scoping per widget
 - **Stat cards (Leads / Contacts / Customers)** — server-scoped via `getLeads`/`getContacts`/`getCustomers`; the card subtitle reflects scope ("In my scope" / "Region scope" / "Domain scope" / "All") instead of the misleading "Total in system".

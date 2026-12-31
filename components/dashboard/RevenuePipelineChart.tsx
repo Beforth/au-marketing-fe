@@ -2,6 +2,7 @@ import React from 'react';
 import ReactApexChart from 'react-apexcharts';
 import type { ApexOptions } from 'apexcharts';
 import { CardShell } from './ListCard';
+import { PV_NOTE, pvPart } from '../../lib/region-report';
 import { SEQUENTIAL_BLUE_ORDINAL } from './chartTokens';
 import type { DashboardRevenuePipeline } from '../../lib/marketing-api';
 
@@ -17,11 +18,9 @@ interface RevenuePipelineChartProps {
 }
 
 export const RevenuePipelineChart: React.FC<RevenuePipelineChartProps> = ({ pipeline }) => {
-  // A funnel, not nominal categories — Pipeline ⊇ Committed ⊇ Achieved — so one hue,
-  // light (widest stage) to dark (narrowest, most complete), not unrelated colors.
+  // One hue: light (still open) to dark (won), not unrelated colors.
   const data = [
     { name: 'Pipeline', value: pipeline?.pipeline ?? 0, color: SEQUENTIAL_BLUE_ORDINAL[0] },
-    { name: 'Committed', value: pipeline?.committed ?? 0, color: SEQUENTIAL_BLUE_ORDINAL[1] },
     { name: 'Achieved', value: pipeline?.achieved ?? 0, color: SEQUENTIAL_BLUE_ORDINAL[2] },
   ];
 
@@ -52,9 +51,12 @@ export const RevenuePipelineChart: React.FC<RevenuePipelineChartProps> = ({ pipe
   const series = [{ name: 'Value', data: data.map((d) => d.value) }];
 
   return (
-    <CardShell title="Revenue Pipeline" subtitle="Widest to narrowest: everything active, what's committed, what's actually won" bodyClassName="p-4">
-      <div className="h-full">
-        <ReactApexChart options={options} series={series} type="bar" height="100%" />
+    <CardShell title="Revenue Pipeline" subtitle="Open leads at their quote price, and what is won this month" bodyClassName="p-4">
+      <div className="flex h-full flex-col">
+        <div className="min-h-0 flex-1">
+          <ReactApexChart options={options} series={series} type="bar" height="100%" />
+        </div>
+        {!!pipeline?.pipeline_pv && <p className="shrink-0 text-[11px] text-slate-500">{pvPart(pipeline.pipeline_pv)} in Pipeline. {PV_NOTE}</p>}
       </div>
     </CardShell>
   );

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { DetailDrawer, DrawerField } from '../ui/DetailDrawer';
 import {
-  marketingAPI, Lead, LeadActivity, LeadPeople, leadDisplayName, leadDisplayCompany, leadDisplayEmail, leadDisplayPhone,
+  marketingAPI, Lead, LeadActivity, LeadPeople, leadDisplayName, leadDisplayCompany, leadDisplayEmail, leadDisplayPhone, leadPoFiles, LeadActivityAttachment,
 } from '../../lib/marketing-api';
 
 const rupees = (n?: number | string | null) => (n == null || n === '' ? '' : `₹${Number(n).toLocaleString('en-IN')}`);
@@ -10,7 +10,7 @@ const when = (d?: string | null, time = false) => (d ? new Date(d).toLocaleStrin
 }) : '');
 
 /** Read-only look at everything saved on a lead. Empty fields show a dash, so it is easy to see what is missing. */
-export const LeadDrawer: React.FC<{ lead: Lead | null; activities: LeadActivity[]; statusLabel?: string; open: boolean; onClose: () => void; onEdit?: () => void }> = ({ lead, activities, statusLabel, open, onClose, onEdit }) => {
+export const LeadDrawer: React.FC<{ lead: Lead | null; activities: LeadActivity[]; statusLabel?: string; open: boolean; onClose: () => void; onEdit?: () => void; onOpenFile?: (activityId: number, att: LeadActivityAttachment) => void }> = ({ lead, activities, statusLabel, open, onClose, onEdit, onOpenFile }) => {
   const [people, setPeople] = useState<LeadPeople | null | 'failed'>(null);
   useEffect(() => {
     if (!open || !lead) return;
@@ -34,7 +34,19 @@ export const LeadDrawer: React.FC<{ lead: Lead | null; activities: LeadActivity[
   const quotations = activities.flatMap((a) => a.attachments ?? []).filter((q) => q.is_quotation)
     .map((q) => [q.quotation_number, rupees(q.quote_value), q.file_name || 'No file yet'].filter(Boolean).join(' · '));
 
+  const isWon = !!lead?.status_option?.is_final && !lead.status_option.is_lost;
+  const poFiles = isWon ? leadPoFiles(activities) : [];
+
   const fields: DrawerField[] = lead ? [
+    ...(isWon ? [
+      { section: 'Won', label: 'Won value', value: rupees(lead.closed_value) },
+      { section: 'Won', label: 'Won on', value: when(lead.closed_at) },
+      { section: 'Won', label: 'PO file', value: poFiles.length ? <span className="block space-y-1">{poFiles.map(({ att, activity }) => (
+        att.media_exists === false || !onOpenFile
+          ? <span key={att.id} className="block">{att.file_name}{att.media_exists === false && ' (file missing)'}</span>
+          : <button key={att.id} type="button" className="block text-left font-medium text-blue-600 hover:underline" onClick={() => onOpenFile(activity.id, att)}>{att.file_name}</button>
+      ))}</span> : 'No PO file' },
+    ] : []),
     { section: 'Contact', label: 'Name', value: [contact?.title, leadDisplayName(lead)].filter(Boolean).join(' ') },
     { section: 'Contact', label: 'Designation', value: contact?.contact_job_title },
     { section: 'Contact', label: 'Phone', value: leadDisplayPhone(lead) },
@@ -61,8 +73,10 @@ export const LeadDrawer: React.FC<{ lead: Lead | null; activities: LeadActivity[
     { section: 'People', label: 'Added on behalf by', value: lead.on_behalf_of_by_employee_id ? person('added_by', lead.on_behalf_of_by_username) : '' },
     { section: 'Other', label: 'Lead number', value: lead.series },
     { section: 'Other', label: 'Next follow-up', value: when(lead.next_follow_up_at, true) },
-    { section: 'Other', label: 'Closed value', value: rupees(lead.closed_value) },
-    { section: 'Other', label: 'Closed on', value: when(lead.closed_at) },
+    ...(isWon ? [] : [
+      { section: 'Other', label: 'Closed value', value: rupees(lead.closed_value) },
+      { section: 'Other', label: 'Closed on', value: when(lead.closed_at) },
+    ]),
     { section: 'Other', label: 'Created', value: when(lead.created_at, true) },
     { section: 'Other', label: 'Last changed', value: when(lead.updated_at, true) },
     { section: 'Notes', label: 'Additional notes', value: lead.notes && <span className="block whitespace-pre-line">{lead.notes}</span> },

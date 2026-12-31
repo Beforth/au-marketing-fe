@@ -10,7 +10,7 @@ import { CATEGORICAL } from './chartTokens';
 import { cn } from '../../lib/utils';
 import { marketingAPI, LeadsByRegionResponse } from '../../lib/marketing-api';
 import { PERIOD_OPTIONS, PeriodKey, periodLabel, periodRange } from '../../lib/period-ranges';
-import { formatINRShort } from '../../lib/region-report';
+import { formatINRShort, PV_NOTE, pvPart } from '../../lib/region-report';
 
 // Leads = brand blue, Quotes sent = orange, Won = aqua (validated palette slots 1–3); Lost = rose.
 // Taller than the standard card sizes: summary tiles + chart + per-region strip need the room.
@@ -100,10 +100,10 @@ export const LeadsByRegionCard: React.FC<{ size?: CardSize }> = ({ size = 'mediu
           `<div style="display:flex;align-items:center;gap:6px;white-space:nowrap"><i style="width:8px;height:8px;border-radius:50%;background:${color};display:inline-block"></i><span style="color:#64748b">${label}</span><b style="margin-left:auto;padding-left:10px;color:#0f172a">${text}</b></div>`;
         return `<div style="padding:6px 10px;font-size:11px;line-height:1.5;min-width:150px">`
           + `<div style="font-weight:600;color:#334155;margin-bottom:2px">${escapeHtml(r.region_name)}${r.domain_name ? ` · ${escapeHtml(r.domain_name)}` : ''}</div>`
-          + row(SERIES_COLORS[0], 'Leads', r.lead_value === undefined ? String(r.lead_count) : `${r.lead_count} · ${formatINRShort(r.lead_value)}`)
+          + row(SERIES_COLORS[0], 'Leads', r.lead_value === undefined ? String(r.lead_count) : `${r.lead_count} · ${formatINRShort(r.lead_value)}${r.lead_value_pv ? ` (${pvPart(r.lead_value_pv)})` : ''}`)
           + row(SERIES_COLORS[1], 'Quotes', `${r.quotation_count} · ${formatINRShort(r.quotation_value)}`)
           + row(SERIES_COLORS[2], 'Won', `${r.won_count} · ${formatINRShort(r.won_value)}`)
-          + row(SERIES_COLORS[3], 'Lost', `${r.lost_count ?? 0} · ${formatINRShort(r.lost_value ?? 0)}`)
+          + row(SERIES_COLORS[3], 'Lost', `${r.lost_count ?? 0} · ${formatINRShort(r.lost_value ?? 0)}${r.lost_value_pv ? ` (${pvPart(r.lost_value_pv)})` : ''}`)
           + `</div>`;
       },
     },
@@ -155,10 +155,10 @@ export const LeadsByRegionCard: React.FC<{ size?: CardSize }> = ({ size = 'mediu
             <div className="shrink-0 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 px-3 pt-3" data-testid="leads-by-region-totals">
               {[
                 { label: 'Total leads', main: String(data!.totals.lead_count), sub: 'in this period', color: 'text-slate-900' },
-                { label: 'Lead value', main: formatINRShort(data!.totals.lead_value ?? 0), sub: 'potential value of those leads', color: 'text-blue-700' },
+                { label: 'Lead value', main: formatINRShort(data!.totals.lead_value ?? 0), sub: pvPart(data!.totals.lead_value_pv) || 'won or quote price', color: 'text-blue-700' },
                 { label: 'Quoted', main: formatINRShort(data!.totals.quotation_value), sub: `${data!.totals.quotation_count} quotation${data!.totals.quotation_count === 1 ? '' : 's'} sent`, color: 'text-orange-600' },
                 { label: 'Won', main: formatINRShort(data!.totals.won_value), sub: `${data!.totals.won_count} won`, color: 'text-emerald-700' },
-                { label: 'Lost', main: formatINRShort(data!.totals.lost_value ?? 0), sub: `${data!.totals.lost_count ?? 0} lost`, color: 'text-rose-600' },
+                { label: 'Lost', main: formatINRShort(data!.totals.lost_value ?? 0), sub: [`${data!.totals.lost_count ?? 0} lost`, pvPart(data!.totals.lost_value_pv)].filter(Boolean).join(' · '), color: 'text-rose-600' },
               ].map((t) => (
                 <div key={t.label} className="rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2 min-w-0">
                   <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 truncate">{t.label}</p>
@@ -190,11 +190,12 @@ export const LeadsByRegionCard: React.FC<{ size?: CardSize }> = ({ size = 'mediu
                 </button>
               ))}
             </div>
-            <div className="shrink-0 flex items-center justify-end gap-2 px-4 py-2 border-t border-slate-100 bg-slate-50/50 text-xs text-slate-600">
+            <div className="shrink-0 flex items-center justify-between gap-2 px-4 py-2 border-t border-slate-100 bg-slate-50/50 text-xs text-slate-600">
+              <span className="min-w-0 truncate text-[11px] text-slate-500" title={PV_NOTE}>{PV_NOTE}</span>
               <button
                 type="button"
                 onClick={() => open()}
-                className="inline-flex items-center gap-1 font-semibold text-blue-600 hover:text-blue-700"
+                className="inline-flex shrink-0 items-center gap-1 font-semibold text-blue-600 hover:text-blue-700"
               >
                 See all leads by region <ArrowRight size={12} />
               </button>

@@ -12,7 +12,7 @@ import { Shimmer } from '../components/dashboard/Skeleton';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission, selectUser } from '../store/slices/authSlice';
-import { marketingAPI, type Order, type OrderStatusOption, type OrderActivity, type OrderActivityAttachment, type Lead, type LeadActivity, type LeadActivityAttachment, leadDisplayName, leadDisplayCompany } from '../lib/marketing-api';
+import { marketingAPI, type Order, type OrderStatusOption, type OrderActivity, type OrderActivityAttachment, type Lead, type LeadActivity, type LeadActivityAttachment, leadDisplayName, leadDisplayCompany, leadPoFiles } from '../lib/marketing-api';
 import { ArrowLeft, History, Plus, Edit2, Trash2, Paperclip, Upload, Download, Calendar, FileText, Eye, AlertTriangle } from 'lucide-react';
 import { LeadHeader, Fact } from '../components/leads/LeadSummary';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
@@ -455,7 +455,7 @@ export const OrderFormPage: React.FC = () => {
       <Card noPadding className="mb-4 !min-h-0 overflow-hidden" contentClassName="!p-0">
         {(() => {
           // PO = the file(s) attached when the lead was marked Won (status-change entries), not the quotations
-          const poFiles = leadFiles.filter(({ att, activity }) => !att.is_quotation && activity.to_status_id != null);
+          const poFiles = leadPoFiles([...new Set(leadFiles.map((f) => f.activity))]);
           return (
             <>
               <LeadHeader

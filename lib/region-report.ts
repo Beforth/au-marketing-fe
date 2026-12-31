@@ -9,6 +9,10 @@ export function formatINRShort(value: number | null | undefined): string {
   return `₹${Math.round(v).toLocaleString('en-IN')}`;
 }
 
+/** "₹4.5 L is PV" — the part of a total that is only potential value; '' when there is none. */
+export const pvPart = (pv: number | null | undefined) => (pv ? `${formatINRShort(pv)} is PV` : '');
+export const PV_NOTE = 'PV = potential value: the estimate typed on the lead, used only when it has no quote price.';
+
 const csvCell = (v: unknown) => {
   const s = v == null ? '' : String(v);
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
