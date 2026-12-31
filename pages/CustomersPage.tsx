@@ -17,10 +17,11 @@ import { Users, UserCircle, Search, UserPlus, Building2, Edit, Trash2, User, Mai
 import { cn } from '../lib/utils';
 import { Tooltip } from '../UI/Tooltip';
 import { SearchInput } from '../components/ui/SearchInput';
+import { SortSelect } from '../components/ui/ListFilters';
 import { DataTable } from '../components/ui/DataTable';
 import { DetailDrawer } from '../components/ui/DetailDrawer';
 import { Pagination } from '../components/ui/Pagination';
-import { marketingAPI, Customer, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, customerPrimaryContactName } from '../lib/marketing-api';
+import { marketingAPI, ListSort, Customer, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, customerPrimaryContactName } from '../lib/marketing-api';
 
 export const CustomersPage: React.FC = () => {
   const navigate = useNavigate();
@@ -46,6 +47,7 @@ export const CustomersPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   useScrollMemory('customers', !isLoading);
   const [searchTerm, setSearchTerm] = useRestorableState('customers:searchTerm', '');
+  const [sort, setSort] = useRestorableState<ListSort>('customers:sort', 'az');
 
   useEffect(() => {
     if (!canView) {
@@ -53,12 +55,12 @@ export const CustomersPage: React.FC = () => {
       return;
     }
     loadCustomers();
-  }, [canView, page, pageSize]);
+  }, [canView, page, pageSize, sort]);
 
   const loadCustomers = async () => {
     setIsLoading(true);
     try {
-      const res = await marketingAPI.getCustomers({ page, page_size: pageSize, is_active: undefined });
+      const res = await marketingAPI.getCustomers({ page, page_size: pageSize, is_active: undefined, sort });
       setCustomers(res.items);
       setTotal(res.total);
       setTotalPages(res.total_pages);
@@ -136,6 +138,7 @@ export const CustomersPage: React.FC = () => {
               onClear={() => setSearchTerm('')}
               containerClassName="max-w-md min-w-56 flex-1 shadow-none"
             />
+            <SortSelect value={sort} onChange={(v) => { setSort(v); setPage(1); }} />
           </div>
         </div>
       </div>

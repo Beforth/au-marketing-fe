@@ -5,6 +5,31 @@ Format: `[Date] — Category: Description`
 
 ---
 
+## [2026-12-31] — Contact work history and an easier lead form (v1.6.9)
+
+### 🖥️ Frontend
+
+#### Contacts
+- **Work history.** When a contact moves to a new company, change the company on the contact. Their leads so far stay with the old company, and new leads show the new one.
+- **See where they worked before.** Click a contact to see their current company, then the earlier ones with dates, phone, email and number of leads. One added by mistake can be removed if no lead uses it.
+- **Moved on.** The edit form shows "Moving from … to …" and asks for the date they moved.
+- **Clearer table.** The columns are now Contact Person, Company, Email and Plant.
+
+#### New lead form
+- **Companies already saved show as you type.** Pick one from the list, or use **Create new** if it isn't there.
+- **Contacts already saved show too,** so the same person isn't added twice.
+- **New company for a saved contact.** If the contact had no company, the one you add with the lead is now saved to them.
+
+#### Leads
+- **Quote series filter.** Show only the leads with a certain kind of quotation.
+- **Enquiry log.** Super admins can edit or delete any entry.
+
+#### Organizations, Contacts and Customers
+- **Sort.** Sort each list A to Z, Z to A, newest first or oldest first.
+- **Better search.** Type the words in any order.
+
+---
+
 ## [2026-12-30 to 2026-12-31] — Clearer leads and real prices on the dashboard (v1.6.8)
 
 ### 🖥️ Frontend

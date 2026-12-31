@@ -199,3 +199,27 @@
 /* Hides the scrollbar but keeps scrolling (tab strips). */
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Two lights with a fading tail travel along the border at a steady speed (components/ui/MatchPanel.tsx) */
+@keyframes border-run { to { offset-distance: 100% } }
+.border-lights {
+  position: absolute;
+  inset: -2px;
+  border: 2px solid transparent;
+  border-radius: inherit;
+  pointer-events: none;
+  /* only the border strip shows */
+  mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box;
+}
+.border-lights::before, .border-lights::after {
+  content: '';
+  position: absolute;
+  width: 180px;
+  height: 48px;
+  background: linear-gradient(to left, transparent, var(--run) 14%, color-mix(in srgb, var(--run) 55%, transparent) 45%, transparent);
+  offset-path: rect(0 auto auto 0 round 12px);
+  offset-anchor: 100% 50%;
+  animation: border-run 6s linear infinite;
+}
+.border-lights::after { animation-delay: -3s; }
+@media (prefers-reduced-motion: reduce) { .border-lights { display: none; } }

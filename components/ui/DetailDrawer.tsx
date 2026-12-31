@@ -12,6 +12,8 @@ export interface DrawerField {
   section?: string;
   /** Makes the value a link (mailto:, tel:, https://) */
   href?: string;
+  /** Full width without the small label, for a list or other custom content */
+  full?: boolean;
 }
 
 interface DetailDrawerProps {
@@ -109,7 +111,9 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = (props) => {
                 <section key={s.name}>
                   <h3 className="mb-3 flex items-center gap-3 text-sm font-semibold text-slate-900 after:h-px after:flex-1 after:bg-slate-200">{s.name}</h3>
 <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
-{s.items.map((f) => (
+{s.items.map((f) => f.full ? (
+<div key={f.label} className="col-span-2 min-w-0"><dt className="sr-only">{f.label}</dt><dd>{f.value}</dd></div>
+) : (
 <div key={f.label} className={`min-w-0 ${typeof f.value === 'string' && f.value.length > 24 ? 'col-span-2' : ''}`}>
 <dt className="text-xs text-slate-500">{f.label}</dt>
 <dd className="mt-0.5 text-sm font-medium text-slate-900 break-words whitespace-pre-line">

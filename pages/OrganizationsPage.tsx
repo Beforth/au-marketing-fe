@@ -8,6 +8,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { SearchInput } from '../components/ui/SearchInput';
+import { SortSelect } from '../components/ui/ListFilters';
 import { PageLayout } from '../components/layout/PageLayout';
 import { DataTable } from '../components/ui/DataTable';
 import { DetailDrawer } from '../components/ui/DetailDrawer';
@@ -16,7 +17,7 @@ import { ConfirmModal } from '../components/ui/ConfirmModal';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
-import { marketingAPI, Organization, Contact, Customer, Plant, customerPrimaryContactName, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '../lib/marketing-api';
+import { marketingAPI, ListSort, Organization, Contact, Customer, Plant, customerPrimaryContactName, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '../lib/marketing-api';
 import { Badge } from '../components/ui/Badge';
 import { Users, UserCircle, Search, Plus, Edit, Trash2, Building2, IdCard } from 'lucide-react';
 import { cn } from '../lib/utils';
@@ -61,6 +62,7 @@ export const OrganizationsPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   useScrollMemory('organizations', !isLoading);
   const [searchTerm, setSearchTerm] = useRestorableState('organizations:searchTerm', '');
+  const [sort, setSort] = useRestorableState<ListSort>('organizations:sort', 'az');
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
   const loadData = async () => {
@@ -70,6 +72,7 @@ export const OrganizationsPage: React.FC = () => {
         page,
         page_size: pageSize,
         search: searchTerm || undefined,
+        sort,
       });
       setOrganizations(res.items);
       setTotal(res.total);
@@ -84,7 +87,7 @@ export const OrganizationsPage: React.FC = () => {
   useEffect(() => {
     if (!canView) return;
     loadData();
-  }, [canView, page, pageSize, searchTerm]);
+  }, [canView, page, pageSize, searchTerm, sort]);
 
   const handlePageSizeChange = (newSize: number) => {
     setPageSize(newSize);
@@ -157,6 +160,7 @@ export const OrganizationsPage: React.FC = () => {
               onClear={() => setSearchTerm('')}
               containerClassName="max-w-md min-w-56 flex-1 shadow-none"
             />
+            <SortSelect value={sort} onChange={(v) => { setSort(v); setPage(1); }} />
           </div>
         </div>
       </div>

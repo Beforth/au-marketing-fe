@@ -12,7 +12,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Input, CurrencyInput, Select, DatePicker } from '../components/befui/adapters';
 import { SearchInput } from '../components/ui/SearchInput';
-import { leadMatchesSearch } from '../lib/lead-search';
+import { leadMatchesSearch, leadQuoteSeries } from '../lib/lead-search';
 import { MultiCombobox } from '../components/ui/MultiCombobox';
 import { SegmentToggle } from '../components/ui/SegmentToggle';
 import { MarkWonModal } from '../components/leads/MarkWonModal';
@@ -254,9 +254,11 @@ export const LeadsPage: React.FC = () => {
   const [selectedRegionIds, setSelectedRegionIds] = useRestorableState<number[]>('leads:selectedRegionIds', []);
   const [createdByMeOnly, setCreatedByMeOnly] = useRestorableState('leads:createdByMeOnly', false);
   const [includeWonLost, setIncludeWonLost] = useRestorableState('leads:includeWonLost', false);
-  const hasActiveFilters = selectedRegionIds.length > 0 || selectedAssignedToIds.length > 0 || createdByMeOnly || includeWonLost || dateRangePreset !== 'all';
+  const [selectedQuoteSeries, setSelectedQuoteSeries] = useRestorableState<string[]>('leads:selectedQuoteSeries', []);
+  const hasActiveFilters = selectedQuoteSeries.length > 0 || selectedRegionIds.length > 0 || selectedAssignedToIds.length > 0 || createdByMeOnly || includeWonLost || dateRangePreset !== 'all';
   const clearAllFilters = () => {
     setSelectedRegionIds([]);
+    setSelectedQuoteSeries([]);
     setSelectedAssignedToIds([]);
     setCreatedByMeOnly(false);
     setIncludeWonLost(false);
@@ -360,9 +362,20 @@ export const LeadsPage: React.FC = () => {
   };
 
   const filteredLeads = useMemo(
-    () => (debouncedSearchTerm.trim() ? leads.filter((lead) => leadMatchesSearch(lead, debouncedSearchTerm)) : leads),
-    [leads, debouncedSearchTerm]
+    () => leads.filter((lead) =>
+      leadMatchesSearch(lead, debouncedSearchTerm)
+      && (selectedQuoteSeries.length === 0 || leadQuoteSeries(lead).some((s) => selectedQuoteSeries.includes(s)))),
+    [leads, debouncedSearchTerm, selectedQuoteSeries]
   );
+
+  // Series found on the loaded leads, most used first, "Other" last. Picked ones stay listed so they can be unticked.
+  const quoteSeriesOptions = useMemo(() => {
+    const counts = new Map<string, number>(selectedQuoteSeries.map((s) => [s, 0]));
+    leads.forEach((lead) => leadQuoteSeries(lead).forEach((s) => counts.set(s, (counts.get(s) ?? 0) + 1)));
+    return [...counts]
+      .sort(([a, x], [b, y]) => Number(a === 'Other') - Number(b === 'Other') || y - x || a.localeCompare(b))
+      .map(([s]) => ({ value: s, label: s }));
+  }, [leads, selectedQuoteSeries]);
 
   const leadsByStatus = useMemo(() => {
     const map: Record<string, Lead[]> = {};
@@ -1283,6 +1296,18 @@ export const LeadsPage: React.FC = () => {
               </button>
             </>
           )}
+
+          <div className="w-44">
+            <MultiCombobox
+              aria-label="Quote series"
+              placeholder="All quote series"
+              hideChips
+              className="h-8 min-h-8 py-0 text-xs"
+              options={quoteSeriesOptions}
+              values={selectedQuoteSeries}
+              onChange={setSelectedQuoteSeries}
+            />
+          </div>
 
           {/* Region filter: only when the person has 2+ regions */}
           {(reportScope?.regions?.length ?? 0) > 1 && (

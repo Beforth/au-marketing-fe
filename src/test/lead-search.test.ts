@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { leadMatchesSearch } from '../../lib/lead-search';
+import { leadMatchesSearch, leadQuoteSeries, quoteSeries } from '../../lib/lead-search';
 import type { Lead } from '../../lib/marketing-api';
 
 const lead = (over: Partial<Lead> = {}): Lead => ({
@@ -54,5 +54,23 @@ describe('leadMatchesSearch', () => {
   it('handles a lead with no contact or customer', () => {
     expect(leadMatchesSearch(lead({ contact: null, customer: undefined }), 'rahul')).toBe(true);
     expect(leadMatchesSearch(lead({ contact: null, customer: undefined }), 'ravi')).toBe(false);
+  });
+});
+
+describe('quote series', () => {
+  it.each([
+    ['AP/QUOTE-TT/014.12/2026/Aditya Associates', 'AP-TT'],
+    ['APEQ/QUOTE-N/004.10/2026/Medicated Biotech ltd.', 'APEQ-N'],
+    ['AP/Quote-N/011.05/2026/Techn', 'AP-N'],
+    ['AP/MACLEODS/QUOT-N/037-01/2026', 'AP-N'],
+    ['P/QUOTE/001.11/2026/Jaxor', 'P'],
+    ['QTN-1', 'Other'],
+    ['Direct Mail', 'Other'],
+  ])('%s is %s', (number, kind) => expect(quoteSeries(number)).toBe(kind));
+
+  it('lists each kind once, and a quotation without a number is Other', () => {
+    const l = lead({ quotation_numbers: ['AP/QUOTE-N/1.10/2026/A', 'AP/QUOTE-N/2.10/2026/A'], quotation_count: 3 });
+    expect(leadQuoteSeries(l)).toEqual(['AP-N', 'Other']);
+    expect(leadQuoteSeries(lead({ quotation_numbers: [], quotation_count: 0 }))).toEqual([]);
   });
 });

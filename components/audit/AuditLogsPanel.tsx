@@ -9,7 +9,8 @@ import { Badge as BefBadge } from '../befui/badge';
 import { marketingAPI, AuditLog, AuditLogFilterOptions } from '../../lib/marketing-api';
 import { cn } from '../../lib/utils';
 import { useRestorableState } from '../../hooks/useListMemory';
-import { dayLabel, highlightParts, searchWords, splitAuditDetails, timeLabel, withoutIds, withoutLeadingAction } from '../../lib/audit-details';
+import { Marked } from '../ui/Marked';
+import { dayLabel, searchWords, splitAuditDetails, timeLabel, withoutIds, withoutLeadingAction } from '../../lib/audit-details';
 
 /**
  * Settings → Audit Logs.
@@ -63,16 +64,6 @@ const ENTITY_ICON: Record<string, React.ElementType> = {
   quotation: FileText, attachment: Paperclip, event_file: Paperclip, setting: Settings, auth: KeyRound,
   price_book: Tag, task: ListChecks, activity: FileClock,
 };
-
-const Marked: React.FC<{ text: string; words: string[] }> = ({ text, words }) => (
-  <>
-    {highlightParts(text, words).map((p, i) =>
-      p.hit
-        ? <mark key={i} className="rounded-sm bg-amber-100 px-0.5 text-slate-900">{p.text}</mark>
-        : <React.Fragment key={i}>{p.text}</React.Fragment>
-    )}
-  </>
-);
 
 export const AuditLogsPanel: React.FC = () => {
   const [search, setSearch] = useRestorableState('audit:search', '');

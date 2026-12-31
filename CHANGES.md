@@ -443,6 +443,14 @@ New module covering everything after the sale — maintenance contracts, service
 
 ## Leads Kanban
 
+### Rev 30 — 2026-12-31 (v1.6.9) — [Revision]
+- **New kanban filter "Quote series"** (pick one or more: AP-N, AP-TT, APEQ-N, ...). It lists the series found on the loaded leads, most used first. It ignores capitals and also reads older numbers such as `AP/MACLEODS/QUOT-N/...`; anything else (`QTN-1`, no number) is "Other". Works together with search and the other filters, is remembered, and is reset by "Clear filters".
+- Files: `pages/LeadsPage.tsx`, `lib/lead-search.ts`, `src/test/lead-search.test.ts`
+
+### Rev 29 — 2026-12-31 (v1.6.8) — [Issue]
+- **A super admin can change any entry in a lead's Enquiry log:** edit, delete, quote value, add or remove files. Before, only the person who added the entry could. Everyone else, including people with only `marketing.admin`, can still change only their own. The entry keeps the name of who added it.
+- Files: `pages/LeadFormPage.tsx`, `au-marketing-api/app/routers/leads.py`, `au-marketing-api/tests/test_enquiry_edit_rights.py`
+
 ### Rev 28 — 2026-12-31 (v1.6.8) — [Issue]
 - **A lead added on behalf of someone is now visible to that person's managers** (Region Coordinator / Supervisor, Region Head, Domain Coordinator), like any other lead of theirs. The person who added it and the Domain Head still see it. Before, only the submitter, the named person and the Domain Head did, so the Domestic Domain Coordinator saw 90 of 678 leads.
 - Applies to everything that uses the lead rule: kanban, opening a lead, dashboard, reports. Orders, contacts and customers are unchanged, and so is who a coordinator may add a lead for (anyone in their domain).
@@ -972,6 +980,34 @@ Files: `components/orders/OrderTermsCard.tsx` (new), `pages/OrderFormPage.tsx`, 
 ---
 
 ## Database — Contacts & Customers Scoping
+
+### Rev 9 — 2026-12-31 (v1.6.9) — [Revision]
+- **Contact work history.** Changing a contact's company now means they moved: the old company (plant, job title, phone, email, dates) goes into the contact's work history, the leads so far stay with it, and new leads show the new company. The contact form says so and asks for the "Moved on" date.
+- The contact drawer has a "Work history" section: current company first, then the old ones with dates and number of leads. One added by mistake can be removed while no lead uses it. A company in someone's work history cannot be deleted.
+- How it works: `leads.work_history_id` is empty while the contact is still at that company. On a move the leads so far are tied to the old company's row, so older data needs no script. Read a lead's company through `Lead.contact_organization` (SQL: `LEAD_ORG_ID`), never `lead.contact.organization`; `LeadResponse` already swaps it for the frontend.
+- **Needs a migration** (new table `contact_work_history`, new column `leads.work_history_id`): plain autogenerate picks up both.
+- Contacts table columns are now Contact Person, Company, Email, Plant / Location.
+- [Issue] Lead form: a new company entered for a saved contact without one was not saved; see ISSUES.md.
+- Files: `au-marketing-api/app/models.py`, `au-marketing-api/app/schemas.py`, `au-marketing-api/app/lead_display.py`, `au-marketing-api/app/routers/contacts.py` (and the lead company lookups in leads, leads_by_region, search, quotations, audit_logs, dashboard, series, organizations), `components/database/WorkHistory.tsx` (new), `components/ui/DetailDrawer.tsx`, `pages/ContactsPage.tsx`, `pages/ContactFormPage.tsx`, `pages/LeadFormPage.tsx`, `lib/marketing-api.ts`, `au-marketing-api/tests/test_contact_work_history.py` (new), `src/test/work-history.test.tsx` (new)
+
+### Rev 8 — 2026-12-31 (v1.6.9) — [Revision]
+- **Lead form: search the organization first, create only when it is not there.** Typing in the organization box lists the saved ones in the page, right under the box (not floating), with their plants and the "already saved" warning from Rev 7. The "Create new organization on save" part only opens after clicking "Create new", which appears once the search has answered (a solid blue button; plain when the same organization is already saved). Before, it opened at the first typed letter.
+- A new lead cannot be saved while a typed name is neither picked nor marked as new (only for people who may create organizations). Changing the name brings the list back; details already filled in are kept.
+- Clearing the organization now also clears its name; before, the old name stayed behind and Save asked for a plant name.
+- Files: `components/leads/OrganizationMatches.tsx` (new), `components/ui/SearchSuggestion.tsx` (`SuggestionRow` split out), `pages/LeadFormPage.tsx`, `src/test/organization-matches.test.tsx` (new)
+
+### Rev 7 — 2026-12-31 (v1.6.9) — [Issue]
+- **The lead form says when a contact or organization is already saved.** Matching records are listed in the page, full width, under the row being typed: blue for similar ones, yellow with a warning when the same one is saved.
+- Contacts: typing a **phone or email** now checks too (before, only the name did). "Create new contact" hides the similar names; the same phone or email still warns until "Add as a new contact anyway". Organizations: "Ajanta Pharma Ltd" now finds "Ajanta Pharma Limited" (Pvt, Ltd, Limited, LLP, (P), "&"/"and", dots and capitals are ignored), and each one lists its plants.
+- Both lists show "Searching…" while looking and say so when nothing matches. Two soft lights keep travelling along the border at a steady speed, blue or yellow (plain border when the computer is set to reduce motion).
+- Each row has befui's coloured initials (square for companies) and the typed letters marked in yellow. Contact names are shown tidy ("aditya badgujar" as "Aditya Badgujar"); the saved name is not changed.
+- Contacts the person is not allowed to see are still not shown.
+- Organization search (also on the Organizations page) now matches word by word, in any order, like contacts. The floating suggestion box, still used by the service contract form and the lead form's referrer search, is bigger and clearer.
+- Files: `components/ui/MatchPanel.tsx` (new), `components/ui/Marked.tsx` (new, moved out of `components/audit/AuditLogsPanel.tsx`), `components/befui/avatar.tsx` (new), `index.css`, `components/leads/ContactMatches.tsx` (new), `components/ui/SearchSuggestion.tsx`, `lib/duplicate-check.ts` (new), `pages/LeadFormPage.tsx`, `lib/marketing-api.ts`, `au-marketing-api/app/routers/organizations.py`, `au-marketing-api/app/schemas.py`, `src/test/duplicate-check.test.tsx` (new), `au-marketing-api/tests/test_list_sort.py`
+
+### Rev 6 — 2026-12-31 (v1.6.9) — [Revision]
+- **Sort box on Organizations, Contacts and Customers:** A–Z (default), Z–A, Latest first, Oldest first (by date added). Sorting is done on the server, so it covers the whole list and not only the open page. Organizations and Contacts had no fixed order before.
+- Files: `components/ui/ListFilters.tsx` (`SortSelect`), `pages/OrganizationsPage.tsx`, `pages/ContactsPage.tsx`, `pages/CustomersPage.tsx`, `lib/marketing-api.ts`, `au-marketing-api/app/search_utils.py` (`sort_list`), `au-marketing-api/app/routers/organizations.py`, `au-marketing-api/app/routers/contacts.py`, `au-marketing-api/app/routers/customers.py`, `au-marketing-api/tests/test_list_sort.py`
 
 ### Rev 5 — 2026-12-06 (v1.5.6) — [Issue]
 - Search fixes across the contact/customer pickers: (1) the Contacts page search box now uses the same word-by-word match as the lead form, so "JP Singh" works; (2) customer search is word-by-word too (any order, and company + person like "Alexa Ravikant"); (3) phones match with or without spaces/dashes; (4) `%` and `_` typed in a search are literal.

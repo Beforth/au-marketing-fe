@@ -134,6 +134,20 @@ export interface Contact {
   plant?: Plant | null;  // Organization plant with address
 }
 
+/** A company the contact worked at before; the current one is on the contact itself. */
+export interface ContactWorkHistoryItem {
+  id: number;
+  organization_id: number;
+  organization?: Organization | null;
+  plant?: Plant | null;
+  contact_email?: string | null;
+  contact_phone?: string | null;
+  contact_job_title?: string | null;
+  started_on?: string | null;  // YYYY-MM-DD; empty = not known
+  ended_on: string;
+  lead_count: number;
+}
+
 // Visiting Card Contact Types — raw data pushed in from the external business-card system.
 // Unscoped (no domain/region): anyone with view permission sees all records, like a shared inbox.
 export interface VisitingCardContact {
@@ -211,6 +225,8 @@ export interface Organization {
   created_by_username?: string;
   created_at: string;
   updated_at: string;
+  /** Names of its plants (organization list only). */
+  plant_names?: string[] | null;
 }
 
 export interface Plant {
@@ -292,6 +308,9 @@ export interface LeadThroughOption {
   created_at: string;
   updated_at: string;
 }
+
+/** Order of the Database lists (Organizations, Contacts, Customers); the server defaults to A–Z. */
+export type ListSort = 'az' | 'za' | 'newest' | 'oldest';
 
 // Lead Types (person/company from contact or customer; no duplicate fields)
 export interface Lead {
@@ -2075,6 +2094,7 @@ class MarketingAPIService {
     assigned_to?: number;
     organization_id?: number;
     search?: string;
+    sort?: ListSort;
   }): Promise<PaginatedResponse<Contact>> {
     const queryParams = new URLSearchParams();
     queryParams.append('page', String(params?.page ?? 1));
@@ -2084,6 +2104,7 @@ class MarketingAPIService {
     if (params?.assigned_to != null) queryParams.append('assigned_to', params.assigned_to.toString());
     if (params?.organization_id != null) queryParams.append('organization_id', params.organization_id.toString());
     if (params?.search) queryParams.append('search', params.search);
+    if (params?.sort) queryParams.append('sort', params.sort);
     return apiClient.get<PaginatedResponse<Contact>>(`/api/contacts/?${queryParams.toString()}`);
   }
 
@@ -2103,7 +2124,16 @@ class MarketingAPIService {
     return apiClient.post<Contact>('/api/contacts/', data);
   }
 
-  async updateContact(id: number, data: Partial<Contact>): Promise<Contact> {
+  async getContactWorkHistory(id: number): Promise<ContactWorkHistoryItem[]> {
+    return apiClient.get<ContactWorkHistoryItem[]>(`/api/contacts/${id}/work-history`);
+  }
+
+  async deleteContactWorkHistory(id: number, historyId: number): Promise<void> {
+    await apiClient.delete(`/api/contacts/${id}/work-history/${historyId}`);
+  }
+
+  /** A new organization_id moves the contact: leads so far keep the old company. `company_changed_on` = the day they moved (default today). */
+  async updateContact(id: number, data: Partial<Contact> & { company_changed_on?: string }): Promise<Contact> {
     return apiClient.put<Contact>(`/api/contacts/${id}`, data);
   }
 
@@ -2164,6 +2194,7 @@ class MarketingAPIService {
     region_id?: number;
     organization_id?: number;
     is_active?: boolean;
+    sort?: ListSort;
   }): Promise<PaginatedResponse<Customer>> {
     const queryParams = new URLSearchParams();
     queryParams.append('page', String(params?.page ?? 1));
@@ -2172,6 +2203,7 @@ class MarketingAPIService {
     if (params?.region_id != null) queryParams.append('region_id', params.region_id.toString());
     if (params?.organization_id != null) queryParams.append('organization_id', params.organization_id.toString());
     if (params?.is_active !== undefined) queryParams.append('is_active', params.is_active.toString());
+    if (params?.sort) queryParams.append('sort', params.sort);
     return apiClient.get<PaginatedResponse<Customer>>(`/api/customers/?${queryParams.toString()}`);
   }
 
@@ -2631,12 +2663,14 @@ class MarketingAPIService {
     page_size?: number;
     search?: string;
     is_active?: boolean;
+    sort?: ListSort;
   }): Promise<PaginatedResponse<Organization>> {
     const queryParams = new URLSearchParams();
     queryParams.append('page', String(params?.page ?? 1));
     queryParams.append('page_size', String(params?.page_size ?? DEFAULT_PAGE_SIZE));
     if (params?.search) queryParams.append('search', params.search);
     if (params?.is_active !== undefined) queryParams.append('is_active', params.is_active.toString());
+    if (params?.sort) queryParams.append('sort', params.sort);
     return apiClient.get<PaginatedResponse<Organization>>(`/api/organizations/?${queryParams.toString()}`);
   }
 

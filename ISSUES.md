@@ -207,6 +207,28 @@
 
 ## Leads
 
+### 2026-12-31 — New company not saved when the contact was already saved
+- **Found:** picking a saved contact that has no company, then creating or choosing a company on the new lead form, saved the lead but not the company. Nothing told the user.
+- **Cause:** Save only handled the company while creating a new contact; with a saved contact that step was skipped.
+- **Fix:** Save now creates the company and its plant and links it to the contact. If that fails, the lead is not saved and the reason is shown.
+- **Edge cases:** if the contact already belongs to another company, Save stops and says to change it in Database → Contacts, so nobody is moved by accident. Linking needs the "edit contact" permission.
+- **Existing records:** 5 of 665 active contacts had no company in the 31 Dec copy; a company typed on their leads was never stored and has to be entered again.
+
+### 2026-12-31 (after v1.6.8) — The same organization or contact was saved again from the lead form
+- **Reported:** the lead form should say clearly when an organization or contact already exists. A check of live data found 39 extra organization copies and 68 extra contact copies.
+- **Cause:** the suggestion box was easy to miss and closed as soon as the next box was clicked. Contacts were only looked up by name, never by phone or email. Organizations were only found when typed the same way, so "Ltd" did not find "Limited".
+- **Fix:** the saved ones are listed in the page under the field, with a warning when it is the same one, lookup by phone and email, and organization names compared without Pvt / Ltd / Limited.
+- **Limits:** it warns but does not block. A contact added by another team that the person may not see is not shown. Misspelled names (Oneiro / Oniero) are not caught as the same. Other forms that add organizations or contacts do not have the warning yet.
+- **Records already affected:** still there. Joining the copies is separate work, after the team confirms the list.
+- **Status:** done locally, not yet committed.
+
+### 2026-12-31 — Super admin had no edit options in a lead's Enquiry log
+**What was reported:** a super admin did not see the options that the person who added the entry sees.
+**Root cause:** both the page and the server allowed changes only to the person who added the entry, with no exception for super admins.
+**Fix:** HRMS super admins (`is_superuser`) pass the same check, in `canEditOrDeleteActivity` (`pages/LeadFormPage.tsx`) and `_check_activity_creator` (`au-marketing-api/app/routers/leads.py`).
+**Edge cases:** `marketing.admin` alone is not enough. The order log is unchanged. Changes are in the audit log under the super admin's name.
+**Status:** fixed, not yet committed. No records were changed; no migration.
+
 ### 2026-12-31 — Domain Coordinator could not see most leads of the domain
 **What was reported:** the Domestic Domain Coordinator saw 11 won leads in the kanban, while the domain has 53.
 **Root cause:** leads added "on behalf of" someone had their own narrow rule since 2026-08-14: only the person who added it, the person it is for and the Domain Head could see it. Coordinators add most leads this way (576 of 678 in Domestic), so the Domain Coordinator, Region Heads and Region Coordinators missed them.

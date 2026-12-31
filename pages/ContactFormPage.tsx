@@ -9,7 +9,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
-import { Input, Select } from '../components/befui/adapters';
+import { DatePicker, Input, Select, toKey } from '../components/befui/adapters';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
@@ -63,6 +63,9 @@ export const ContactFormPage: React.FC = () => {
     is_active: true,
   });
   const [selectedOrganization, setSelectedOrganization] = useState<Organization | null>(null);
+  /** The company saved on the contact; picking another one means they moved */
+  const [savedOrganization, setSavedOrganization] = useState<Organization | null>(null);
+  const [movedOn, setMovedOn] = useState(() => toKey(new Date()));
   const [plants, setPlants] = useState<Plant[]>([]);
   const [orgSuggestions, setOrgSuggestions] = useState<Organization[]>([]);
   const [orgSearchQuery, setOrgSearchQuery] = useState('');
@@ -197,6 +200,7 @@ export const ContactFormPage: React.FC = () => {
         is_active: contact.is_active,
       });
       setSelectedOrganization(contact.organization ?? null);
+      setSavedOrganization(contact.organization ?? null);
       if (contact.organization_id) {
         const pl = await marketingAPI.getOrganizationPlants(contact.organization_id);
         setPlants(pl);
@@ -260,7 +264,10 @@ export const ContactFormPage: React.FC = () => {
         plant_id: plant_id ?? undefined,
       };
       if (isEdit && id) {
-        await marketingAPI.updateContact(parseInt(id), payload);
+        await marketingAPI.updateContact(parseInt(id), {
+          ...payload,
+          company_changed_on: savedOrganization && organization_id && organization_id !== savedOrganization.id ? movedOn : undefined,
+        });
         showToast('Contact updated successfully', 'success');
       } else {
         await marketingAPI.createContact(payload);
@@ -293,6 +300,11 @@ export const ContactFormPage: React.FC = () => {
       </PageLayout>
     );
   }
+
+  /** Name of the new company when a saved contact is being moved to one */
+  const movingTo = isEdit && savedOrganization
+    ? (selectedOrganization ? (selectedOrganization.id !== savedOrganization.id ? selectedOrganization.name : '') : canCreateOrg ? orgSearchQuery.trim() : '')
+    : '';
 
   return (
     <PageLayout 
@@ -487,6 +499,16 @@ export const ContactFormPage: React.FC = () => {
                   </div>
                 )}
               </div>
+
+              {movingTo && savedOrganization && (
+                <div className="flex flex-wrap items-end justify-between gap-4 rounded-lg border border-blue-200 bg-blue-50 p-3">
+                  <div className="min-w-0 text-sm text-slate-700">
+                    <p className="font-semibold text-slate-900">Moving from {savedOrganization.name} to {movingTo}</p>
+                    <p className="mt-0.5">Leads so far stay with {savedOrganization.name}. New leads will show {movingTo}.</p>
+                  </div>
+                  <DatePicker label="Moved on" value={movedOn} maxDate={toKey(new Date())} onChange={(d) => setMovedOn(d || toKey(new Date()))} />
+                </div>
+              )}
 
               {selectedOrganization ? (
                 <>

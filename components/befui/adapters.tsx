@@ -147,7 +147,8 @@ const toDate = (s?: string): Date | undefined => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : undefined;
 };
-const toKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** Local date as YYYY-MM-DD */
+export const toKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export const DatePicker: React.FC<DatePickerProps> = (props) => {
   const { value, onChange, placeholder, className, label, required, disabled, minDate, maxDate, showTime, showNow, selectedDates, onSelectedDatesChange } = props;

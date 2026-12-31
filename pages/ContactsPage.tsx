@@ -2,6 +2,7 @@
  * Contacts Management Page
  * Cold leads/data for cold DM/email
  */
+import { WorkHistory } from '../components/database/WorkHistory';
 import { DatabaseTabs } from '../components/database/DatabaseTabs';
 import React, { useState, useEffect } from 'react';
 import { useRestorableState, useScrollMemory } from '../hooks/useListMemory';
@@ -9,6 +10,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { SearchInput } from '../components/ui/SearchInput';
+import { SortSelect } from '../components/ui/ListFilters';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
 import { selectHasPermission } from '../store/slices/authSlice';
@@ -20,7 +22,7 @@ import { DataTable } from '../components/ui/DataTable';
 import { DetailDrawer } from '../components/ui/DetailDrawer';
 import { Pagination } from '../components/ui/Pagination';
 import { ConfirmModal } from '../components/ui/ConfirmModal';
-import { marketingAPI, Contact, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '../lib/marketing-api';
+import { marketingAPI, ListSort, Contact, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '../lib/marketing-api';
 
 export const ContactsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -46,6 +48,7 @@ export const ContactsPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   useScrollMemory('contacts', !isLoading);
   const [searchTerm, setSearchTerm] = useRestorableState('contacts:searchTerm', '');
+  const [sort, setSort] = useRestorableState<ListSort>('contacts:sort', 'az');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useRestorableState('contacts:debouncedSearchTerm', '');
   const [deleteContactId, setDeleteContactId] = useState<number | null>(null);
 
@@ -63,7 +66,7 @@ export const ContactsPage: React.FC = () => {
       return;
     }
     loadData();
-  }, [canView, debouncedSearchTerm, page, pageSize]);
+  }, [canView, debouncedSearchTerm, page, pageSize, sort]);
 
   const loadData = async () => {
     setIsLoading(true);
@@ -71,7 +74,8 @@ export const ContactsPage: React.FC = () => {
       const res = await marketingAPI.getContacts({
         page,
         page_size: pageSize,
-        search: debouncedSearchTerm || undefined
+        search: debouncedSearchTerm || undefined,
+        sort,
       });
       setContacts(res.items);
       setTotal(res.total);
@@ -171,6 +175,7 @@ export const ContactsPage: React.FC = () => {
               onClear={() => setSearchTerm('')}
               containerClassName="max-w-md min-w-56 flex-1 shadow-none"
             />
+            <SortSelect value={sort} onChange={(v) => { setSort(v); setPage(1); }} />
           </div>
         </div>
       </div>
@@ -199,16 +204,6 @@ export const ContactsPage: React.FC = () => {
               showVerticalLines={true}
               columns={[
                 {
-                  key: 'organization',
-                  label: 'Company',
-                  render: (contact) => (
-                    <div>
-                      <div className="font-medium text-slate-900">{contact.organization?.name ?? '—'}</div>
-                      {contact.organization?.industry && <div className="text-xs text-slate-500 mt-1">{contact.organization.industry}</div>}
-                    </div>
-                  ),
-                },
-                {
                   key: 'contact_person_name',
                   label: 'Contact Person',
                   render: (contact) =>
@@ -220,6 +215,16 @@ export const ContactsPage: React.FC = () => {
                     ) : (
                       <span className="text-slate-400 text-sm">-</span>
                     ),
+                },
+                {
+                  key: 'organization',
+                  label: 'Company',
+                  render: (contact) => (
+                    <div>
+                      <div className="font-medium text-slate-900">{contact.organization?.name ?? '—'}</div>
+                      {contact.organization?.industry && <div className="text-xs text-slate-500 mt-1">{contact.organization.industry}</div>}
+                    </div>
+                  ),
                 },
                 {
                   key: 'contact_email',
@@ -326,6 +331,7 @@ export const ContactsPage: React.FC = () => {
         fields={selected ? [
           { label: 'Company', section: 'Company', value: selected.organization?.name },
           { label: 'Plant', section: 'Company', value: selected.plant?.plant_name },
+          { label: 'Work history', section: 'Work history', full: true, value: <WorkHistory contact={selected} canEdit={canEdit} /> },
           { label: 'Email', section: 'Contact', href: selected.contact_email ? `mailto:${selected.contact_email}` : undefined, value: selected.contact_email },
           { label: 'Phone', section: 'Contact', href: selected.contact_phone ? `tel:${selected.contact_phone}` : undefined, value: selected.contact_phone },
           { label: 'Job title', section: 'Contact', value: selected.contact_job_title },

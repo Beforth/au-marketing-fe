@@ -15,6 +15,9 @@ import { Badge as BefBadge } from '../components/befui/badge';
 import { Alert as BefAlert } from '../components/befui/alert';
 import { PlusIcon as BefPlusIcon, CheckIcon as BefCheckIcon } from '../components/befui/icons';
 import { SearchSuggestion } from '../components/ui/SearchSuggestion';
+import { ContactMatches } from '../components/leads/ContactMatches';
+import { OrganizationMatches } from '../components/leads/OrganizationMatches';
+import { contactMatch } from '../lib/duplicate-check';
 import { PageLayout } from '../components/layout/PageLayout';
 import { useApp } from '../App';
 import { useAppSelector } from '../store/hooks';
@@ -477,8 +480,18 @@ export const LeadFormPage: React.FC = () => {
 
   // Contact suggestions load 10 at a time (best matches first); scrolling to the end of the list loads the next 10.
   // `seq` makes a slow answer to an older search get ignored once a newer search has started.
+  const typedContact = {
+    contact_phone: serializePhoneWithCountryCode(inlineContactForm.contact_phone_code, inlineContactForm.contact_phone),
+    contact_email: inlineContactForm.contact_email,
+  };
+  const typedContactRef = useRef(typedContact);
+  typedContactRef.current = typedContact;
+  /** Set once "Create new contact" was clicked (see ContactMatches); reset when the name is cleared */
+  const [contactAddedAnyway, setContactAddedAnyway] = useState<number[] | null>(null);
+  /** The box being typed in; the saved contacts are listed under it */
+  const [contactSuggestBox, setContactSuggestBox] = useState<'name' | 'phone' | 'email'>('name');
+  const [contactSearch, setContactSearch] = useState<React.ComponentProps<typeof ContactMatches>['search']>(null);
   const contactSearchRef = useRef({ seq: 0, q: '', offset: 0, hasMore: false, busy: false });
-  const [contactSuggestionsLoadingMore, setContactSuggestionsLoadingMore] = useState(false);
   const CONTACT_SUGGESTION_PAGE = 10;
 
   const searchContactsByEmailOrPhone = useCallback((query: string) => {
@@ -486,18 +499,23 @@ export const LeadFormPage: React.FC = () => {
     const state = contactSearchRef.current;
     const seq = ++state.seq;
     Object.assign(state, { q, offset: 0, hasMore: false, busy: false });
-    setContactSuggestionsLoadingMore(false);
+    // A contact with the same phone/email as the form stays listed while other boxes are filled in
+    const stillSame = (prev: Contact[]) => prev.filter((c) => contactMatch(c, typedContactRef.current));
     if (q.length < 2) {
-      setContactSuggestions([]);
+      setContactSuggestions(stillSame);
+      setContactSearch(null);
       return;
     }
     marketingAPI.searchContacts(q, CONTACT_SUGGESTION_PAGE, 0).then((items) => {
       if (seq !== state.seq) return;
+      setContactSearch({ text: q, status: 'done' });
       state.offset = items.length;
       state.hasMore = items.length === CONTACT_SUGGESTION_PAGE;
-      setContactSuggestions(items);
+      setContactSuggestions((prev) => [...stillSame(prev).filter((c) => !items.some((i) => i.id === c.id)), ...items]);
     }).catch(() => {
-      if (seq === state.seq) setContactSuggestions([]);
+      if (seq !== state.seq) return;
+      setContactSearch({ text: q, status: 'failed' });
+      setContactSuggestions(stillSame);
     });
   }, []);
 
@@ -506,7 +524,6 @@ export const LeadFormPage: React.FC = () => {
     if (!state.hasMore || state.busy) return;
     const seq = state.seq;
     state.busy = true;
-    setContactSuggestionsLoadingMore(true);
     marketingAPI.searchContacts(state.q, CONTACT_SUGGESTION_PAGE, state.offset).then((items) => {
       if (seq !== state.seq) return;
       state.offset += items.length;
@@ -517,29 +534,36 @@ export const LeadFormPage: React.FC = () => {
     }).finally(() => {
       if (seq === state.seq) {
         state.busy = false;
-        setContactSuggestionsLoadingMore(false);
       }
     });
   }, []);
 
-  const onOrganizationSearchChange = useCallback((value: string) => {
-    setSelectedOrganization(null);
-    setFormData(prev => ({ ...prev, organization_id: undefined, plant_id: undefined }));
-    setPlants([]);
-    setNewOrgForm(prev => ({ ...prev, name: value }));
-    setOrgSearchQuery(value);
-    if (orgSearchTimeoutRef.current) clearTimeout(orgSearchTimeoutRef.current);
-    orgSearchTimeoutRef.current = setTimeout(() => searchOrganizationsByName(value), 300);
-  }, [searchOrganizationsByName]);
+  /** "Create new" was clicked for the typed organization: only then the "Create new organization on save" part opens */
+  const [orgIsNew, setOrgIsNew] = useState(false);
+  const orgNotChosen = canCreateOrg && !selectedOrganization && !orgIsNew && orgSearchQuery.trim() !== '';
 
-  const clearOrganization = useCallback(() => {
+  const typeOrganization = (name: string) => {
+    setOrgIsNew(false);
     setSelectedOrganization(null);
-    setFormData(prev => ({ ...prev, organization_id: undefined, plant_id: undefined, company: orgSearchQuery.trim() || prev.company }));
+    setFormData(prev => ({ ...prev, organization_id: undefined, plant_id: undefined, company: name }));
+    setInlineContactForm(prev => ({ ...prev, organization_id: undefined, plant_id: undefined }));
     setPlants([]);
-    setNewOrgForm(prev => ({ ...prev, name: orgSearchQuery.trim() || prev.name }));
+    setNewOrgForm(prev => ({ ...prev, name }));
+    setOrgSearchQuery(name);
+  };
+
+  const pickOrganization = (org: Organization) => {
+    setOrgIsNew(false);
+    setSelectedOrganization(org);
     setOrgSearchQuery('');
-    setOrgSuggestions([]);
-  }, [orgSearchQuery]);
+    marketingAPI.getOrganizationPlants(org.id).then((plantsList) => {
+      setPlants(plantsList ?? []);
+      setFormData(prev => ({ ...prev, organization_id: org.id, company: org.name, plant_id: plantsList?.[0]?.id }));
+    }).catch(() => {
+      setPlants([]);
+      setFormData(prev => ({ ...prev, organization_id: org.id, company: org.name, plant_id: undefined }));
+    });
+  };
 
   const contactCompanyName = useCallback((c: Contact) => {
     if (c.organization?.name) return c.organization.name;
@@ -552,7 +576,11 @@ export const LeadFormPage: React.FC = () => {
     return c.contact_person_name || contactCompanyName(c) || '';
   }, [contactCompanyName]);
 
-  const onPrimaryContactSearchChange = useCallback((value: string) => {
+  const onPrimaryContactSearchChange = useCallback((value: string, box: 'name' | 'phone' | 'email' = 'name') => {
+    setContactSuggestBox(box);
+    contactSearchRef.current.seq++; // an answer to the older text no longer counts
+    setContactSearch(value.trim().length < 2 ? null : { text: value.trim(), status: 'searching' });
+    if (box === 'name' && !value.trim()) setContactAddedAnyway(null);
     setPrimaryContactSearchQuery(value);
     if (contactSearchTimeoutRef.current) clearTimeout(contactSearchTimeoutRef.current);
     contactSearchTimeoutRef.current = setTimeout(() => searchContactsByEmailOrPhone(value.trim()), 400);
@@ -636,11 +664,25 @@ export const LeadFormPage: React.FC = () => {
     setOrgSearchQuery('');
     setContactSuggestions([]);
     contactSearchRef.current.seq++; // drop any search still on its way
+    setContactSearch(null);
     setLeadSearchName([c.first_name, c.last_name].filter(Boolean).join(' ').trim() || c.contact_person_name || c.organization?.name || '');
     if (c.domain_id) loadRegions(c.domain_id);
     setLeadSourceType('contact');
     showToast('Contact linked', 'success');
   }, []);
+
+  const contactMatches = (
+    <ContactMatches
+      contacts={contactSuggestions}
+      search={contactSearch}
+      nameOf={contactDisplayName}
+      matchOf={(c) => contactMatch(c, typedContact)}
+      onPick={linkLeadToContact}
+      onNearEnd={loadMoreContactSuggestions}
+      addedAnyway={contactAddedAnyway}
+      onNew={canCreateContact ? setContactAddedAnyway : undefined}
+    />
+  );
 
   const linkLeadToCustomer = useCallback((cust: Customer) => {
     setFormData(prev => ({
@@ -1018,7 +1060,8 @@ export const LeadFormPage: React.FC = () => {
     }
   };
 
-  const canEditOrDeleteActivity = (a: LeadActivity) => user?.id != null && a.created_by_employee_id != null && user.id === a.created_by_employee_id;
+  // Your own entries, or any entry for an HRMS super admin. Same rule as `_check_activity_creator` on the server.
+  const canEditOrDeleteActivity = (a: LeadActivity) => user?.is_superuser === true || (user?.id != null && a.created_by_employee_id != null && user.id === a.created_by_employee_id);
 
   // Enquiry log: all activity types except system "lead_edit"; include lead_status_change so kanban popup (title, description, attachments) shows here
   const enquiryActivities = activities.filter((a) => a.activity_type !== 'lead_edit');
@@ -1345,7 +1388,9 @@ export const LeadFormPage: React.FC = () => {
     if (!formData.contact_id && !formData.customer_id && !primaryContactContactId && !hasInlineContact) missingItems.push({ key: 'contact', label: 'Contact', target: 'lf-contact' });
     const orgNameTyped = (formData.company || inlineContactOrgQuery || newOrgForm.name || '').trim();
     const orgLinked = selectedOrganization?.id || inlineContactForm.organization_id;
-    if (!formData.contact_id && !formData.customer_id && !orgLinked && orgNameTyped && canCreateOrg && !inlineNewPlantForm.plant_name?.trim()) missingItems.push({ key: 'plant', label: 'Plant name', target: 'lf-org' });
+    const needsNewOrg = formData.contact_id ? orgIsNew && orgSearchQuery.trim() !== '' : !formData.customer_id && orgNameTyped;
+    if (needsNewOrg && !orgLinked && !orgNotChosen && canCreateOrg && !inlineNewPlantForm.plant_name?.trim()) missingItems.push({ key: 'plant', label: 'Plant name', target: 'lf-org' });
+    if (orgNotChosen) missingItems.push({ key: 'org', label: 'Organization: pick one or click Create new', target: 'lf-org' });
     if (!formData.lead_through_id) missingItems.push({ key: 'through', label: 'Through', target: 'lf-enquiry' });
     if (createQuoteFile && !createQuoteValue.trim()) missingItems.push({ key: 'quote', label: 'Quote value', target: 'lf-quote' });
     if (!formData.domain_id) missingItems.push({ key: 'domain', label: 'Domain', target: 'lf-domain' });
@@ -1369,6 +1414,10 @@ export const LeadFormPage: React.FC = () => {
       if (!formData.domain_id) {
         setDomainRegionCollapsed(false);
         showToast('Domain is required', 'error');
+        return;
+      }
+      if (!isEdit && orgNotChosen) {
+        showToast('Pick the organization from the list, or click Create new.', 'error');
         return;
       }
       if (!isEdit && !formData.lead_through_id) {
@@ -1423,6 +1472,54 @@ export const LeadFormPage: React.FC = () => {
       }
       const referredByContactSubmit = referredByType === 'contact';
 
+      let effectivePlantId = formData.plant_id ?? undefined;
+      /** Saves the organization typed under "Create new organization on save"; null = something is missing (already told) */
+      const createTypedOrganization = async (typedName: string) => {
+        if (!inlineNewPlantForm.plant_name?.trim()) {
+          showToast('Plant name is required when creating a new organization', 'error');
+          return null;
+        }
+        const plantDomainId = formData.domain_id;
+        const plantRegionId = inlineNewPlantForm.region_id ?? (formData.region_id ?? undefined);
+        const plantsToCreate = [{ plant_name: inlineNewPlantForm.plant_name.trim(), domain_id: plantDomainId, region_id: plantRegionId, address_line1: inlineNewPlantForm.address_line1?.trim() || undefined, address_line2: inlineNewPlantForm.address_line2?.trim() || undefined, city: inlineNewPlantForm.city?.trim() || undefined, state: inlineNewPlantForm.state?.trim() || undefined, country: inlineNewPlantForm.country?.trim() || undefined, postal_code: inlineNewPlantForm.postal_code?.trim() || undefined }];
+        const org = await marketingAPI.createOrganization({
+          name: newOrgForm.name.trim() || typedName,
+          code: newOrgForm.code.trim() || undefined,
+          description: newOrgForm.description.trim() || undefined,
+          website: newOrgForm.website.trim() || undefined,
+          industry: newOrgForm.industry.trim() || undefined,
+          organization_size: newOrgForm.organization_size?.trim() || undefined,
+          is_active: true,
+          plants: plantsToCreate,
+        });
+        setSelectedOrganization(org);
+        const plantsList = await marketingAPI.getOrganizationPlants(org.id).catch(() => []);
+        return { org, plantId: plantsList?.[0]?.id };
+      };
+
+      // A saved contact: the organization chosen here must be theirs, or becomes theirs if they had none
+      const savedContact = !isEdit && effectiveContactId ? selectedContactForDisplay : null;
+      const newOrgName = !selectedOrganization && orgIsNew ? orgSearchQuery.trim() : '';
+      if (savedContact && (newOrgName || selectedOrganization) && selectedOrganization?.id !== (savedContact.organization_id ?? undefined)) {
+        if (savedContact.organization_id) {
+          showToast(`${contactDisplayName(savedContact)} is saved under ${savedContact.organization?.name ?? 'another company'}. If they moved, change the company in Database → Contacts first.`, 'error');
+          return;
+        }
+        try {
+          let org = selectedOrganization;
+          if (!org) {
+            const created = await createTypedOrganization(newOrgName);
+            if (!created) return;
+            org = created.org;
+            effectivePlantId = created.plantId;
+          }
+          setSelectedContactForDisplay(await marketingAPI.updateContact(savedContact.id, { organization_id: org.id, plant_id: effectivePlantId }));
+        } catch (err: any) {
+          showToast(`Lead not saved: the company could not be added to this contact. ${err?.message ?? ''}`.trim(), 'error');
+          return;
+        }
+      }
+
       if (!isEdit && !effectiveContactId && !effectiveCustomerId) {
         const inlineContactFilled = inlineContactForm.first_name?.trim() && serializePhoneWithCountryCode(inlineContactForm.contact_phone_code, inlineContactForm.contact_phone)?.trim();
         const companyOrOrgName = (formData.company || inlineContactOrgQuery || newOrgForm.name || '').trim();
@@ -1439,30 +1536,12 @@ export const LeadFormPage: React.FC = () => {
 
           // 1. Create organization first if needed
           if (!organization_id && companyOrOrgName && canCreateOrg) {
-            if (!inlineNewPlantForm.plant_name?.trim()) {
-              showToast('Plant name is required when creating a new organization', 'error');
-              return;
-            }
-            const plantDomainId = formData.domain_id;
-            const plantRegionId = inlineNewPlantForm.region_id ?? (formData.region_id ?? undefined);
-            const plantsToCreate = [{ plant_name: inlineNewPlantForm.plant_name.trim(), domain_id: plantDomainId, region_id: plantRegionId, address_line1: inlineNewPlantForm.address_line1?.trim() || undefined, address_line2: inlineNewPlantForm.address_line2?.trim() || undefined, city: inlineNewPlantForm.city?.trim() || undefined, state: inlineNewPlantForm.state?.trim() || undefined, country: inlineNewPlantForm.country?.trim() || undefined, postal_code: inlineNewPlantForm.postal_code?.trim() || undefined }];
-            const org = await marketingAPI.createOrganization({
-              name: newOrgForm.name.trim() || companyOrOrgName,
-              code: newOrgForm.code.trim() || undefined,
-              description: newOrgForm.description.trim() || undefined,
-              website: newOrgForm.website.trim() || undefined,
-              industry: newOrgForm.industry.trim() || undefined,
-              organization_size: newOrgForm.organization_size?.trim() || undefined,
-              is_active: true,
-              plants: plantsToCreate,
-            });
+            const created = await createTypedOrganization(companyOrOrgName);
+            if (!created) return;
+            const { org } = created;
             organization_id = org.id;
             company_name = org.name;
-            setSelectedOrganization(org);
-            if (plantsToCreate?.length) {
-              const plantsList = await marketingAPI.getOrganizationPlants(org.id).catch(() => []);
-              plant_id = plantsList?.[0]?.id;
-            }
+            plant_id = created.plantId ?? plant_id;
             setInlineContactForm(prev => ({
               ...prev,
               domain_id: inlineNewPlantForm.domain_id ?? formData.domain_id ?? prev.domain_id,
@@ -1577,7 +1656,7 @@ export const LeadFormPage: React.FC = () => {
         contact_id: effectiveContactId,
         customer_id: effectiveCustomerId,
         through_contact_id: effectiveThroughContactId,
-        plant_id: formData.plant_id ?? undefined,
+        plant_id: effectivePlantId,
         domain_id: effectiveDomainId,
         region_id: effectiveRegionId,
         created_by_employee_id: !isEdit ? formData.created_by_employee_id : undefined,
@@ -2312,6 +2391,8 @@ export const LeadFormPage: React.FC = () => {
                         setSelectedPrimaryContact(null);
                         setPrimaryContactSearchQuery('');
                         setContactSuggestions([]);
+                        setContactAddedAnyway(null);
+                        setContactSearch(null);
                         // Clear organization when changing contact
                         setSelectedOrganization(null);
                         setFormData(prev => ({
@@ -2379,20 +2460,8 @@ export const LeadFormPage: React.FC = () => {
                         placeholder="Last name"
                         className="h-9"
                       />
-                      <SearchSuggestion
-                        items={contactSuggestions}
-                        onLoadMore={loadMoreContactSuggestions}
-                        loadingMore={contactSuggestionsLoadingMore}
-                        onSelect={linkLeadToContact}
-                        title="Did you mean an existing contact?"
-                        renderItem={(c) => ({
-                          id: c.id,
-                          title: contactDisplayName(c),
-                          subtitle: c.organization?.name || 'No Organization',
-                          rightText: c.contact_phone
-                        })}
-                      />
                     </div>
+                    {contactSuggestBox === 'name' && contactMatches}
 
                     {/* Row 2: Phone Fields */}
                     <div className="col-span-12 md:col-span-4 lg:col-span-3">
@@ -2413,11 +2482,16 @@ export const LeadFormPage: React.FC = () => {
                         label="Phone number" icon={<Phone />}
                         type="tel"
                         value={inlineContactForm.contact_phone}
-                        onChange={(e) => setInlineContactForm(prev => ({ ...prev, contact_phone: e.target.value }))}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setInlineContactForm(prev => ({ ...prev, contact_phone: v }));
+                          onPrimaryContactSearchChange(v.replace(/\D/g, '').length >= 5 ? v : '', 'phone');
+                        }}
                         placeholder="Number"
                         className="h-9"
                       />
                     </div>
+                    {contactSuggestBox === 'phone' && contactMatches}
 
                     {/* Row 3: Details */}
                     <div className="col-span-12 md:col-span-6">
@@ -2425,7 +2499,11 @@ export const LeadFormPage: React.FC = () => {
                         label="Email address" icon={<Mail />}
                         type="email"
                         value={inlineContactForm.contact_email}
-                        onChange={(e) => setInlineContactForm(prev => ({ ...prev, contact_email: e.target.value }))}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setInlineContactForm(prev => ({ ...prev, contact_email: v }));
+                          onPrimaryContactSearchChange(v.trim().length >= 4 ? v : '', 'email');
+                        }}
                         placeholder="email@example.com"
                         className="h-9"
                       />
@@ -2439,6 +2517,7 @@ export const LeadFormPage: React.FC = () => {
                         className="h-9"
                       />
                     </div>
+                    {contactSuggestBox === 'email' && contactMatches}
                   </div>
                 </div>
               )}
@@ -2450,74 +2529,42 @@ export const LeadFormPage: React.FC = () => {
 
               <div className="space-y-3 pt-2">
                 <label className="-mb-1.5 block text-[13px] font-medium leading-none text-bf-foreground">Company / Organization name</label>
-                <div className="relative">
-                  <Input
-                    icon={<Building2 />}
-                    type="text"
-                    value={selectedOrganization?.name ?? orgSearchQuery}
-                    onChange={(e) => {
-                      const v = e.target.value;
-                      setOrgSearchQuery(v);
-                      setNewOrgForm(prev => ({ ...prev, name: v }));
-                      setFormData(prev => ({ ...prev, company: v }));
-                      onOrganizationSearchChange(v);
-                    }}
-                    onBlur={() => setTimeout(() => setOrgSuggestions([]), 150)}
-                    placeholder="Type to search and link existing organization..."
-                    className={formData.organization_id != null ? 'pr-20' : undefined}
-                    rightElement={
-                      formData.organization_id != null ? (
-                        <div className="flex items-center gap-0.5">
-                          <button
-                            type="button"
-                            onClick={clearOrganization}
-                            className="p-1.5 text-slate-400 rounded-md transition-colors"
-                          >
-                            <X size={16} />
-                          </button>
-                          <a
-                            href={`/organizations/${formData.organization_id}/edit`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-1.5 rounded-md text-slate-500 transition-colors"
-                          >
-                            <ArrowRight size={16} />
-                          </a>
-                        </div>
-                      ) : undefined
-                    }
-                  />
-
-                  <SearchSuggestion
-                    items={orgSuggestions}
-                    onSelect={(org) => {
-                      setSelectedOrganization(org);
-                      setOrgSuggestions([]);
-                      setOrgSearchQuery('');
-                      marketingAPI.getOrganizationPlants(org.id).then((plantsList) => {
-                        const firstPlant = plantsList?.[0];
-                        setPlants(plantsList ?? []);
-                        setFormData(prev => ({
-                          ...prev,
-                          organization_id: org.id,
-                          company: org.name,
-                          plant_id: firstPlant?.id,
-                        }));
-                      }).catch(() => {
-                        setPlants([]);
-                        setFormData(prev => ({ ...prev, organization_id: org.id, company: org.name, plant_id: undefined }));
-                      });
-                    }}
-                    title="Link to existing organization:"
-                    icon={Building2}
-                    renderItem={(org) => ({
-                      id: org.id,
-                      title: org.name,
-                      subtitle: [org.industry, org.website].filter(Boolean).join(' · '),
-                      rightText: isEdit ? org.code : undefined,
-                    })}
-                  />
-                </div>
+                <Input
+                  icon={<Building2 />}
+                  type="text"
+                  aria-label="Company / Organization name"
+                  autoComplete="off"
+                  value={selectedOrganization?.name ?? orgSearchQuery}
+                  onChange={(e) => typeOrganization(e.target.value)}
+                  placeholder="Type the company name to search..."
+                  className={(selectedOrganization || orgSearchQuery) ? 'pr-20' : undefined}
+                  rightElement={(selectedOrganization || orgSearchQuery) ? (
+                    <div className="flex items-center gap-0.5">
+                      <button
+                        type="button"
+                        aria-label="Clear organization"
+                        onClick={() => typeOrganization('')}
+                        className="p-1.5 text-slate-400 rounded-md transition-colors"
+                      >
+                        <X size={16} />
+                      </button>
+                      {formData.organization_id != null && (
+                        <a
+                          href={`/organizations/${formData.organization_id}/edit`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label="Open organization in new tab"
+                          className="p-1.5 rounded-md text-slate-500 transition-colors"
+                        >
+                          <ArrowRight size={16} />
+                        </a>
+                      )}
+                    </div>
+                  ) : undefined}
+                />
+                {!selectedOrganization && !orgIsNew && (
+                  <OrganizationMatches name={orgSearchQuery} onPick={pickOrganization} onCreate={canCreateOrg ? () => setOrgIsNew(true) : undefined} />
+                )}
 
                 {selectedOrganization ? (
                   <>
@@ -2658,7 +2705,7 @@ export const LeadFormPage: React.FC = () => {
                     })()}
                   </>
                 ) : (
-                  canCreateOrg && orgSearchQuery.trim() !== '' && (
+                  canCreateOrg && orgIsNew && orgSearchQuery.trim() !== '' && (
                     <div className="rounded-lg border border-slate-200 bg-slate-50/30 p-4 space-y-3 mt-3 animate-in slide-in-from-top-2">
                       <p className="text-sm font-bold text-slate-700">Create new organization on save</p>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
