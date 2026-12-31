@@ -12,7 +12,7 @@ import { backWhen, indiaDay, timeLeft } from '../../lib/maintenance';
 
 const closed = { closed: true, back_from: '2027-01-02', back_to: '2027-01-03T18:00' };
 const open = (url: string) => render(<MemoryRouter initialEntries={[url]}><MaintenanceGate><p>the app</p></MaintenanceGate></MemoryRouter>);
-const TITLE = "We're cleaning up our data";
+const TITLE = 'We are fixing our records';
 
 describe('closed screen', () => {
   beforeEach(() => { vi.restoreAllMocks(); localStorage.clear(); auth = { user: null, isLoading: false }; });

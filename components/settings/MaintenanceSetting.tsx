@@ -44,7 +44,7 @@ export const MaintenanceSetting: React.FC = () => {
         <Checkbox id="close-app" checked={close} onCheckedChange={setClose} disabled={busy} className="mt-0.5" />
         <label htmlFor="close-app" className="cursor-pointer text-sm">
           <span className="block font-medium text-slate-900">Close the app for everyone except super admins</span>
-          <span className="mt-0.5 block text-slate-600">They see a "We're cleaning up our data" screen on every page, and reminders wait. Untick and save to open the app again; it does not open by itself.</span>
+          <span className="mt-0.5 block text-slate-600">They see a "We are fixing our records" screen on every page, and reminders wait. Untick and save to open the app again; it does not open by itself.</span>
         </label>
       </div>
       <div className="mt-5 grid gap-4 sm:grid-cols-2">

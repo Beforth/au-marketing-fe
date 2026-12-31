@@ -51,6 +51,10 @@ This file complements, and does **not** replace, the `CHANGELOG.md` conventions 
 
 ## Settings Page
 
+### Rev 5 — 2027-01-01 (after v1.6.9) — [Revision]
+- **Kinder words on the closed screen.** New heading "We are fixing our records", plainer text saying some companies and contacts were saved more than one time, and gentle "Tip" reminders that change every few seconds (search before adding, use the name that is already there). Clearer layout: heading, what happened, "your leads and orders are safe" and the tip on the left; the expected date and countdown in a box on the right (stacked on phones). The explanation is bold.
+- Files: `pages/MaintenancePage.tsx`, `components/settings/MaintenanceSetting.tsx`, `src/test/maintenance.test.tsx`
+
 ### Rev 4 — 2026-12-31 (after v1.6.9) — [Revision]
 - **Closed for cleaning.** Settings > Maintenance (super admin only) has a checkbox to close the app for everyone else or open it again, with the expected date and time (India time). Every link shows "We're cleaning up our data" with an animated scene (same simple flat style and person as the "HRMS has moved" page: she gasps at a big heap of pages and fat files, carries armfuls to the CRM screen, joins them into one and drops it into the database while the heap shrinks; rests on a bean bag with chai, naps and cheers, with facial expressions; letters only, no real names) and a live countdown, before login too. "Admin sign in" at the bottom leads to the login page.
 - The server refuses everyone except HRMS super admins with 423 while closed (staff and `marketing.admin` do not count), so an open tab cannot save. Reminder jobs wait. HRMS messages are still accepted.
